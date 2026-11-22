@@ -1,0 +1,8 @@
+# Cấu hình thật và mọi file chứa khóa: không đưa lên Git
+config.json
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets/
