@@ -6,5 +6,7 @@ ok() { if eval "$2" >/dev/null 2>&1; then echo "ĐẠT  $1"; else echo "LỖI  $
 g1() { ok "nginx có module RTMP" "$NGX -V 2>&1 | grep -q nginx-rtmp-module"
        ok "nghe cổng 1935"       "ss -ltn | grep -q ':1935 '"; }
 g2() { ok "HLS VOD trả 200"      "curl -sfI localhost/hls/vod-sample/index.m3u8"; }
-for i in $(seq 1 "${1#g}"); do "g$i"; done      # check.sh g4: chạy g1 đến g4
+for i in $(seq 1 "${1#g}"); do                  # check.sh g4: chạy g1 đến g4
+  if declare -F "g$i" >/dev/null; then "g$i"; else echo "LỖI  chưa có hàm g$i"; FAIL=1; fi
+done
 exit ${FAIL:-0}
