@@ -12,6 +12,14 @@ g2() { ok "VOD file sample.mp4"   "test -s /srv/streamhub/vod/sample.mp4"
        ok "HLS playlist 200"      "curl -sfI http://localhost/hls/vod-sample/index.m3u8"
        ok "HLS fMP4 segments"     "test -s /srv/streamhub/hls/vod-sample/init.mp4 && test -s /srv/streamhub/hls/vod-sample/seg_000.m4s"
        ok "CORS header"           "curl -sI http://localhost/hls/vod-sample/index.m3u8 | grep -qi access-control-allow-origin"; }
+live_on()  { bash "$(dirname "$0")/fake-live.sh" check 14 >/dev/null 2>&1 & sleep 10
+             curl -sf http://localhost/hls/live/check/index.m3u8 | grep -q m4s; }
+live_off() { wait; sleep 2; curl -sf http://localhost/hls/live/check/index.m3u8 | grep -q ENDLIST; }
+g3() { ok "Live script installed"  "test -x /opt/streamhub/bin/live-hls.sh"
+       ok "Watch page 200"         "curl -sf http://localhost/watch.html | grep -q watch.js"
+       ok "Player module 200"      "curl -sfI http://localhost/js/player.js"
+       ok "Live HLS from RTMP"     "live_on"
+       ok "ENDLIST when stopped"   "live_off"; }
 # g2() add in G2, g3() in G3, ...
 
 # ---- Check g1 - gN  ----

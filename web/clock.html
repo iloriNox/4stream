@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Clock</title>
+<body style="margin:0;background:#000;color:#0f0;font:bold 64px monospace;display:grid;place-items:center;height:100vh">
+<div id="t"></div>
+<script>
+  const t = document.getElementById('t');
+  setInterval(() => {
+    const d = new Date();
+    t.textContent = d.toTimeString().slice(0, 8) + '.' + Math.floor(d.getMilliseconds() / 100);
+  }, 50);
+</script>

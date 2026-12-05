@@ -9,6 +9,7 @@ ffmpeg -v error -y -i "$IN" -c:v libx264 -preset veryfast -c:a aac -b:a 128k \
 
 rm -rf "$OUT" && mkdir -p "$OUT"
 ffmpeg -v error -y -i "$VOD/sample.mp4" -c:v libx264 -preset veryfast \
+  -vf scale=out_range=full -color_range pc \
   -force_key_frames "expr:gte(t,n_forced*4)" -c:a aac -b:a 128k \
   -f hls -hls_time 4 -hls_playlist_type vod \
   -hls_segment_type fmp4 -hls_fmp4_init_filename init.mp4 \

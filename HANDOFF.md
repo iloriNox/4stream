@@ -37,3 +37,16 @@ Minh chứng: Captures/G2 (12 hình): VLC rtmp://…/vod/sample.mp4 tua được
 Còn tồn: không.
 Lưu ý: HLS dùng fMP4 (.m4s + init.mp4) cho player tự viết bằng MSE. Video mẫu không vào repo: sudo bash scripts/vod-sample.sh ~/input.mp4.
 Việc tiếp: G3.
+
+## G3 · Live: OBS → RTMP → HLS + player tự viết · iloriNox · 2026-12-06
+Đã làm: application live (idle_streams off, exec_push live-hls.sh, exec_kill_signal term); scripts/live-hls.sh (FFmpeg -c copy ra HLS fMP4 2 giây, tên segment có mã phiên); scripts/fake-live.sh; player MSE tự viết web/js/hls.js + web/js/player.js; web/watch.html + web/js/watch.js (?c= kênh live, ?v= VOD, &t= mở tại giây thứ t); web/clock.html (đo độ trễ); web/config.js; web/css/app.css; trang chủ tạm; install.sh cài live-hls.sh vào /opt/streamhub/bin và dùng restart; check.sh có g3.
+check.sh g3: 14/14 OK (chạy 3 lần liên tiếp đều OK).
+Minh chứng: Captures/G3 (22 hình): code, OBS phát kênh main, trang xem live, độ trễ khoảng 7–9 giây (đồng hồ trong OBS so với đồng hồ máy), VOD mở tại 0:45, kênh test dừng phát thì trang báo offline.
+Còn tồn: Larix trên điện thoại (kênh phone) do bạn làm: Server rtmp://192.168.1.108/live, Stream key phone, xem tại watch.html?c=phone.
+Lưu ý:
+- systemctl reload để lại worker nginx cũ khi còn kết nối RTMP (OBS), làm exec_push lúc được lúc không. install.sh đổi sang restart.
+- idle_streams off: nguồn phát dừng thì nginx ngắt người xem RTMP, FFmpeg nhận EOF và ghi #EXT-X-ENDLIST. Trước đó có lúc FFmpeg treo và không có ENDLIST.
+- vod-sample.sh: HLS VOD xuất full range (scale=out_range=full) vì bản encode lại có điểm ảnh Y < 16, Chrome trên máy này vẽ thành chấm trắng.
+- OBS dùng profile và scene collection riêng tên StreamHub: keyframe 2 giây (khớp hls_time 2), CBR 2500 kbps, tắt hardware decode cho nguồn video.
+- Chữ trên web dùng tiếng Anh theo quy tắc không có tiếng Việt trong code.
+Việc tiếp: G4.

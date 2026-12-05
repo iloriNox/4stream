@@ -20,14 +20,15 @@ make -j"$(nproc)" && make install
 fi
 # Users
 id streamhub >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin streamhub
-mkdir -p /srv/streamhub/{vod,hls,dash,rec,uploads} /var/log/streamhub /opt/streamhub/web
+mkdir -p /srv/streamhub/{vod,hls/live,dash,rec,uploads} /var/log/streamhub /opt/streamhub/{web,bin}
 chown -R streamhub: /srv/streamhub /var/log/streamhub
 # Repo -> System
 cp "$REPO"/conf/*.conf /usr/local/nginx/conf/
 cp "$REPO"/conf/nginx.service /etc/systemd/system/
 cp -r "$REPO"/web/. /opt/streamhub/web/
+install -m 755 "$REPO"/scripts/live-hls.sh /opt/streamhub/bin/
 # Verify configuration -> Restart
 /usr/local/nginx/sbin/nginx -t
 systemctl daemon-reload
 systemctl enable --now nginx
-systemctl reload nginx
+systemctl restart nginx

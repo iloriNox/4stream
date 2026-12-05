@@ -1,5 +1,25 @@
 <!doctype html>
-<meta charset="utf-8">
-<title>StreamHub</title>
-<p>StreamHub: nginx is running.</p>
-
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StreamHub</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html">StreamHub</a>
+    <nav><a href="index.html" aria-current="page">Home</a></nav>
+  </header>
+  <main class="home">
+    <h1>Channels and videos</h1>
+    <ul class="cards">
+      <li><a class="card" href="watch.html?c=main"><strong>Channel main</strong><span>Live from OBS</span></a></li>
+      <li><a class="card" href="watch.html?c=phone"><strong>Channel phone</strong><span>Live from Larix</span></a></li>
+      <li><a class="card" href="watch.html?c=test"><strong>Channel test</strong><span>Test stream from fake-live</span></a></li>
+      <li><a class="card" href="watch.html?v=vod-sample"><strong>Sample video</strong><span>VOD over HLS</span></a></li>
+    </ul>
+  </main>
+</body>
+</html>

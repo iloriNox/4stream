@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StreamHub</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html">StreamHub</a>
+    <nav><a href="index.html">Home</a></nav>
+  </header>
+  <main class="watch">
+    <div class="stage">
+      <video id="video" muted autoplay playsinline controls></video>
+    </div>
+    <section class="info">
+      <h1 id="title">StreamHub</h1>
+      <p id="status" class="status" role="status">Loading...</p>
+      <p id="stats" class="stats"></p>
+      <button id="unmute" class="button" type="button">Unmute</button>
+    </section>
+  </main>
+  <script type="module" src="js/watch.js"></script>
+</body>
+</html>
