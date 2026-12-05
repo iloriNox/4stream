@@ -19,8 +19,33 @@
     <section class="info">
       <h1 id="title">StreamHub</h1>
       <p id="status" class="status" role="status">Loading...</p>
-      <p id="stats" class="stats"></p>
-      <button id="unmute" class="button" type="button">Unmute</button>
+      <div class="controls">
+        <div id="quality" class="quality" role="group" aria-label="Quality"></div>
+        <button id="unmute" class="button" type="button">Unmute</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="stats-title">
+      <div class="panel-head">
+        <h2 id="stats-title">Playback stats</h2>
+        <div class="netsim">
+          <span id="netsim-label">Network</span>
+          <div id="netsim" class="quality" role="group" aria-labelledby="netsim-label"></div>
+        </div>
+      </div>
+      <dl id="metrics" class="metrics"></dl>
+      <ul class="legend">
+        <li><i class="key-1"></i>Estimate <b id="key-estimate"></b></li>
+        <li><i class="key-2"></i>Level bitrate <b id="key-bitrate"></b></li>
+        <li><i class="key-3"></i>Buffer <b id="key-buffer"></b></li>
+      </ul>
+      <canvas id="chart" class="chart" role="img"
+        aria-label="Bandwidth estimate, level bitrate and buffer over the last 2 minutes"></canvas>
+      <p id="readout" class="readout"></p>
+      <div class="panel-head">
+        <h2>Level switches</h2>
+        <button id="csv" class="button" type="button">Download CSV</button>
+      </div>
+      <ol id="log" class="log"></ol>
     </section>
   </main>
   <script type="module" src="js/watch.js"></script>

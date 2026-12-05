@@ -10,15 +10,16 @@ g1() { ok "nginx - module RTMP" "$NGX -V 2>&1 | grep -q nginx-rtmp-module"
        ok "nginx is active" "systemctl is-active --quiet nginx"; }
 g2() { ok "VOD file sample.mp4"   "test -s /srv/streamhub/vod/sample.mp4"
        ok "VOD over RTMP"         "timeout 20 ffprobe -v error -show_entries format=duration -of csv=p=0 rtmp://127.0.0.1/vod/sample.mp4"
-       ok "HLS playlist 200"      "curl -sfI http://localhost/hls/vod-sample/index.m3u8"
-       ok "HLS fMP4 segments"     "test -s /srv/streamhub/hls/vod-sample/init.mp4 && test -s /srv/streamhub/hls/vod-sample/seg_000.m4s"
-       ok "CORS header"           "curl -sI http://localhost/hls/vod-sample/index.m3u8 | grep -qi access-control-allow-origin"; }
-live_on()  { sudo -n rm -f /srv/streamhub/rec/check-* /srv/streamhub/vod/check-*
-             bash scripts/fake-live.sh check 14 >/dev/null 2>&1 & sleep 10
-             curl -sf http://localhost/hls/live/check/index.m3u8 | grep -q m4s; }
-live_off() { wait; sleep 2; curl -sf http://localhost/hls/live/check/index.m3u8 | grep -q ENDLIST; }
-g3() { ok "Live script installed"  "test -x /opt/streamhub/bin/live-hls.sh"
-       ok "Watch page 200"         "curl -sf http://localhost/watch.html | grep -q watch.js"
+       ok "HLS playlist 200"      "curl -sfI http://localhost/hls/vod-sample/master.m3u8"
+       ok "HLS fMP4 segments"     "ls /srv/streamhub/hls/vod-sample/*/ | grep -q 'seg-00000.m4s'"
+       ok "CORS header"           "curl -sI http://localhost/hls/vod-sample/master.m3u8 | grep -qi access-control-allow-origin"; }
+test_on()  { sudo -n rm -f /srv/streamhub/rec/test-* /srv/streamhub/vod/test-*
+             bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 16 >/dev/null 2>&1 & sleep 12; }
+level()    { curl -sf http://localhost/hls/test/$(curl -sf http://localhost/hls/test/master.m3u8 | grep -m1 m3u8); }
+live_on()  { test_on; level | grep -q m4s; }
+live_off() { wait; sleep 2; level | grep -q ENDLIST; }
+netsim()   { curl -s -o /dev/null -w '%{speed_download}' "localhost/hls/vod-sample/144p/seg-00001.m4s?netsim=$1"; }
+g3() { ok "Watch page 200"         "curl -sf http://localhost/watch.html | grep -q watch.js"
        ok "Player module 200"      "curl -sfI http://localhost/js/player.js"
        ok "Live HLS from RTMP"     "live_on"
        ok "ENDLIST when stopped"   "live_off"; }
@@ -32,6 +33,13 @@ g5() { ok "streamhub is active"     "systemctl is-active --quiet streamhub"
        ok "Config file mode 600"    "stat -c %a /etc/streamhub/config.json | grep -qx 600"
        ok "Dashboard page 200"      "curl -sf localhost/dashboard.html | grep -q dashboard.js"
        ok "MP4 recording in vod"    "ls /srv/streamhub/vod/*-*.mp4"; }
+g6() { test_on
+       ok "Wrong key rejected"         "! timeout 8 bash scripts/fake-live.sh wrong-key 3"
+       ok "master.m3u8 has 3+ levels"  "test \$(curl -s localhost/hls/test/master.m3u8 | grep -c STREAM-INF) -ge 3"
+       ok "Session id in init name"    "ls /srv/streamhub/hls/test/*/ | grep -Eq '^init-[0-9a-f]{8}-'"
+       ok "Key not shown in /stat"     "! curl -s 127.0.0.1/stat | grep -q \$(bash scripts/key.sh test)"
+       ok "netsim=400k about 50 KB/s"  "netsim 400k | awk '{ exit !(\$1 > 30000 && \$1 < 70000) }'"
+       wait; }
 # g2() add in G2, g3() in G3, ...
 
 # ---- Check g1 - gN  ----

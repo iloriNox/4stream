@@ -86,3 +86,31 @@ Lưu ý:
 - Số "độ trễ" chính xác sẽ làm ở G6a bằng EXT-X-PROGRAM-DATE-TIME (FFmpeg do Node chạy).
 - Sau install.sh, /api/ có thể trả 502 khoảng 1 giây trong lúc Node khởi động lại.
 Việc tiếp: G6a.
+
+## G6 · Nhiều mức chất lượng (G6a) và tự đổi mức theo mạng (G6b) · iloriNox · 2026-12-06
+Đã làm (G6a):
+- nginx: application live bỏ exec_push của G3, thêm idle_streams off, drop_idle_publisher 15s, on_publish và on_publish_done gọi thẳng Node ở 127.0.0.1:8090. Xoá scripts/live-hls.sh.
+- server/config.js: đọc, ghi /etc/streamhub/config.json (ghi file tạm rồi đổi tên); install.sh chạy nó để tự sinh khóa ngẫu nhiên 24 ký tự hex cho kênh nào còn trống. scripts/key.sh <kênh> in khóa của kênh trên máy đang đứng.
+- server/live.js: khóa đúng trả 302 với Location là tên kênh (khóa không lộ ở /stat và URL xem), khóa sai hoặc kênh đang có người phát trả 403. Có luồng thì Node chạy FFmpeg thang mức (server/ladder.js), mỗi lần phát có mã phiên 8 ký tự trong tên init và segment. FFmpeg chết bất thường thì chạy lại sau 2 giây; tắt phát thì dừng FFmpeg, 60 giây sau xoá thư mục HLS của kênh.
+- server/ladder.js: 720p, 480p, 360p, 240p, 144p, fMP4, keyframe mỗi 2 giây (VOD 4 giây), -bf 0, maxrate và bufsize theo từng mức, EXT-X-PROGRAM-DATE-TIME cho live. Thang lấy từ mục "ladder" trong config.json nếu có.
+- server/vod.js và vod-sample.sh: VOD mẫu cũng có 5 mức ở /hls/vod-sample/master.m3u8.
+- Player: đọc master.m3u8, menu Auto/720p/…/144p, chọn tay thì xoá đệm phía trước và đổi ngay; độ trễ live tính từ PROGRAM-DATE-TIME, có bù lệch đồng hồ máy xem theo header Date (nginx expose header Date).
+- main.js: hook nằm trong try/catch, lỗi đọc config trả 500 chứ không treo nginx.
+Đã làm (G6b):
+- web/js/abr.js: hai EWMA (3 giây, 9 giây), ước lượng = min; chọn mức cao nhất có BANDWIDTH ≤ 0,8 × ước lượng; giảm ngay, đệm dưới 2 giây xuống thấp nhất; tăng mỗi lần một bậc, chỉ khi đệm ≥ 4 giây, đã qua 10 giây từ lần giảm và đã đo được ít nhất một segment ở mức hiện tại.
+- Bỏ segment giữa chừng: player đọc segment theo từng phần, nếu thời gian còn lại dự tính lớn hơn đệm trừ 1 giây thì huỷ, đặt lại ước lượng bằng tốc độ vừa đo và xuống mức vừa sức.
+- Trang xem: bảng số liệu (độ phân giải, mức, ước lượng, mẫu gần nhất, đệm, độ trễ, frame rơi, số lần giật), đồ thị canvas tự viết (bitrate thang log và đệm tách hai khung, rê chuột xem số), nhật ký chuyển mức kèm lý do, nút Download CSV, nút Network: Off / 400 kbps / 1.5 Mbps / 3 Mbps.
+- Giả lập mạng: request có ?netsim= được nginx chuyển cho server/netsim.js, Node gửi file theo nhịp 100 ms (chờ 100 ms trước byte đầu).
+- check.sh g6 thêm dòng netsim (đo trên segment VOD 144p, phải nằm trong 30 000–70 000 B/s).
+check.sh g6: 28/28 OK.
+Minh chứng: Captures/G6 (48 hình + 46_abr_netsim_400k_log.csv): 1–27 là G6a (code, install, khóa đã sinh, hook 403/302, khóa sai bị từ chối, /stat chỉ có tên kênh, master.m3u8 5 mức, tên file có mã phiên, CPU FFmpeg khoảng 118%, trang xem Auto 720p → 144p (256x144, mờ) → 720p, VOD đổi 480p); 28–48 là G6b (code, tốc độ netsim đo bằng curl, đồ thị lúc bình thường, bật 400 kbps thì 1 giây sau tụt 720p → 144p, 0 lần giật, tắt thì leo 240p, 360p, 480p, 720p trong khoảng 8 giây, nhật ký lý do, bảng CSV cho báo cáo).
+Còn tồn:
+- Đổi thang và codec trong trang quản trị (Bước 8 G6a): làm ở G10 cùng trang admin. Hiện sửa tay mục "ladder" trong config.json rồi phát lại là thang đổi.
+- Thử trên điện thoại Android bằng nút Network (Bước 6 G6b) do bạn làm khi cầm máy: mở http://<IP VM>/watch.html?c=main, bấm 400 kbps, chờ 20 giây, bấm Off.
+- Máy khác (VM Azure ở G7, máy bạn cùng nhóm): chạy install.sh là có khóa riêng, xem bằng bash scripts/key.sh main rồi dán vào OBS. Khóa không nằm trong repo.
+Lưu ý:
+- Không dùng limit_rate của nginx cho netsim: limit_rate cho mỗi request gửi ngay 1 giây dữ liệu đầu, segment nhỏ (144p khoảng 66 KB) tải xong trong 0,3 giây, đo ra gần 2 Mbps dù đặt 400 kbps, ABR sẽ nhảy mức liên tục.
+- Trọng số mẫu là max(thời gian tải, độ dài segment): trên LAN mẫu đo tới vài trăm Mbps, nếu chỉ lấy độ dài segment thì khi mạng tụt EWMA cần khoảng 30 giây mới xuống, trong lúc đó segment 720p tải không kịp và bị giật.
+- Kênh dùng cho check.sh là test (fake-live.sh 16 giây); OBS trên máy này đã đổi sang khóa thật của kênh main.
+- Chụp trình duyệt: Chrome chạy --disable-gpu (để PrintWindow chụp được) thu nhỏ video 720p sẽ có chấm trắng ở vùng tối; chụp G6 dùng Chrome bật GPU và chụp màn hình, người xem bình thường không bị.
+Việc tiếp: G7.

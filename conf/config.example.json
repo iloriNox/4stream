@@ -1,6 +1,6 @@
 {
   "admin": { "passwordHash": "" },
-  "channels": [ { "name": "main", "key": "" } ],
+  "channels": [ { "name": "main", "key": "" }, { "name": "phone", "key": "" }, { "name": "test", "key": "" } ],
   "destinations": [
     { "name": "YouTube", "channel": "main", "url": "rtmp://a.rtmp.youtube.com/live2/", "key": "", "enabled": false },
     { "name": "Facebook", "channel": "main", "url": "rtmps://live-api-s.facebook.com:443/rtmp/", "key": "", "enabled": false },

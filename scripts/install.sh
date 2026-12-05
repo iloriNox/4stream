@@ -24,17 +24,19 @@ apt-get install -y -qq nodejs
 fi
 # Users
 id streamhub >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin streamhub
-mkdir -p /srv/streamhub/{vod,hls/live,dash,rec,uploads} /var/log/streamhub/ffmpeg \
+mkdir -p /srv/streamhub/{vod,hls,dash,rec,uploads} /var/log/streamhub/ffmpeg \
 /opt/streamhub/{web,bin,server} /etc/streamhub
 chown -R streamhub: /srv/streamhub /var/log/streamhub /etc/streamhub
-[ -f /etc/streamhub/config.json ] || install -o streamhub -g streamhub -m 600 "$REPO"/conf/config.example.json /etc/streamhub/config.json
+[ -f /etc/streamhub/config.json ] ||
+  install -o streamhub -g streamhub -m 600 "$REPO"/conf/config.example.json /etc/streamhub/config.json
 # Repo -> System
 rm -f /usr/local/nginx/conf/*.local.conf
 cp "$REPO"/conf/*.conf /usr/local/nginx/conf/
 cp "$REPO"/conf/*.service /etc/systemd/system/
 cp -r "$REPO"/web/. /opt/streamhub/web/
 cp -r "$REPO"/server/. /opt/streamhub/server/
-install -m 755 "$REPO"/scripts/{live-hls,record-done}.sh /opt/streamhub/bin/
+runuser -u streamhub -- node /opt/streamhub/server/config.js
+install -m 755 "$REPO"/scripts/record-done.sh /opt/streamhub/bin/
 # Verify configuration -> Restart
 /usr/local/nginx/sbin/nginx -t
 systemctl daemon-reload

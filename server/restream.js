@@ -1,11 +1,11 @@
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const { readConfig } = require('./config.js');
 const { getStreams } = require('./stats.js');
 
 const running = new Map();
 const retry = new Map();
 const mask = (text, key) => (key ? text.split(key).join('***') : text);
-const config = () => JSON.parse(fs.readFileSync('/etc/streamhub/config.json', 'utf8'));
 
 function startRelay(channel, dest) {
   const id = `${channel}|${dest.name}`;
@@ -36,7 +36,7 @@ function stopRelay(id) {
 async function sync() {
   const live = new Set((await getStreams()).map((s) => s.name));
   const wanted = new Map();
-  for (const dest of config().destinations || []) {
+  for (const dest of readConfig().destinations || []) {
     const channel = dest.channel || 'main';
     if (dest.enabled && dest.key && live.has(channel)) wanted.set(`${channel}|${dest.name}`, { channel, dest });
   }
