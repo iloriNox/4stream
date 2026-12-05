@@ -144,3 +144,31 @@ Lưu ý:
 - Không sửa tay trên VM Azure: sửa trong repo ở VM phát triển, push, rồi git pull && sudo bash scripts/install.sh.
 - VM phát triển hiện không có /etc/letsencrypt (chứng chỉ thử đã xoá).
 Việc tiếp: G8.
+
+## G8 · MPEG-DASH và SRT · iloriNox · 2026-12-06
+Đã làm:
+- conf/media-types.conf (mpd là application/dash+xml, m4s là video/iso.segment), nginx.conf include ngay dưới mime.types. locations.conf có /dash/ giống /hls/: manifest cache 1 giây, segment cache 1 ngày immutable, CORS, expose header Date, dòng netsim.
+- DASH là output thứ hai của chính FFmpeg thang mức (ladder.js dashArgs, live.js nối vào cùng lệnh): -c copy -f dash, segment 2 giây, cửa sổ 10 segment, tên init-<phiên>-<id>.m4s và chunk-<phiên>-<id>-<số>.m4s. Vì chung tiến trình nên chung mã phiên, chung vòng đời (chạy lại khi lỗi, dừng khi tắt phát, 60 giây sau xoá thư mục) và gần như không tốn thêm CPU (FFmpeg vẫn khoảng 110%).
+- web/js/dash.js: đọc MPD bằng DOMParser, mỗi AdaptationSet thành một track; SegmentTemplate và SegmentTimeline (t, d, r) cho ra danh sách segment có url, sn, start, duration, pdt (tính từ availabilityStartTime). hls.js trả cùng dạng, một track.
+- player.js: nhiều track, mỗi track một SourceBuffer và nextSn riêng; mỗi vòng chọn track có đệm ngắn nhất mà đã có segment kế tiếp để tải. Đệm và độ trễ đo trên video.buffered (phần giao của các track). Nội dung bắt đầu bằng #EXTM3U thì đọc HLS, còn lại đọc MPD. HLS vẫn chạy như G6 (một track, đổi mức, ABR, bỏ segment giữa chừng).
+- watch.js: ?p=dash cho kênh live, trạng thái "Live (DASH)" hoặc "Live (HLS)", nút Switch to DASH / Switch to HLS. Trình duyệt không có MediaSource (iPhone) ở chế độ DASH thì báo chỉ phát được HLS, nút chuyển vẫn bấm được.
+- SRT: server/srt.js giữ một FFmpeg listener ở UDP 9000 (AES-128 pbkeylen 16, latency 200 ms), nhận luồng rồi đẩy vào rtmp://127.0.0.1/live/<khóa kênh đích>, nên hook, thang mức, DASH, ghi hình, restream chạy y như phát RTMP. Phiên kết thúc thì 1 giây sau listener chạy lại. Log /var/log/streamhub/ffmpeg/srt.log ghi mỗi phiên (luồng vào, codec) và thay passphrase, khóa bằng ***.
+- config.js: install.sh tự sinh passphrase SRT 16 ký tự nếu trống, giống khóa kênh. bash scripts/key.sh srt in passphrase của máy đang đứng.
+- check.sh g8: dash.js 200, MIME của manifest và segment, manifest có 2 AdaptationSet, SRT nghe UDP 9000, sai passphrase bị từ chối (đếm dòng BADSECRET trong log listener; đang có người phát SRT thì in SKIP vì listener chỉ nhận một phiên).
+Đã thử:
+- Trang DASH trên Chrome: Live (DASH) 1280x720, 0 lần giật. DevTools Network: manifest.mpd mỗi 2 giây, chunk hình (-0-, khoảng 620 KB) và chunk tiếng (-1-, khoảng 33 KB) tải xen nhau. Tắt luồng thì manifest thành static, trang báo offline.
+- DASH (trái) cạnh HLS (phải) cùng một luồng: đồng hồ trên hình của bên DASH đi trước HLS 1,0 đến 1,7 giây (DASH chỉ đóng gói lại, không chuyển mã).
+- OBS phát srt://192.168.1.108:9000?mode=caller&latency=200000&passphrase=…&pbkeylen=16, Stream Key để trống: kênh main lên sóng, người phát trên /stat là 127.0.0.1 với Lavf (cổng SRT). Dừng rồi phát lại: vào được ngay. install.sh khởi động lại dịch vụ thì OBS tự nối lại. Sai passphrase: listener báo BADSECRET, Incorrect passphrase, vẫn chạy tiếp.
+- netsim dùng được cho /dash/ (49 KB/s ở mức 400k).
+check.sh g8: tất cả OK (g7 SKIP chờ tên miền).
+Minh chứng: Captures/G8 (23 hình): 1–11 code; 12 install và listener UDP 9000; 13 file DASH cùng mã phiên với HLS; 14 header MIME, cache, CORS; 15 manifest 2 track với mốc thời gian riêng; 16 trang DASH; 17 DASH cạnh HLS (so đồng hồ); 18 DevTools Network; 19 OBS đang phát qua SRT; 20 người phát là cổng SRT; 21 phát lại và log không lộ bí mật; 22 sai passphrase; 23 check.sh g8.
+Khác hướng dẫn (sẽ sửa vào PDF):
+- Hình và tiếng trong MPD do FFmpeg tạo không cùng số thứ tự: segment tiếng dài 2,005 giây (94 khung AAC), hình 2,000 giây, hình bắt đầu ở keyframe đầu tiên (sau 1,2 đến 1,8 giây). Hình 15: hình bắt đầu từ segment 37 thì tiếng đã ở 38. Vì vậy player tải từng track theo mốc thời gian riêng, không tải "cùng $Number$ cho cả hai track".
+- DASH không chạy FFmpeg riêng mà là output thứ hai của FFmpeg thang mức.
+- Listener SRT của FFmpeg chỉ nhận một người phát mỗi lúc (nhận kết nối xong thì đóng socket nghe); người thứ hai phải đợi phiên đầu kết thúc.
+Lưu ý:
+- Độ trễ trên bảng số liệu tính từ lúc FFmpeg bắt đầu đóng gói (PROGRAM-DATE-TIME, availabilityStartTime). FFmpeg mất khoảng 3 giây dò luồng RTMP trước đó nên số trên bảng thấp hơn thực tế. Đo bằng đồng hồ trên hình (OBS và Chrome cùng một máy): qua SRT, DASH 8,4 giây và HLS 10,0 giây, bảng ghi 5,8 và 7,4 giây; qua RTMP bảng thấp hơn khoảng 4 giây. Báo cáo nên lấy số đo bằng đồng hồ trên hình.
+- DASH là bản sao luồng của bộ phát nên chất lượng theo bộ phát. Trên máy này Chrome hiện chấm trắng hoặc đen ở vùng tối khi luồng có dải màu Partial (HLS không bị vì thang mức đổi sang full range). Profile StreamHub của OBS đã đặt Settings → Advanced → Color Range: Full nên hết chấm; ai dùng OBS khác cũng nên đặt như vậy. Larix phát Partial thì chế độ DASH có thể còn chấm.
+- Passphrase SRT nằm trong /etc/streamhub/config.json (mode 600) của từng máy, xem bằng bash scripts/key.sh srt, không ghi vào repo, gửi riêng cho người cầm Larix. Đổi kênh đích hoặc latency: sửa mục "srt" trong config.json rồi sudo systemctl restart streamhub (trang quản trị làm ở G10).
+- Việc bạn làm khi cầm điện thoại: Larix → Settings → Connections → New connection: srt://<IP hoặc tên miền>:9000, SRT mode Caller, Latency 200 (ms), passphrase như trên, pbkeylen 16; bỏ chọn kết nối RTMP cũ. QR Larix Grove làm ở G9. VM Azure phải mở 9000/UDP (G7 bước 1).
+Việc tiếp: G9.

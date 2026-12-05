@@ -1,5 +1,6 @@
 export function parseM3u8(text, baseUrl) {
-  const playlist = { variants: [], segments: [], init: null, target: 4, live: true };
+  const playlist = { variants: [], target: 4, live: true };
+  const track = { init: null, segments: [] };
   let sequence = 0;
   let duration = 0;
   let pdt = 0;
@@ -16,7 +17,7 @@ export function parseM3u8(text, baseUrl) {
     } else if (line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) {
       sequence = Number(line.slice(22));
     } else if (line.startsWith('#EXT-X-MAP:')) {
-      playlist.init = new URL(parseAttributes(line.slice(11)).URI, baseUrl).href;
+      track.init = new URL(parseAttributes(line.slice(11)).URI, baseUrl).href;
     } else if (line.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) {
       pdt = Date.parse(line.slice(25).replace(/([+-]\d\d)(\d\d)$/, '$1:$2'));
     } else if (line.startsWith('#EXTINF:')) {
@@ -34,18 +35,19 @@ export function parseM3u8(text, baseUrl) {
         });
         variant = null;
       } else {
-        playlist.segments.push({ url, duration, pdt, sn: sequence + playlist.segments.length });
+        track.segments.push({ url, duration, pdt, sn: sequence + track.segments.length });
         pdt = 0;
       }
     }
   }
 
   let start = 0;
-  for (const segment of playlist.segments) {
+  for (const segment of track.segments) {
     segment.start = start;
     start += segment.duration;
   }
   playlist.variants.sort((a, b) => b.bandwidth - a.bandwidth);
+  playlist.tracks = [track];
   return playlist;
 }
 

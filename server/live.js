@@ -2,10 +2,10 @@ const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const { readConfig } = require('./config.js');
-const { ladderArgs } = require('./ladder.js');
+const { ladderArgs, dashArgs } = require('./ladder.js');
 const { getStreams } = require('./stats.js');
 
-const HLS = '/srv/streamhub/hls';
+const dirs = (channel) => [`/srv/streamhub/hls/${channel}`, `/srv/streamhub/dash/${channel}`];
 const live = new Set();
 const jobs = new Map();
 const sessions = new Map();
@@ -15,11 +15,13 @@ const byName = (name) => readConfig().channels.find((c) => c.name === name);
 
 function startLadder(channel) {
   const session = crypto.randomBytes(4).toString('hex');
-  const out = `${HLS}/${channel}`;
-  fs.rmSync(out, { recursive: true, force: true });
-  fs.mkdirSync(out, { recursive: true });
-  const proc = spawn('ffmpeg', ladderArgs(`rtmp://127.0.0.1/live/${channel}`, out, { session }),
-    { stdio: ['ignore', 'ignore', 'pipe'] });
+  const [hls, dash] = dirs(channel);
+  for (const dir of [hls, dash]) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const args = [...ladderArgs(`rtmp://127.0.0.1/live/${channel}`, hls, { session }), ...dashArgs(dash, session)];
+  const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
   const log = fs.createWriteStream(`/var/log/streamhub/ffmpeg/transcode-${channel}.log`, { flags: 'a' });
   log.write(`${new Date().toISOString()} start ${channel} session ${session}\n`);
   proc.stderr.pipe(log, { end: false });
@@ -40,7 +42,7 @@ function stopLadder(channel) {
   const session = sessions.get(channel);
   setTimeout(() => {
     if (live.has(channel) || sessions.get(channel) !== session) return;
-    fs.rmSync(`${HLS}/${channel}`, { recursive: true, force: true });
+    for (const dir of dirs(channel)) fs.rmSync(dir, { recursive: true, force: true });
   }, 60000);
   const job = jobs.get(channel);
   if (!job) return;

@@ -3,6 +3,7 @@ const { getStats, beacon } = require('./stats.js');
 const restream = require('./restream.js');
 const live = require('./live.js');
 const netsim = require('./netsim.js');
+const { applySrt } = require('./srt.js');
 
 const readBody = (req) => new Promise((resolve, reject) => {
   let body = '';
@@ -32,7 +33,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   try {
-    if (path.startsWith('/hls/')) {
+    if (path.startsWith('/hls/') || path.startsWith('/dash/')) {
       await netsim.serve(url, res);
       return;
     }
@@ -66,3 +67,4 @@ http.createServer(async (req, res) => {
 
 restream.watch();
 live.resume().catch((err) => console.error('resume:', err.message));
+applySrt();

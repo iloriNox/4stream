@@ -12,9 +12,10 @@ function writeConfig(config) {
 
 function fillKeys() {
   const config = readConfig();
-  const empty = config.channels.filter((c) => !c.key);
-  for (const c of empty) c.key = crypto.randomBytes(12).toString('hex');
-  if (empty.length) writeConfig(config);
+  for (const c of config.channels) c.key ||= crypto.randomBytes(12).toString('hex');
+  config.srt = { port: 9000, latencyMs: 200, channel: 'main', ...config.srt };
+  config.srt.passphrase ||= crypto.randomBytes(8).toString('hex');
+  writeConfig(config);
 }
 
 if (require.main === module) fillKeys();

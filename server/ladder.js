@@ -32,4 +32,19 @@ function ladderArgs(input, out, { session = '', live = true, list = levels() } =
   return args;
 }
 
-module.exports = { ladderArgs, levels };
+function dashArgs(out, session) {
+  return ['-map', '0:v', '-map', '0:a', '-c', 'copy', '-f', 'dash', '-seg_duration', '2',
+    '-window_size', '10', '-extra_window_size', '5', '-use_template', '1', '-use_timeline', '1',
+    '-adaptation_sets', 'id=0,streams=v id=1,streams=a',
+    '-init_seg_name', `init-${session}-$RepresentationID$.m4s`,
+    '-media_seg_name', `chunk-${session}-$RepresentationID$-$Number%05d$.m4s`, `${out}/manifest.mpd`];
+}
+
+function srtArgs(srt, key) {
+  const url = `srt://0.0.0.0:${srt.port}?mode=listener&latency=${srt.latencyMs * 1000}` +
+    `&passphrase=${encodeURIComponent(srt.passphrase)}&pbkeylen=16`;
+  return ['-hide_banner', '-nostats', '-loglevel', 'info', '-i', url,
+    '-c', 'copy', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
+}
+
+module.exports = { ladderArgs, dashArgs, srtArgs, levels };

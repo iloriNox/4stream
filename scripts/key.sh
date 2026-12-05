@@ -1,2 +1,4 @@
 #!/usr/bin/env bash
-sudo -n node -p "require('/etc/streamhub/config.json').channels.find((c) => c.name === '${1:-test}').key"
+NAME=${1:-test}
+sudo -n node -p "const c = require('/etc/streamhub/config.json');
+'$NAME' === 'srt' ? c.srt.passphrase : c.channels.find((x) => x.name === '$NAME').key"

@@ -14,9 +14,19 @@ const status = $('status');
 const player = new Player(video);
 const abr = new Abr();
 
-const path = `/hls/${channel || vod}/master.m3u8`;
+const dash = Boolean(channel) && params.get('p') === 'dash';
+const format = dash ? 'DASH' : 'HLS';
+const path = dash ? `/dash/${channel}/manifest.mpd` : `/hls/${channel || vod}/master.m3u8`;
 $('title').textContent = channel ? `Channel ${channel}` : `Video ${vod}`;
 document.title = `StreamHub · ${channel || vod}`;
+
+if (channel) {
+  const other = new URLSearchParams({ c: channel });
+  if (!dash) other.set('p', 'dash');
+  $('mode').href = `?${other}`;
+  $('mode').textContent = `Switch to ${dash ? 'HLS' : 'DASH'}`;
+  $('mode').hidden = false;
+}
 
 function offline() {
   status.textContent = `Channel "${channel}" is offline. Checking again in 5 s.`;
@@ -34,6 +44,10 @@ async function tryLoad(base) {
 }
 
 async function start() {
+  if (dash && !window.MediaSource) {
+    status.textContent = 'This browser has no Media Source Extensions, so it can only play HLS.';
+    return;
+  }
   const at = channel ? 0 : video.currentTime || startAt;
   status.textContent = 'Loading...';
   status.dataset.state = 'load';
@@ -52,7 +66,7 @@ async function start() {
 }
 
 player.addEventListener('live', () => {
-  status.textContent = 'Live';
+  status.textContent = `Live (${format})`;
   status.dataset.state = 'live';
 });
 player.addEventListener('offline', offline);
@@ -186,7 +200,7 @@ setInterval(() => {
     estimate: abr.estimate,
     level: name(player.level),
     bitrate: player.levels[player.level]?.bandwidth || 0,
-    buffer: player.buffer ? player.ahead() : 0,
+    buffer: player.ahead(),
     stalls,
     note: notes.splice(0).join('; '),
   };

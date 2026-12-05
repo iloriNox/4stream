@@ -51,6 +51,23 @@ g7() { [ "$DOMAIN" = your-name.duckdns.org ] && { echo "SKIP g7: run scripts/set
        ok "Vercel page 200"        "curl -sf -o /dev/null https://$WEB/"
        ok "CDN serves playlist"    "curl -sf https://$WEB/cdn/hls/vod-sample/master.m3u8 | grep -q STREAM-INF"
        ok "RTMP 1935 open"         "timeout 5 bash -c '</dev/tcp/$DOMAIN/1935'"; }
+mpd()      { curl -s"$1" localhost/dash/test/manifest.mpd; }
+dash_seg() { ls /srv/streamhub/dash/test | grep -m1 chunk; }
+SRT_LOG=/var/log/streamhub/ffmpeg/srt.log
+srt_busy() { tac $SRT_LOG | grep -m1 -E 'listen udp|Input #0' | grep -q 'Input #0'; }
+srt_bad()  { n=$(grep -c BADSECRET $SRT_LOG); srt_send wrongpass123; sleep 1
+             test "$(grep -c BADSECRET $SRT_LOG)" -gt "$n"; }
+srt_send() { timeout 20 ffmpeg -nostdin -v error -re -f lavfi -i testsrc=s=640x360:r=30 -t 3 -c:v libx264 -f mpegts \
+             "srt://127.0.0.1:9000?mode=caller&passphrase=$1&pbkeylen=16"; }
+g8() { test_on
+       ok "DASH player file 200"     "curl -sfI localhost/js/dash.js"
+       ok "DASH manifest MIME"       "mpd I | grep -qi application/dash+xml"
+       ok "DASH video and audio"     "test \$(mpd | grep -c '<AdaptationSet') -eq 2"
+       ok "DASH segment MIME"        "curl -sI localhost/dash/test/\$(dash_seg) | grep -qi video/iso.segment"
+       wait
+       ok "SRT on UDP 9000"          "ss -lun | grep -q ':9000 '"
+       if srt_busy; then echo "SKIP SRT pass test: a sender is connected"; return; fi
+       ok "SRT wrong pass rejected"  "srt_bad"; }
 # g2() add in G2, g3() in G3, ...
 
 # ---- Check g1 - gN  ----

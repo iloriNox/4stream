@@ -1,4 +1,5 @@
 import { parseM3u8 } from './hls.js';
+import { parseMpd } from './dash.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -21,6 +22,7 @@ export function codecsOf(init) {
 }
 
 const typeOf = (init) => `video/mp4; codecs="${codecsOf(init)}"`;
+const lastEnd = (ranges) => (ranges.length ? ranges.end(ranges.length - 1) : 0);
 
 export class Player extends EventTarget {
   constructor(video) {
@@ -34,6 +36,8 @@ export class Player extends EventTarget {
     this.want = 0;
     this.auto = true;
     this.query = '';
+    this.tracks = [];
+    this.pending = new Set();
     video.addEventListener('seeking', () => this.onSeeking());
     video.addEventListener('waiting', () => this.skipGap());
   }
@@ -42,9 +46,13 @@ export class Player extends EventTarget {
     this.dispatchEvent(new CustomEvent(type, { detail }));
   }
 
+  abort() {
+    for (const controller of this.pending) controller.abort();
+  }
+
   async load(url, { live = false } = {}) {
     const session = ++this.session;
-    this.controller?.abort();
+    this.abort();
 
     if (!window.MediaSource) {
       this.video.src = url;
@@ -52,7 +60,8 @@ export class Player extends EventTarget {
     }
 
     const main = await this.getPlaylist(url);
-    this.levels = main.variants.length ? main.variants : [{ url, height: 0, bandwidth: 0 }];
+    const single = { url, height: main.height || 0, bandwidth: main.bandwidth || 0 };
+    this.levels = main.variants.length ? main.variants : [single];
     this.want = Math.min(this.want, this.levels.length - 1);
     const playlist = main.variants.length ? await this.getPlaylist(this.levels[this.want].url) : main;
     if (live && !playlist.live) throw new Error('offline');
@@ -62,31 +71,43 @@ export class Player extends EventTarget {
     await new Promise((resolve) => source.addEventListener('sourceopen', resolve, { once: true }));
     if (session !== this.session) return;
 
-    const segments = playlist.segments;
+    const segments = playlist.tracks[0].segments;
     const last = segments[segments.length - 1];
     if (!playlist.live) source.duration = last.start + last.duration;
 
-    const init = await this.getBytes(playlist.init);
+    const inits = await this.getInits(playlist);
     this.source = source;
-    this.type = typeOf(init);
-    this.buffer = source.addSourceBuffer(this.type);
-    await this.append(init);
-    this.playlist = playlist;
+    this.tracks = inits.map(({ type }) => ({ type, buffer: source.addSourceBuffer(type) }));
+    await Promise.all(inits.map(({ data }, i) => this.append(this.tracks[i], data)));
+    this.setPlaylist(playlist);
     this.level = this.want;
     this.appended = [];
     this.clock = 0;
     this.emit('levels');
     this.emit('level');
 
-    const first = playlist.live ? Math.max(0, segments.length - 3) : 0;
-    this.nextSn = segments[first].sn;
+    this.seekTracks(segments[playlist.live ? Math.max(0, segments.length - 3) : 0].start);
     this.started = false;
     this.run(session);
   }
 
   stop() {
     this.session++;
-    this.controller?.abort();
+    this.abort();
+  }
+
+  setPlaylist(playlist) {
+    this.playlist = playlist;
+    playlist.tracks.forEach((track, i) => {
+      this.tracks[i].segments = track.segments;
+    });
+  }
+
+  seekTracks(time) {
+    for (const track of this.tracks) {
+      const segment = track.segments.filter((s) => s.start <= time + 0.1).pop() || track.segments[0];
+      track.nextSn = segment?.sn ?? 0;
+    }
   }
 
   setLevel(index) {
@@ -94,32 +115,47 @@ export class Player extends EventTarget {
     if (this.auto || index === this.want) return;
     this.want = index;
     this.flush = true;
-    this.controller?.abort();
+    this.abort();
   }
 
   async switchTo(index) {
     const playlist = await this.getPlaylist(this.levels[index].url);
-    const init = await this.getBytes(playlist.init);
-    const type = typeOf(init);
-    if (type !== this.type) this.buffer.changeType(type);
-    this.type = type;
+    const inits = await this.getInits(playlist);
+    inits.forEach(({ type }, i) => {
+      if (type !== this.tracks[i].type) this.tracks[i].buffer.changeType(type);
+      this.tracks[i].type = type;
+    });
     if (this.flush) await this.dropAhead();
-    await this.append(init);
-    this.playlist = playlist;
+    await Promise.all(inits.map(({ data }, i) => this.append(this.tracks[i], data)));
+    this.setPlaylist(playlist);
     this.level = index;
     this.emit('level');
   }
 
   async dropAhead() {
     this.flush = false;
+    const track = this.tracks[0];
     const time = this.video.currentTime + 1;
     const current = this.playlist.live
       ? this.appended.find((a) => a.end > time)
-      : this.playlist.segments.find((s) => s.start + s.duration > time);
+      : track.segments.find((s) => s.start + s.duration > time);
     if (!current) return;
-    await this.update(() => this.buffer.remove(current.end ?? current.start + current.duration, Infinity));
+    await this.update(track, () => track.buffer.remove(current.end ?? current.start + current.duration, Infinity));
     this.appended = this.appended.filter((a) => a.sn <= current.sn);
-    this.nextSn = current.sn + 1;
+    track.nextSn = current.sn + 1;
+  }
+
+  nextJob() {
+    let best = null;
+    for (const track of this.tracks) {
+      if (this.playlist.live && track.segments.length && track.nextSn < track.segments[0].sn) {
+        track.nextSn = track.segments[0].sn;
+      }
+      const segment = track.segments.find((s) => s.sn === track.nextSn);
+      const end = lastEnd(track.buffer.buffered);
+      if (segment && (!best || end < best.end)) best = { track, segment, end };
+    }
+    return best;
   }
 
   async run(session) {
@@ -140,7 +176,7 @@ export class Player extends EventTarget {
       const playlist = this.playlist;
       if (playlist.live && Date.now() - refreshed > playlist.target * 1000) {
         try {
-          this.playlist = await this.getPlaylist(this.levels[this.level].url);
+          this.setPlaylist(await this.getPlaylist(this.levels[this.level].url));
           refreshed = Date.now();
         } catch {
           this.emit('offline');
@@ -149,12 +185,10 @@ export class Player extends EventTarget {
         continue;
       }
 
-      const segments = playlist.segments;
-      if (playlist.live && segments.length && this.nextSn < segments[0].sn) this.nextSn = segments[0].sn;
-
-      const segment = segments.find((s) => s.sn === this.nextSn);
-      if (!segment) {
-        if (!playlist.live && this.source.readyState === 'open' && !this.buffer.updating) this.source.endOfStream();
+      const job = this.nextJob();
+      if (!job) {
+        const idle = this.source.readyState === 'open' && this.tracks.every((t) => !t.buffer.updating);
+        if (!playlist.live && idle) this.source.endOfStream();
         await wait(300);
         continue;
       }
@@ -164,15 +198,19 @@ export class Player extends EventTarget {
         continue;
       }
 
+      const { track, segment } = job;
+      const main = track === this.tracks[0];
       try {
-        const data = await this.getBytes(segment.url, segment.duration);
+        const data = await this.getBytes(segment.url, main ? segment.duration : 0);
         if (session !== this.session) return;
-        const before = this.end();
-        await this.append(data);
-        this.appended.push({ sn: segment.sn, start: before, end: this.end() });
-        if (this.appended.length > 30) this.appended.shift();
-        if (segment.pdt && before > 0) this.clock = segment.pdt / 1000 - before;
-        this.nextSn++;
+        const before = lastEnd(track.buffer.buffered);
+        await this.append(track, data);
+        if (main) {
+          this.appended.push({ sn: segment.sn, start: before, end: lastEnd(track.buffer.buffered) });
+          if (this.appended.length > 30) this.appended.shift();
+          if (segment.pdt && before > 0) this.clock = segment.pdt / 1000 - before;
+        }
+        track.nextSn++;
         await this.trim();
         if (playlist.live) this.followLive();
       } catch (error) {
@@ -182,7 +220,7 @@ export class Player extends EventTarget {
   }
 
   followLive() {
-    const ranges = this.buffer.buffered;
+    const ranges = this.video.buffered;
     if (!ranges.length) return;
     const start = ranges.start(0);
     const end = ranges.end(ranges.length - 1);
@@ -195,13 +233,10 @@ export class Player extends EventTarget {
   }
 
   onSeeking() {
-    if (!this.buffer || !this.playlist || this.playlist.live) return;
-    const time = this.video.currentTime;
+    if (!this.tracks.length || !this.playlist || this.playlist.live) return;
     if (this.ahead() > 0) return;
-    const segments = this.playlist.segments;
-    const target = segments.filter((s) => s.start <= time + 0.1).pop() || segments[0];
-    this.nextSn = target.sn;
-    this.controller?.abort();
+    this.seekTracks(this.video.currentTime);
+    this.abort();
   }
 
   skipGap() {
@@ -218,13 +253,8 @@ export class Player extends EventTarget {
     return (Date.now() + (this.skew || 0)) / 1000 - this.clock - this.video.currentTime;
   }
 
-  end() {
-    const ranges = this.buffer.buffered;
-    return ranges.length ? ranges.end(ranges.length - 1) : 0;
-  }
-
   ahead() {
-    const ranges = this.buffer.buffered;
+    const ranges = this.video.buffered;
     const time = this.video.currentTime;
     for (let i = 0; i < ranges.length; i++) {
       if (ranges.start(i) <= time + 0.3 && time <= ranges.end(i)) return ranges.end(i) - time;
@@ -233,21 +263,23 @@ export class Player extends EventTarget {
   }
 
   async trim() {
-    const ranges = this.buffer.buffered;
     const time = this.video.currentTime;
-    if (ranges.length && time - ranges.start(0) > 40) {
-      await this.update(() => this.buffer.remove(0, time - 20));
+    for (const track of this.tracks) {
+      const ranges = track.buffer.buffered;
+      if (ranges.length && time - ranges.start(0) > 40) {
+        await this.update(track, () => track.buffer.remove(0, time - 20));
+      }
     }
   }
 
-  append(data) {
-    return this.update(() => this.buffer.appendBuffer(data));
+  append(track, data) {
+    return this.update(track, () => track.buffer.appendBuffer(data));
   }
 
-  update(action) {
+  update(track, action) {
     return new Promise((resolve, reject) => {
-      this.buffer.addEventListener('updateend', resolve, { once: true });
-      this.buffer.addEventListener('error', reject, { once: true });
+      track.buffer.addEventListener('updateend', resolve, { once: true });
+      track.buffer.addEventListener('error', reject, { once: true });
       try {
         action();
       } catch (error) {
@@ -266,12 +298,28 @@ export class Player extends EventTarget {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const skew = Date.parse(response.headers.get('date')) + 500 - Date.now();
     if (skew && !this.query) this.skew = (this.skew ?? skew) * 0.9 + skew * 0.1;
-    return parseM3u8(await response.text(), response.url);
+    const text = await response.text();
+    return (text.startsWith('#EXTM3U') ? parseM3u8 : parseMpd)(text, response.url);
+  }
+
+  getInits(playlist) {
+    return Promise.all(playlist.tracks.map(async (track) => {
+      const data = await this.getBytes(track.init);
+      return { data, type: track.type || typeOf(data) };
+    }));
   }
 
   async getBytes(url, duration = 0) {
     const controller = new AbortController();
-    this.controller = controller;
+    this.pending.add(controller);
+    try {
+      return await this.download(url, duration, controller);
+    } finally {
+      this.pending.delete(controller);
+    }
+  }
+
+  async download(url, duration, controller) {
     const started = performance.now();
     const elapsed = () => (performance.now() - started) / 1000;
     const response = await fetch(this.withQuery(url), { signal: controller.signal });
