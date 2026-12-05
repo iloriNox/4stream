@@ -28,6 +28,7 @@ a { color: inherit; }
 
 .top { display: flex; align-items: center; gap: 24px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .brand { font-weight: 800; text-decoration: none; font-size: 1.15rem; }
+.top nav { display: flex; gap: 16px; }
 .top nav a { text-decoration: none; padding: 10px 4px; display: inline-block; }
 .top nav a[aria-current] { border-bottom: 2px solid var(--accent); }
 
@@ -49,3 +50,16 @@ a { color: inherit; }
 .card { display: grid; gap: 4px; padding: 20px; min-height: 96px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; transition: transform .2s, border-color .2s; }
 .card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .card span { color: var(--muted); }
+
+.dash { max-width: 1100px; margin: 0 auto; padding: 20px; }
+.dash h1 { margin: 0; }
+.dash h2 { margin: 24px 0 12px; font-size: 1.1rem; }
+.tiles { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.tiles li { display: grid; gap: 4px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.tiles span { color: var(--muted); }
+.tiles strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 14px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+tbody tr:last-child td { border-bottom: 0; }

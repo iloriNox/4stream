@@ -1,0 +1,19 @@
+[Unit]
+Description=StreamHub control server (Node.js)
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=streamhub
+Group=streamhub
+WorkingDirectory=/opt/streamhub/server
+ExecStart=/usr/bin/node /opt/streamhub/server/main.js
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/etc/streamhub /srv/streamhub /var/log/streamhub
+
+[Install]
+WantedBy=multi-user.target

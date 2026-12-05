@@ -13,7 +13,7 @@ sink 1940 live2/yt-test youtube & A=$!
 sink 1941 app/live_test twitch & B=$!
 sink 1942 rtmp/FB-test facebook & C=$!
 wait $A $B $C
-kill $TLS
+kill $TLS 2>/dev/null
 for f in sink-*.flv; do
   echo "$f $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f") s"
 done

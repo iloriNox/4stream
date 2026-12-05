@@ -44,11 +44,23 @@ player.addEventListener('live', () => {
 player.addEventListener('offline', offline);
 video.addEventListener('ended', () => channel && offline());
 
+let stalls = 0;
+video.addEventListener('waiting', () => video.currentTime > 0 && !video.seeking && stalls++);
+
 setInterval(() => {
   const mbps = (player.bandwidth / 1e6).toFixed(2);
   const buffer = player.buffer ? player.ahead().toFixed(1) : '0.0';
-  stats.textContent = `Bandwidth ${mbps} Mbps · Buffer ${buffer} s`;
+  const dropped = video.getVideoPlaybackQuality().droppedVideoFrames;
+  stats.textContent = `Bandwidth ${mbps} Mbps · Buffer ${buffer} s · Dropped frames ${dropped} · Stalls ${stalls}`;
 }, 1000);
+
+const viewerId = Math.random().toString(36).slice(2);
+const ping = () => {
+  if (!channel || video.paused) return;
+  navigator.sendBeacon(`${MEDIA}/api/beacon`, JSON.stringify({ ch: channel, id: viewerId }));
+};
+video.addEventListener('playing', ping, { once: true });
+setInterval(ping, 10000);
 
 document.getElementById('unmute').addEventListener('click', () => {
   video.muted = !video.muted;

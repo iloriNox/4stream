@@ -66,3 +66,23 @@ Lưu ý:
 - FFmpeg không có chế độ nghe RTMPS, đầu nhận giả dùng socat openssl-listen làm lớp TLS phía trước.
 - File thử dùng đúng dạng đường dẫn khóa (live2/, app/live_, rtmp/) để check.sh g4 bắt được nếu ai lỡ ghi khóa vào nginx.conf.
 Việc tiếp: G5.
+
+## G5 · Thống kê và ghi hình · iloriNox · 2026-12-06
+Đã làm:
+- Ghi hình: application live có record all, record_unique on; exec_record_done gọi scripts/record-done.sh (FFmpeg -c copy FLV sang MP4 +faststart vào /srv/streamhub/vod, umask 022 để file không bị ghi bởi người khác).
+- nginx: /stat và /control/ chỉ cho 127.0.0.1; /api/ chuyển vào Node ở 127.0.0.1:8090 (tắt buffering cho SSE về sau).
+- Server Node 24 không framework: server/main.js (bảng định tuyến /api/health, /api/stats, POST /api/beacon), server/stats.js (đọc XML /stat bằng regex, CPU/RAM/mạng/đĩa từ /proc và statfs mỗi 2 giây, đếm người xem bằng beacon trong 20 giây), server/restream.js (G4 bước 7).
+- conf/streamhub.service (user streamhub, Restart=always, ProtectSystem=full), conf/config.example.json; install.sh cài Node 24, tạo /etc/streamhub/config.json quyền 600 nếu chưa có, chép server/, bật dịch vụ streamhub.
+- Web: watch.js gửi beacon 10 giây một lần khi đang phát, hiện băng thông, buffer, frame rơi, số lần giật; web/dashboard.html + js/dashboard.js cập nhật 2 giây một lần.
+- check.sh có g5; live_on xóa bản ghi check-* cũ để thư viện không đầy bản ghi thử.
+check.sh g5: 24/24 OK.
+Minh chứng: Captures/G5 (24 hình): code, cài Node + dịch vụ, /stat trên VM được còn từ máy tính bị 403, /api/stats khi OBS phát (bwIn khoảng 2,9 Mbps), dashboard có 2 người xem từ 2 cửa sổ, tắt OBS có main-<số>.mp4 (548 giây), VLC mở bản ghi qua RTMP và tua tới 5:07, restream qua Node tới 3 đầu nhận giả, log relay đã che khóa.
+Còn tồn:
+- Khóa thật YouTube, Facebook, Twitch do bạn điền: sudo nano /etc/streamhub/config.json, đổi "key" và "enabled": true, sau 5 giây Node tự bật relay (không cần restart). Khi thử dùng fake-live.sh, không dùng trailer vì bản quyền.
+- Restream giờ do Node quản lý; dòng include restream*.local.conf trong nginx.conf giữ lại chỉ để thử nhanh.
+Lưu ý:
+- Restream đọc /stat 5 giây một lần: kênh xuất hiện thì bật relay, kênh tắt thì dừng; relay chết bất thường thì chạy lại sau 2, 4, 8... giây, tối đa 30 giây. Mỗi điểm đến có trường "channel" (mặc định main) để hai kênh không cùng đẩy vào một khóa.
+- Người xem chỉ được đếm khi video đang chạy; Chrome tự dừng video tắt tiếng khi cửa sổ bị che, nên lúc demo để các tab xem hiện trên màn hình.
+- Số "độ trễ" chính xác sẽ làm ở G6a bằng EXT-X-PROGRAM-DATE-TIME (FFmpeg do Node chạy).
+- Sau install.sh, /api/ có thể trả 502 khoảng 1 giây trong lúc Node khởi động lại.
+Việc tiếp: G6a.

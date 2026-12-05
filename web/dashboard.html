@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StreamHub · Dashboard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html">StreamHub</a>
+    <nav><a href="index.html">Home</a> <a href="dashboard.html" aria-current="page">Dashboard</a></nav>
+  </header>
+  <main class="dash">
+    <h1>Dashboard</h1>
+    <p id="updated" class="status" role="status">Loading...</p>
+
+    <h2>Server</h2>
+    <ul class="tiles">
+      <li><span>CPU</span><strong id="cpu">-</strong></li>
+      <li><span>Memory used</span><strong id="mem">-</strong></li>
+      <li><span>Network in</span><strong id="rx">-</strong></li>
+      <li><span>Network out</span><strong id="tx">-</strong></li>
+      <li><span>Disk free</span><strong id="disk">-</strong></li>
+    </ul>
+
+    <h2>Live channels</h2>
+    <div class="table">
+      <table>
+        <thead>
+          <tr><th>Channel</th><th>Resolution</th><th>FPS</th><th>Codec</th><th>Bitrate in</th><th>Uptime</th><th>RTMP clients</th><th>HLS viewers</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="status">No channel is live.</p>
+
+    <h2>Restream</h2>
+    <p id="relays" class="status">-</p>
+  </main>
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

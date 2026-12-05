@@ -18,18 +18,27 @@ tar xzf "nginx-$NGINX_VER.tar.gz" && cd "nginx-$NGINX_VER"
 --with-stream --with-stream_ssl_module --add-module=../nginx-rtmp-module
 make -j"$(nproc)" && make install
 fi
+if ! node -v 2>/dev/null | grep -q '^v24\.'; then
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+apt-get install -y -qq nodejs
+fi
 # Users
 id streamhub >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin streamhub
-mkdir -p /srv/streamhub/{vod,hls/live,dash,rec,uploads} /var/log/streamhub /opt/streamhub/{web,bin}
-chown -R streamhub: /srv/streamhub /var/log/streamhub
+mkdir -p /srv/streamhub/{vod,hls/live,dash,rec,uploads} /var/log/streamhub/ffmpeg \
+/opt/streamhub/{web,bin,server} /etc/streamhub
+chown -R streamhub: /srv/streamhub /var/log/streamhub /etc/streamhub
+[ -f /etc/streamhub/config.json ] || install -o streamhub -g streamhub -m 600 "$REPO"/conf/config.example.json /etc/streamhub/config.json
 # Repo -> System
 rm -f /usr/local/nginx/conf/*.local.conf
 cp "$REPO"/conf/*.conf /usr/local/nginx/conf/
-cp "$REPO"/conf/nginx.service /etc/systemd/system/
+cp "$REPO"/conf/*.service /etc/systemd/system/
 cp -r "$REPO"/web/. /opt/streamhub/web/
-install -m 755 "$REPO"/scripts/live-hls.sh /opt/streamhub/bin/
+cp -r "$REPO"/server/. /opt/streamhub/server/
+install -m 755 "$REPO"/scripts/{live-hls,record-done}.sh /opt/streamhub/bin/
 # Verify configuration -> Restart
 /usr/local/nginx/sbin/nginx -t
 systemctl daemon-reload
 systemctl enable --now nginx
 systemctl restart nginx
+systemctl enable -q streamhub
+systemctl restart streamhub

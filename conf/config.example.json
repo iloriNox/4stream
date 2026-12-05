@@ -1,0 +1,10 @@
+{
+  "admin": { "passwordHash": "" },
+  "channels": [ { "name": "main", "key": "" } ],
+  "destinations": [
+    { "name": "YouTube", "channel": "main", "url": "rtmp://a.rtmp.youtube.com/live2/", "key": "", "enabled": false },
+    { "name": "Facebook", "channel": "main", "url": "rtmps://live-api-s.facebook.com:443/rtmp/", "key": "", "enabled": false },
+    { "name": "Twitch", "channel": "main", "url": "rtmp://ingest.global-contribute.live-video.net/app/", "key": "", "enabled": false }
+  ],
+  "srt": { "port": 9000, "passphrase": "", "latencyMs": 200, "channel": "main" }
+}
