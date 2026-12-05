@@ -9,7 +9,7 @@ const clock = (ms) => new Date(ms).toISOString().slice(11, 19);
 function row(s) {
   const tr = document.createElement('tr');
   const cells = [s.name, `${s.width}x${s.height}`, s.fps, s.codec,
-    mbps(s.bwIn), clock(s.timeMs), s.clients, s.viewers];
+    mbps(s.bwIn), clock(s.timeMs), s.clients, s.viewers, s.watching];
   for (const value of cells) {
     const td = document.createElement('td');
     td.textContent = value;

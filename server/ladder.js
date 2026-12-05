@@ -15,7 +15,7 @@ function ladderArgs(input, out, { session = '', live = true, list = levels() } =
   const tag = session ? `${session}-` : '';
   const split = list.map((_, i) => `[s${i}]`).join('');
   const scales = list.map((l, i) => `[s${i}]scale=-2:${l.height}:out_range=full[v${i}]`).join(';');
-  const args = ['-hide_banner', '-loglevel', 'warning', '-i', input,
+  const args = ['-hide_banner', '-y', '-loglevel', 'warning', '-i', input,
     '-filter_complex', `[0:v]split=${list.length}${split};${scales}`];
   list.forEach((_, i) => args.push('-map', `[v${i}]`, '-map', '0:a'));
   args.push('-c:v', 'libx264', '-preset', 'veryfast', '-color_range', 'pc', '-pix_fmt', 'yuv420p', '-bf', '0',
@@ -40,6 +40,9 @@ function dashArgs(out, session) {
     '-media_seg_name', `chunk-${session}-$RepresentationID$-$Number%05d$.m4s`, `${out}/manifest.mpd`];
 }
 
+const thumbArgs = (out) => ['-map', '0:v', '-vf', 'fps=1/5,scale=-2:270', '-q:v', '5', '-update', '1',
+  `${out}/thumb.jpg`];
+
 function srtArgs(srt, key) {
   const url = `srt://0.0.0.0:${srt.port}?mode=listener&latency=${srt.latencyMs * 1000}` +
     `&passphrase=${encodeURIComponent(srt.passphrase)}&pbkeylen=16`;
@@ -47,4 +50,4 @@ function srtArgs(srt, key) {
     '-c', 'copy', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
 }
 
-module.exports = { ladderArgs, dashArgs, srtArgs, levels };
+module.exports = { ladderArgs, dashArgs, thumbArgs, srtArgs, levels };

@@ -2,8 +2,9 @@ const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const { readConfig } = require('./config.js');
-const { ladderArgs, dashArgs } = require('./ladder.js');
+const { ladderArgs, dashArgs, thumbArgs } = require('./ladder.js');
 const { getStreams } = require('./stats.js');
+const { setState } = require('./events.js');
 
 const dirs = (channel) => [`/srv/streamhub/hls/${channel}`, `/srv/streamhub/dash/${channel}`];
 const live = new Set();
@@ -20,7 +21,8 @@ function startLadder(channel) {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
   }
-  const args = [...ladderArgs(`rtmp://127.0.0.1/live/${channel}`, hls, { session }), ...dashArgs(dash, session)];
+  const args = [...ladderArgs(`rtmp://127.0.0.1/live/${channel}`, hls, { session }), ...dashArgs(dash, session),
+    ...thumbArgs(hls)];
   const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
   const log = fs.createWriteStream(`/var/log/streamhub/ffmpeg/transcode-${channel}.log`, { flags: 'a' });
   log.write(`${new Date().toISOString()} start ${channel} session ${session}\n`);
@@ -35,10 +37,29 @@ function startLadder(channel) {
   });
   jobs.set(channel, job);
   sessions.set(channel, session);
+  announce(channel, session);
+}
+
+function playable(channel) {
+  try {
+    const dir = `/srv/streamhub/hls/${channel}`;
+    const first = fs.readFileSync(`${dir}/master.m3u8`, 'utf8').split('\n').find((l) => l && !l.startsWith('#'));
+    return fs.readFileSync(`${dir}/${first}`, 'utf8').split('#EXTINF').length > 3;
+  } catch {
+    return false;
+  }
+}
+
+async function announce(channel, session) {
+  for (let i = 0; i < 60 && live.has(channel) && sessions.get(channel) === session; i++) {
+    if (playable(channel)) return setState(channel, true);
+    await wait(1000);
+  }
 }
 
 function stopLadder(channel) {
   live.delete(channel);
+  setState(channel, false);
   const session = sessions.get(channel);
   setTimeout(() => {
     if (live.has(channel) || sessions.get(channel) !== session) return;

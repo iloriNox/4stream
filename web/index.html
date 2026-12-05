@@ -3,23 +3,101 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StreamHub</title>
-  <link rel="icon" href="data:,">
+  <meta name="description"
+    content="Live channels and recorded shows in any browser. Adaptive HLS and DASH, chat, no app.">
+  <meta name="theme-color" content="#0b0a22">
+  <title>StreamHub · Live and on-demand video</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
+  <script src="js/theme.js"></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <a class="brand" href="index.html">StreamHub</a>
-    <nav><a href="index.html" aria-current="page">Home</a> <a href="dashboard.html">Dashboard</a></nav>
+    <a class="brand" href="index.html" aria-label="StreamHub home">
+      <img src="img/logo.svg" alt="" width="30" height="34"><span>Stream<b>Hub</b></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html" aria-current="page">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home
+      </a>
+      <a href="library.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#film"/></svg>Library</a>
+      <a href="history.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#history"/></svg>History</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme">
+        <svg class="i icon-dark" aria-hidden="true"><use href="img/icons.svg#sun"/></svg>
+        <svg class="i icon-light" aria-hidden="true"><use href="img/icons.svg#moon"/></svg>
+      </button>
+      <a class="btn btn-gold golive-btn" href="broadcast.html" aria-label="Go live">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#video"/></svg><span>Go live</span>
+      </a>
+    </div>
   </header>
-  <main class="home">
-    <h1>Channels and videos</h1>
-    <ul class="cards">
-      <li><a class="card" href="watch.html?c=main"><strong>Channel main</strong><span>Live from OBS</span></a></li>
-      <li><a class="card" href="watch.html?c=phone"><strong>Channel phone</strong><span>Live from Larix</span></a></li>
-      <li><a class="card" href="watch.html?c=test"><strong>Channel test</strong><span>Test stream from fake-live</span></a></li>
-      <li><a class="card" href="watch.html?v=vod-sample"><strong>Sample video</strong><span>VOD over HLS</span></a></li>
-    </ul>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-backdrop" id="backdrop"></div>
+    <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+    <div class="moon" aria-hidden="true"></div>
+    <svg class="dunes" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+      <path class="far" d="M-80 120C140 70 300 60 520 100S900 150 1120 90S1440 60 1560 90V200H-80Z"/>
+      <path class="mid" d="M0 150C180 110 380 100 600 140S980 190 1200 140S1440 120 1440 120V200H0Z"/>
+      <path class="near" d="M0 182C240 152 520 152 760 176S1200 200 1440 172V200H0Z"/>
+    </svg>
+    <div class="hero-inner">
+      <div class="reveal">
+        <p class="kicker" id="kicker">Now showing</p>
+        <h1 id="hero-title">Live shows and replays, <em>under one desert sky</em></h1>
+        <p class="hero-text">Watch live channels and recorded streams in any browser. Our own player picks from five
+          quality levels, 144p to 720p, as your network changes. No app, no sign-up.</p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" id="hero-play" href="library.html">
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg><span>Browse videos</span>
+          </a>
+          <a class="btn btn-ghost" href="library.html">Open the library</a>
+        </div>
+        <ul class="hero-meta">
+          <li><svg class="i" aria-hidden="true"><use href="img/icons.svg#activity"/></svg>Adaptive HLS and DASH</li>
+          <li><svg class="i" aria-hidden="true"><use href="img/icons.svg#message-circle"/></svg>Live chat</li>
+          <li><svg class="i" aria-hidden="true"><use href="img/icons.svg#camera"/></svg>Go live from a browser</li>
+        </ul>
+      </div>
+      <a class="window reveal" id="window" href="library.html" style="--i: 2">
+        <span class="window-glow" aria-hidden="true"></span>
+        <span class="window-frame">
+          <img id="window-img" alt="" hidden>
+          <span class="window-empty" id="window-empty">The stage is quiet. Start a stream or open the library.</span>
+        </span>
+        <span class="badge badge-live" id="window-live" hidden>Live</span>
+        <span class="window-caption"><strong id="window-title">StreamHub</strong><span id="window-meta"></span></span>
+      </a>
+    </div>
+  </section>
+
+  <main class="page" id="main" style="padding-top: 8px">
+    <section class="row" aria-labelledby="live-title">
+      <div class="row-head"><h2 id="live-title">Live now</h2></div>
+      <ul class="grid" id="live-list"></ul>
+      <p class="empty" id="live-empty" hidden><strong>No channel is live right now.</strong>
+        Channels start by themselves when someone goes live. Try a recorded show below.</p>
+    </section>
+    <section class="row" id="continue-row" aria-labelledby="continue-title" hidden>
+      <div class="row-head"><h2 id="continue-title">Continue watching</h2><a href="history.html">History</a></div>
+      <ul class="grid" id="continue-list"></ul>
+    </section>
+    <section class="row" aria-labelledby="recent-title">
+      <div class="row-head"><h2 id="recent-title">Recently added</h2><a href="library.html">See all</a></div>
+      <ul class="grid" id="recent-list"></ul>
+      <p class="empty" id="recent-empty" hidden><strong>No videos yet.</strong>
+        Recorded live streams show up here a minute after they end.</p>
+    </section>
   </main>
+
+  <footer class="foot">
+    <span>StreamHub · Live and on-demand video for NT536</span>
+    <nav aria-label="Footer"><a href="dashboard.html">Server status</a><a href="broadcast.html">Go live</a></nav>
+  </footer>
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>

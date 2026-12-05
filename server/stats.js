@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const events = require('./events.js');
 
 const tag = (xml, name) => (xml.match(new RegExp(`<${name}>([^<]*)</${name}>`)) || [])[1];
 const beacons = new Map();
@@ -18,6 +19,7 @@ async function getStreams() {
     fps: Number(tag(s, 'frame_rate')),
     codec: tag(s, 'codec'),
     viewers: countViewers(tag(s, 'name')),
+    watching: events.count(tag(s, 'name')),
     ready: fs.existsSync(`/srv/streamhub/hls/${tag(s, 'name')}/master.m3u8`),
   }));
 }

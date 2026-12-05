@@ -172,3 +172,41 @@ Lưu ý:
 - Passphrase SRT nằm trong /etc/streamhub/config.json (mode 600) của từng máy, xem bằng bash scripts/key.sh srt, không ghi vào repo, gửi riêng cho người cầm Larix. Đổi kênh đích hoặc latency: sửa mục "srt" trong config.json rồi sudo systemctl restart streamhub (trang quản trị làm ở G10).
 - Việc bạn làm khi cầm điện thoại: Larix → Settings → Connections → New connection: srt://<IP hoặc tên miền>:9000, SRT mode Caller, Latency 200 (ms), passphrase như trên, pbkeylen 16; bỏ chọn kết nối RTMP cũ. QR Larix Grove làm ở G9. VM Azure phải mở 9000/UDP (G7 bước 1).
 Việc tiếp: G9.
+
+## G9 · Tính năng cộng điểm và giao diện hoàn thiện · iloriNox · 2026-12-06
+Đã làm (5 tính năng 9.1 đến 9.5 và 9.7; 9.6 để cuối):
+- 9.1 Lịch sử xem, xem tiếp: web/js/history.js lưu { id, title, pos, dur, at } vào localStorage `sh-history` (tối đa 50 mục, bọc try/catch cho chế độ ẩn danh), lưu mỗi 5 giây khi đang xem và lúc đóng tab (pagehide). Mở lại VOD đã xem quá 10 giây thì hiện hộp "Resume from 1:30?" (Resume / Start over). Trang history.html: ảnh, tên, thanh tiến độ, xoá từng mục, "Clear history" có hộp hỏi lại. Trang chủ có hàng "Continue watching".
+- 9.2 Thư viện: server/vod.js theo dõi /srv/streamhub/vod bằng fs.watch, đợi kích thước đứng yên 3 giây, hàng đợi xử lý từng file với nice 10: thang VOD 5 mức (segment 4 giây) ra hls/vod-<id>/, ảnh thumb.jpg ở giây 5 (rỗng thì lấy giây 0), độ dài bằng ffprobe, index.json ghi file tạm rồi đổi tên, GET /api/vod. File đã có HLS hoàn chỉnh (ENDLIST) thì không chuyển mã lại; xoá file .mp4 thì mục và thư mục HLS cũng bị xoá. Bản ghi live có tiêu đề "Live on <kênh>", web ghép thêm giờ theo máy người xem ("Live on main · 6 Dec, 06:04"). library.html: lọc All / Live recordings / Uploads, ô tìm kiếm, đếm số video đang xử lý.
+- 9.3 Chat và đếm người xem qua SSE: server/events.js. GET /api/events?c=<kênh> trả text/event-stream, retry 3000, ping 15 giây, X-Accel-Buffering no; mở ra là nhận ngay trạng thái kênh, 50 tin gần nhất và số người xem. POST /api/chat: tin 1 đến 200 ký tự, tên tối đa 24, mỗi IP 1 tin/giây (429), kênh lạ 404. Sự kiện `state` báo kênh lên/xuống: live.js báo live khi playlist đầu tiên có từ 3 segment, báo tắt khi dừng. Trang xem tự phát khi OBS bật mà không phải tải lại; vẫn giữ thử lại mỗi 15 giây làm dự phòng.
+- 9.4 Chia sẻ bằng QR: web/vendor/qrcode.js (qrcode-generator, MIT). Nút Share trên trang xem: QR link trang, nút Copy, chia sẻ của hệ điều hành (nếu có), link RTMP mở bằng VLC. Trang Go live có QR Larix (larix://set/v1, mọi giá trị qua encodeURIComponent, RTMP 720p 30 fps keyframe 2 giây). QR Larix có thêm kết nối SRT (passphrase) để ở trang quản trị G10.
+- 9.5 Phát live từ trình duyệt: web/broadcast.html + js/broadcast.js. Chọn camera trước, camera sau hoặc màn hình; MediaRecorder (webm vp8/opus, rồi webm, rồi mp4) cắt 1 giây một đoạn, gửi tuần tự POST /api/ingest/<khóa>?seq=n, lỗi mạng thì thử lại. server/ingest.js: khóa sai 403, seq 0 mở phiên mới, sắp lại theo seq rồi ghi vào stdin FFmpeg → libx264 + AAC → rtmp://127.0.0.1/live/<khóa>, từ đó đi đúng đường ống như OBS (on_publish đổi khóa thành tên kênh, thang mức, DASH, ghi hình, restream). Bấm Stop hoặc 10 giây không có dữ liệu thì đóng. Log ffmpeg/ingest.log không ghi khóa. Trang không phải HTTPS thì báo cần HTTPS.
+- 9.7 Giao diện hoàn thiện (thiết kế lại toàn bộ, chủ đề "đêm sa mạc"): một font Manrope tự host, mọi màu là biến trong :root, sáng/tối theo máy kèm nút đổi (lưu `sh-theme`), điều hướng Home / Library / History và nút vàng Go live (điện thoại: thanh dưới). Trang chủ: bầu trời sao có sao băng, cửa sổ vòm chiếu kênh đang live (hoặc video mới nhất), các hàng Live now / Continue watching / Recently added. Player có thanh điều khiển riêng: Space/K phát-dừng, F toàn màn hình, M tắt tiếng, mũi tên trái/phải tua 5 giây (VOD), PiP, chọn chất lượng, nút về điểm live, "Tap to unmute"; xoay ngang trên điện thoại thì video phủ màn hình. Ảnh thu nhỏ kênh live là output thứ ba của FFmpeg thang mức (1 ảnh/5 giây, cao 270). Dashboard thêm cột "Pages open" (số trang đang mở qua SSE).
+- Trạng thái mạng: rút mạng thì trang xem hiện "Connection lost. Playback starts again by itself when the network is back.", có mạng lại (sự kiện online) thì tự phát tiếp.
+- Sửa lỗi tìm ra khi chạy check.sh: FFmpeg thang mức thêm -y. Trước đó phát lại ngay sau khi tắt thì FFmpeg cũ ghi thumb.jpg vào thư mục mới, FFmpeg mới hỏi "Overwrite? [y/N]", không có ai trả lời nên thoát mã 0 và kênh không chạy lại.
+- check.sh g9: VOD API JSON, SSE event-stream, SSE kênh lạ 404, trang Library/History/Broadcast 200, file QR, ảnh thu nhỏ của VOD mới nhất, chat 1 tin/giây (gửi vào kênh test), khóa ingest sai 403.
+- README.md: bảng thư viện ngoài phần streaming và giấy phép.
+Kết quả đo trên VM phát triển:
+- Phát 2 phút bằng OBS rồi tắt: 58 giây sau thư viện có mục mới kèm ảnh, mở ra phát được, chọn được 720p.
+- Mở trang kênh chưa phát rồi bật OBS: 8 giây sau trang tự phát, không tải lại.
+- Xem VOD đến 1:30, đóng tab, mở lại: hỏi "Resume from 1:30?", bấm Resume thì phát tiếp từ 1:30.
+- Hai cửa sổ chat cùng lúc: tin tới ngay, "2 watching"; gửi tin thứ hai trong 1 giây thì báo "One message per second".
+- Phát từ Chrome bằng camera giả (--use-fake-device-for-media-stream, không dùng webcam thật): kênh phone 1280x720 lên dashboard và trang xem; bấm Stop thì 22 giây sau có bản ghi trong thư viện.
+- Lighthouse Mobile, chỉ Accessibility: 100 điểm cả 7 trang (home, watch live, watch VOD, library, history, go live, dashboard).
+- Rộng 360 px: không có thanh cuộn ngang ở cả 7 trang; nút bấm cao từ 40 px.
+check.sh g9: 44 OK, 0 ERROR (g7 SKIP chờ tên miền).
+Minh chứng: Captures/G9 (50 hình): 1–19 code; 20–21 curl SSE và chat 204/429/404; 22–23 chat hai cửa sổ; 24 hộp QR; 25–26 mất mạng rồi tự phát lại; 27 kênh chưa phát; 28 tự phát qua SSE khi bật OBS; 29–31 xem tiếp từ 1:30; 32 trang lịch sử; 33–35 thư viện, chọn 720p, API và thư mục HLS; 36–39 phát từ trình duyệt (trang Go live, dashboard, trang xem, log); 40–44 giao diện tối và sáng; 45–47 điện thoại 360 px; 48–49 Lighthouse; 50 check.sh g9. Báo cáo Lighthouse đủ 7 trang: Captures/G9/lighthouse/.
+Khác hướng dẫn (sẽ sửa vào PDF):
+- Giao diện tiếng Anh: "Resume from 1:30?" thay "Xem tiếp từ 1:30?", "Channel main is not live yet..." thay "Kênh chưa phát", "The server is resting" thay "Máy chủ đang tạm nghỉ".
+- Chế độ tối theo máy làm bằng matchMedia trong js/theme.js (gắn data-theme lên html) để có thêm nút đổi tay; hướng dẫn chỉ dùng @media (prefers-color-scheme).
+- SSE ngoài chat và số người xem còn mang trạng thái kênh, nên tiêu chí "bật OBS thì tự phát" không phải chờ lần thử lại 15 giây.
+- Thang VOD dùng chung ladderArgs của live (5 mức, segment 4 giây, -hls_playlist_type vod).
+Còn tồn:
+- 9.6 RTMP ngay trên web: chưa làm, để sau G10 (tuỳ chọn).
+- Việc bạn làm khi cầm điện thoại (sau G7 có HTTPS): mở https://<dự-án>.vercel.app/broadcast, nhập khóa, bấm Go live, xem ở máy khác; quét QR Share trên trang xem bằng camera điện thoại.
+- Bản ghi đang ghi mà nginx bị khởi động lại (install.sh restart nginx khi đang phát) thì chỉ còn file .flv trong /srv/streamhub/rec, vì exec_record_done bị dừng cùng nginx. Muốn đưa vào thư viện thì chạy tay: sudo -u streamhub /opt/streamhub/bin/record-done.sh /srv/streamhub/rec/<tên>.flv <tên>.
+Lưu ý:
+- Chrome không mở camera trên http://<IP>. Thử trên máy tính thì mở Chrome với --unsafely-treat-insecure-origin-as-secure=http://<IP>, còn bình thường dùng link HTTPS.
+- Lịch sử chat và số người xem nằm trong RAM của Node, khởi động lại streamhub là mất (không cần cơ sở dữ liệu).
+- Mỗi lần chạy check.sh tạo một bản ghi "Live on test" 16 giây; lần chạy sau xoá bản cũ.
+- Playwright khi điều khiển Chrome qua CDP tự giả lập chế độ sáng; script chụp phải gọi page.emulateMedia({ colorScheme: null }) để giữ theo máy.
+Việc tiếp: đồng bộ PDF hướng dẫn với repo (khác biệt G8, G9), rồi G10.

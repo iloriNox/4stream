@@ -68,6 +68,21 @@ g8() { test_on
        ok "SRT on UDP 9000"          "ss -lun | grep -q ':9000 '"
        if srt_busy; then echo "SKIP SRT pass test: a sender is connected"; return; fi
        ok "SRT wrong pass rejected"  "srt_bad"; }
+sse()      { curl -sN --max-time 2 -D - -o /dev/null "localhost/api/events?c=$1"; }
+post()     { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: text/plain' -d "$2" "localhost$1"; }
+chat_429() { post /api/chat '{"c":"test","name":"check","text":"check"}' >/dev/null
+             post /api/chat '{"c":"test","name":"check","text":"check"}' | grep -qx 429; }
+last_vod() { curl -s localhost/api/vod | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4; }
+g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | grep -q '\['"
+       ok "SSE event-stream"        "sse main | grep -qi 'text/event-stream'"
+       ok "SSE unknown channel 404" "sse nope | grep -q ' 404'"
+       ok "Library page 200"        "curl -sf -o /dev/null localhost/library.html"
+       ok "History page 200"        "curl -sf -o /dev/null localhost/history.html"
+       ok "Broadcast page 200"      "curl -sf -o /dev/null localhost/broadcast.html"
+       ok "QR library"              "test -s /opt/streamhub/web/vendor/qrcode.js"
+       ok "Latest VOD thumbnail"    "curl -sf -o /dev/null localhost/hls/vod-\$(last_vod)/thumb.jpg"
+       ok "Chat one per second"     "chat_429"
+       ok "Wrong ingest key 403"    "post '/api/ingest/wrong?seq=0' x | grep -qx 403"; }
 # g2() add in G2, g3() in G3, ...
 
 # ---- Check g1 - gN  ----

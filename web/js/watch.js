@@ -3,22 +3,32 @@ import { Abr } from './abr.js';
 import { drawChart, chartIndex } from './chart.js';
 import { MEDIA, ORIGIN } from '../config.js';
 import { guard } from './health.js';
+import { setupControls } from './controls.js';
+import { startChat } from './chat.js';
+import { setupShare } from './share.js';
+import { startGlow } from './glow.js';
+import { resumePos, track } from './history.js';
+import { $, ago, clock, getJson, item, vodCard, vodTitle } from './ui.js';
 
 const params = new URLSearchParams(location.search);
 const channel = params.get('c');
 const vod = params.get('v') || 'vod-sample';
 const startAt = Number(params.get('t') || 0);
-const $ = (id) => document.getElementById(id);
 const video = $('video');
 const status = $('status');
 const player = new Player(video);
 const abr = new Abr();
+const controls = setupControls(video, Boolean(channel));
+let title = channel ? `Channel ${channel}` : vod.replace(/^vod-/, '');
 
 const dash = Boolean(channel) && params.get('p') === 'dash';
 const format = dash ? 'DASH' : 'HLS';
 const path = dash ? `/dash/${channel}/manifest.mpd` : `/hls/${channel || vod}/master.m3u8`;
-$('title').textContent = channel ? `Channel ${channel}` : `Video ${vod}`;
-document.title = `StreamHub · ${channel || vod}`;
+const host = new URL(ORIGIN).hostname;
+$('title').textContent = title;
+document.title = `StreamHub · ${title}`;
+setupShare(channel ? `rtmp://${host}/live/${channel}` : `rtmp://${host}/vod/${vod.replace(/^vod-/, '')}.mp4`);
+startGlow(video, $('theater'));
 
 if (channel) {
   const other = new URLSearchParams({ c: channel });
@@ -28,11 +38,26 @@ if (channel) {
   $('mode').hidden = false;
 }
 
-function offline() {
-  status.textContent = `Channel "${channel}" is offline. Checking again in 5 s.`;
-  status.dataset.state = 'off';
-  setTimeout(start, 5000);
+function setStatus(state, text) {
+  status.dataset.state = state;
+  status.textContent = text;
 }
+
+let retry = 0;
+const LOST = 'Connection lost. Playback starts again by itself when the network is back.';
+function offline() {
+  setStatus('off', 'Offline');
+  if (!navigator.onLine) controls.notice(LOST);
+  else controls.notice(`Channel ${channel} is not live yet. It will start here by itself when the stream begins.`);
+  clearTimeout(retry);
+  retry = setTimeout(start, 15000);
+}
+
+addEventListener('offline', () => controls.notice(LOST));
+addEventListener('online', () => {
+  controls.notice(null);
+  if (status.dataset.state === 'off') start();
+});
 
 async function tryLoad(base) {
   try {
@@ -43,31 +68,53 @@ async function tryLoad(base) {
   }
 }
 
+const whenDuration = () => new Promise((resolve) => {
+  if (video.duration) resolve(video.duration);
+  else video.addEventListener('loadedmetadata', () => resolve(video.duration), { once: true });
+});
+
+async function askResume() {
+  const dur = await whenDuration();
+  const pos = startAt ? 0 : resumePos(vod, dur);
+  track(video, vod, title);
+  if (!pos) return;
+  $('resume-title').textContent = `Resume from ${clock(pos)}?`;
+  $('resume').showModal();
+  $('resume').addEventListener('close', () => {
+    if ($('resume').returnValue === 'resume') video.currentTime = pos;
+  }, { once: true });
+}
+
+let first = true;
 async function start() {
+  clearTimeout(retry);
   if (dash && !window.MediaSource) {
-    status.textContent = 'This browser has no Media Source Extensions, so it can only play HLS.';
+    controls.notice('This browser has no Media Source Extensions, so it can only play HLS.');
     return;
   }
   const at = channel ? 0 : video.currentTime || startAt;
-  status.textContent = 'Loading...';
-  status.dataset.state = 'load';
+  setStatus('load', 'Loading');
+  controls.notice(null);
+  controls.loading(true);
   const bases = player.query || MEDIA === ORIGIN ? [ORIGIN] : [MEDIA, ORIGIN];
   for (const base of bases) {
     if (!(await tryLoad(base))) continue;
     if (channel) return;
-    status.textContent = 'On demand (HLS fMP4)';
-    status.dataset.state = 'vod';
+    setStatus('vod', 'On demand');
     if (at) video.currentTime = at;
     video.play().catch(() => {});
+    if (first) askResume();
+    first = false;
     return;
   }
+  controls.loading(false);
   if (channel) offline();
-  else status.textContent = 'Could not load the video.';
+  else controls.notice('Could not load this video.');
 }
 
 player.addEventListener('live', () => {
-  status.textContent = `Live (${format})`;
-  status.dataset.state = 'live';
+  setStatus('live', `Live · ${format}`);
+  controls.notice(null);
 });
 player.addEventListener('offline', offline);
 video.addEventListener('ended', () => channel && offline());
@@ -93,7 +140,10 @@ const press = (box, value) => {
 };
 
 const quality = $('quality');
-const markLevel = () => press(quality, player.auto ? -1 : player.want);
+const markLevel = () => {
+  press(quality, player.auto ? -1 : player.want);
+  $('q-label').textContent = player.auto ? `Auto ${name(player.level)}` : name(player.want);
+};
 const pickLevel = (value) => {
   player.setLevel(value);
   markLevel();
@@ -101,6 +151,7 @@ const pickLevel = (value) => {
 player.addEventListener('levels', () => {
   const list = player.levels.length > 1 ? player.levels.map((l, i) => chip(`${l.height}p`, i, pickLevel)) : [];
   quality.replaceChildren(...(list.length ? [chip('Auto', -1, pickLevel), ...list] : []));
+  $('quality-btn').parentElement.hidden = list.length === 0;
   markLevel();
 });
 player.addEventListener('level', () => {
@@ -112,9 +163,9 @@ player.addEventListener('level', () => {
 const log = $('log');
 const notes = [];
 function addLog(text) {
-  const item = document.createElement('li');
-  item.textContent = `${new Date().toLocaleTimeString('en-GB')}  ${text}`;
-  log.prepend(item);
+  const entry = document.createElement('li');
+  entry.textContent = `${new Date().toLocaleTimeString('en-GB')}  ${text}`;
+  log.prepend(entry);
   while (log.children.length > 50) log.lastChild.remove();
   notes.push(text);
 }
@@ -159,7 +210,7 @@ const metrics = [
   ['Last sample', () => mbps(sample)],
   ['Buffer', (r) => `${r.buffer.toFixed(1)} s`],
   ['Latency', () => (player.latency() === null ? '-' : `${player.latency().toFixed(1)} s`)],
-  ['Dropped frames', () => video.getVideoPlaybackQuality().droppedVideoFrames],
+  ['Dropped frames', () => video.getVideoPlaybackQuality?.().droppedVideoFrames ?? '-'],
   ['Stalls', (r) => r.stalls],
 ];
 const cells = metrics.map(([label]) => {
@@ -225,6 +276,13 @@ $('csv').addEventListener('click', () => {
   link.click();
 });
 
+for (const button of document.querySelectorAll('.panel-switch .chip')) {
+  button.addEventListener('click', () => {
+    $('main').dataset.panel = button.dataset.panel;
+    for (const b of button.parentElement.children) b.setAttribute('aria-pressed', String(b === button));
+  });
+}
+
 const viewerId = Math.random().toString(36).slice(2);
 const ping = () => {
   if (!channel || video.paused) return;
@@ -233,9 +291,42 @@ const ping = () => {
 video.addEventListener('playing', ping, { once: true });
 setInterval(ping, 10000);
 
-$('unmute').addEventListener('click', () => {
-  video.muted = !video.muted;
-  $('unmute').textContent = video.muted ? 'Unmute' : 'Mute';
-});
+async function showChannel() {
+  const stats = await getJson('/api/stats').catch(() => null);
+  const s = stats?.streams.find((x) => x.name === channel);
+  $('meta').textContent = s ? `${s.width}x${s.height} · ${s.fps} fps · live for ${clock(s.timeMs / 1000)}` : '';
+}
 
-guard(start);
+async function showVideo() {
+  const list = (await getJson('/api/vod').catch(() => [])).filter((v) => v.status === 'ready');
+  const me = list.find((v) => `vod-${v.id}` === vod);
+  if (me) {
+    title = vodTitle(me);
+    $('title').textContent = title;
+    document.title = `StreamHub · ${title}`;
+    $('meta').textContent = `${me.source === 'live' ? 'Live recording' : 'Upload'} · ${ago(me.createdAt)} · ` +
+      clock(me.duration);
+  }
+  const next = list.filter((v) => v !== me).slice(0, 8);
+  $('next').hidden = next.length === 0;
+  $('side').hidden = next.length === 0;
+  $('switch-side').parentElement.hidden = next.length === 0;
+  $('switch-side').textContent = 'Up next';
+  if (!next.length) $('main').dataset.panel = 'stats';
+  $('upnext').replaceChildren(...next.map((v) => item(vodCard(v))));
+}
+
+guard(() => {
+  if (channel) {
+    $('viewers').hidden = false;
+    startChat(channel, {
+      onViewers: (n) => ($('viewers-n').textContent = n),
+      onState: (live) => live && status.dataset.state === 'off' && start(),
+    });
+    showChannel();
+    setInterval(showChannel, 10000);
+    start();
+  } else {
+    showVideo().then(start);
+  }
+});

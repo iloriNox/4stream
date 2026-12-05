@@ -11,11 +11,18 @@ export async function serverUp() {
 
 export async function guard(start) {
   if (await serverUp()) return start();
-  const banner = document.createElement('p');
-  banner.className = 'banner';
-  banner.setAttribute('role', 'status');
-  banner.textContent = `The server is resting to save cost. Hours: ${SERVER_HOURS}. Checking again every 30 s.`;
-  document.querySelector('main').prepend(banner);
+  const box = document.createElement('section');
+  const moon = document.createElement('div');
+  const title = document.createElement('h2');
+  const text = document.createElement('p');
+  box.className = 'resting';
+  box.setAttribute('role', 'status');
+  moon.className = 'moon';
+  title.textContent = 'The server is resting';
+  text.textContent = `It sleeps to save cost. Hours: ${SERVER_HOURS}. This page checks again every 30 s ` +
+    'and opens by itself.';
+  box.append(moon, title, text);
+  document.querySelector('main').prepend(box);
   const retry = async () => ((await serverUp()) ? location.reload() : setTimeout(retry, 30000));
   setTimeout(retry, 30000);
 }

@@ -3,29 +3,140 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StreamHub</title>
-  <link rel="icon" href="data:,">
+  <meta name="description" content="Watch on StreamHub with adaptive quality, live chat and playback stats.">
+  <meta name="theme-color" content="#0b0a22">
+  <title>StreamHub · Watch</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
+  <script src="js/theme.js"></script>
+  <script src="vendor/qrcode.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <a class="brand" href="index.html">StreamHub</a>
-    <nav><a href="index.html">Home</a> <a href="dashboard.html">Dashboard</a></nav>
-  </header>
-  <main class="watch">
-    <div class="stage">
-      <video id="video" muted autoplay playsinline controls></video>
+    <a class="brand" href="index.html" aria-label="StreamHub home">
+      <img src="img/logo.svg" alt="" width="30" height="34"><span>Stream<b>Hub</b></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+      <a href="library.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#film"/></svg>Library</a>
+      <a href="history.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#history"/></svg>History</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme">
+        <svg class="i icon-dark" aria-hidden="true"><use href="img/icons.svg#sun"/></svg>
+        <svg class="i icon-light" aria-hidden="true"><use href="img/icons.svg#moon"/></svg>
+      </button>
+      <a class="btn btn-gold golive-btn" href="broadcast.html" aria-label="Go live">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#video"/></svg><span>Go live</span>
+      </a>
     </div>
-    <section class="info">
-      <h1 id="title">StreamHub</h1>
-      <p id="status" class="status" role="status">Loading...</p>
-      <div class="controls">
-        <div id="quality" class="quality" role="group" aria-label="Quality"></div>
-        <button id="unmute" class="button" type="button">Unmute</button>
-        <a id="mode" class="button" hidden></a>
+  </header>
+
+  <main class="watch" id="main" data-panel="chat">
+    <div class="watch-grid">
+      <div class="theater" id="theater">
+        <div class="ambient" aria-hidden="true"></div>
+        <div class="player" id="player">
+          <video id="video" muted autoplay playsinline></video>
+          <div class="center">
+            <div class="spinner" id="spinner" role="img" aria-label="Loading"></div>
+            <div class="notice" id="notice" hidden>
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#moon"/></svg>
+              <p id="notice-text"></p>
+            </div>
+            <button class="big-play" id="big-play" type="button" aria-label="Play" hidden>
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg>
+            </button>
+          </div>
+          <button class="unmute" id="unmute" type="button">
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#volume-x"/></svg><span>Tap to unmute</span>
+          </button>
+          <div class="bar" id="bar">
+            <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek" hidden>
+            <button class="icon-btn" id="play" type="button" aria-label="Pause">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#pause"/></svg>
+            </button>
+            <button class="icon-btn" id="mute" type="button" aria-label="Unmute">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#volume-x"/></svg>
+            </button>
+            <input class="volume" id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+            <span class="time" id="time">0:00</span>
+            <button class="live-pill" id="edge" type="button" hidden>Live</button>
+            <span class="grow"></span>
+            <div class="menu-wrap">
+              <button class="icon-btn" id="quality-btn" type="button" aria-expanded="false"
+                aria-controls="quality-menu">
+                <svg class="i" aria-hidden="true"><use href="img/icons.svg#settings-2"/></svg>
+                <span class="sr-only">Quality</span> <span class="q-label" id="q-label">Auto</span>
+              </button>
+              <div class="menu" id="quality-menu" hidden>
+                <div id="quality" class="quality" role="group" aria-label="Quality"></div>
+              </div>
+            </div>
+            <button class="icon-btn" id="qr-btn" type="button" aria-label="Share with QR code">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#qr-code"/></svg>
+            </button>
+            <button class="icon-btn" id="pip" type="button" aria-label="Picture in picture">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#picture-in-picture-2"/></svg>
+            </button>
+            <button class="icon-btn" id="full" type="button" aria-label="Full screen">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#maximize"/></svg>
+            </button>
+          </div>
+        </div>
+        <section class="info">
+          <div>
+            <p class="eyebrow">
+              <span id="status" class="status" role="status">Loading</span>
+              <span class="viewers" id="viewers" hidden>
+                <svg class="i" aria-hidden="true"><use href="img/icons.svg#users"/></svg>
+                <b id="viewers-n">0</b> watching
+              </span>
+              <span id="meta"></span>
+            </p>
+            <h1 id="title">StreamHub</h1>
+          </div>
+          <div class="info-actions">
+            <a id="mode" class="btn btn-ghost" hidden></a>
+            <button class="btn btn-ghost" id="share" type="button">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#share-2"/></svg>Share
+            </button>
+          </div>
+        </section>
+        <div class="panel-switch" role="group" aria-label="Show panel">
+          <button class="chip" type="button" data-panel="chat" aria-pressed="true" id="switch-side">Chat</button>
+          <button class="chip" type="button" data-panel="stats" aria-pressed="false">Stats</button>
+        </div>
       </div>
-    </section>
-    <section class="panel" aria-labelledby="stats-title">
+
+      <aside class="side" id="side">
+        <section id="chat" aria-labelledby="chat-title" hidden>
+          <div class="side-head">
+            <h2 id="chat-title">Live chat</h2><span class="muted" id="chat-state" role="status"></span>
+          </div>
+          <ol class="messages" id="messages" aria-live="polite">
+            <li class="hint">Messages from everyone watching show up here. Be kind.</li>
+          </ol>
+          <form class="chat-form" id="chat-form">
+            <label class="sr-only" for="chat-name">Your name</label>
+            <input class="name" id="chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname">
+            <label class="sr-only" for="chat-text">Message</label>
+            <input id="chat-text" maxlength="200" placeholder="Say something" autocomplete="off" required>
+            <button class="send" type="submit" aria-label="Send message">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#send"/></svg>
+            </button>
+          </form>
+        </section>
+        <section id="next" aria-labelledby="next-title" hidden>
+          <div class="side-head"><h2 id="next-title">Up next</h2></div>
+          <ul class="upnext" id="upnext"></ul>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel" id="stats" aria-labelledby="stats-title">
       <div class="panel-head">
         <h2 id="stats-title">Playback stats</h2>
         <div class="netsim">
@@ -44,11 +155,54 @@
       <p id="readout" class="readout"></p>
       <div class="panel-head">
         <h2>Level switches</h2>
-        <button id="csv" class="button" type="button">Download CSV</button>
+        <button id="csv" class="btn btn-ghost" type="button">
+          <svg class="i" aria-hidden="true"><use href="img/icons.svg#download"/></svg>Download CSV
+        </button>
       </div>
       <ol id="log" class="log"></ol>
     </section>
   </main>
+
+  <dialog class="dialog" id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog" class="dialog-close">
+      <button class="icon-btn" aria-label="Close">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>
+      </button>
+    </form>
+    <h2 id="share-title">Share this stream</h2>
+    <p class="muted">Scan with a phone camera to open this page.</p>
+    <div class="qr" id="qr" role="img" aria-label="QR code with the link to this page"></div>
+    <label for="share-url">Link</label>
+    <div class="copy-row">
+      <input id="share-url" readonly>
+      <button class="btn btn-gold" id="copy-url" type="button">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg>Copy
+      </button>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" id="native-share" type="button" hidden>
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#share-2"/></svg>More options
+      </button>
+    </div>
+    <details>
+      <summary>Watch in VLC over RTMP</summary>
+      <div class="copy-row">
+        <input id="rtmp-url" readonly aria-label="RTMP link for VLC">
+        <button class="btn btn-ghost" id="copy-rtmp" type="button">Copy</button>
+      </div>
+      <p class="muted">In VLC: Media, Open Network Stream, paste the link.</p>
+    </details>
+  </dialog>
+
+  <dialog class="dialog" id="resume" aria-labelledby="resume-title">
+    <h2 id="resume-title">Resume?</h2>
+    <p class="muted">You stopped here last time on this device.</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="btn btn-gold" value="resume" id="resume-yes">Resume</button>
+      <button class="btn btn-ghost" value="start">Start over</button>
+    </form>
+  </dialog>
+
   <script type="module" src="js/watch.js"></script>
 </body>
 </html>
