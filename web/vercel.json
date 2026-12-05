@@ -1,0 +1,7 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/cdn/hls/:path*", "destination": "https://your-name.duckdns.org/hls/:path*" },
+    { "source": "/cdn/dash/:path*", "destination": "https://your-name.duckdns.org/dash/:path*" }
+  ]
+}

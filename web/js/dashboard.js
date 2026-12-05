@@ -1,4 +1,5 @@
-import { MEDIA } from '../config.js';
+import { ORIGIN } from '../config.js';
+import { guard } from './health.js';
 
 const $ = (id) => document.getElementById(id);
 const mbps = (bps) => `${(bps / 1e6).toFixed(2)} Mbps`;
@@ -19,7 +20,7 @@ function row(s) {
 
 async function refresh() {
   try {
-    const stats = await (await fetch(`${MEDIA}/api/stats`, { cache: 'no-store' })).json();
+    const stats = await (await fetch(`${ORIGIN}/api/stats`, { cache: 'no-store' })).json();
     const host = stats.host;
     if ('cpu' in host) {
       $('cpu').textContent = `${host.cpu} %`;
@@ -37,5 +38,7 @@ async function refresh() {
   }
 }
 
-refresh();
-setInterval(refresh, 2000);
+guard(() => {
+  refresh();
+  setInterval(refresh, 2000);
+});

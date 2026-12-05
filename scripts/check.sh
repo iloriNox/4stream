@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 NGX=/usr/local/nginx/sbin/nginx
 cd "$(dirname "$0")/.."
+DOMAIN="your-name.duckdns.org"
+WEB="your-project.vercel.app"
 ok() { if eval "$2" >/dev/null 2>&1; then echo "OK  $1"; else echo "ERROR  $1"; FAIL=1; fi; }
 
 # Check task
@@ -40,6 +42,15 @@ g6() { test_on
        ok "Key not shown in /stat"     "! curl -s 127.0.0.1/stat | grep -q \$(bash scripts/key.sh test)"
        ok "netsim=400k about 50 KB/s"  "netsim 400k | awk '{ exit !(\$1 > 30000 && \$1 < 70000) }'"
        wait; }
+cert_ok()  { echo | openssl s_client -connect "$DOMAIN:443" -servername "$DOMAIN" 2>/dev/null |
+             openssl x509 -noout -checkend 604800; }
+g7() { [ "$DOMAIN" = your-name.duckdns.org ] && { echo "SKIP g7: run scripts/set-domain.sh first"; return; }
+       ok "HTTPS /api/health 200"  "curl -sf https://$DOMAIN/api/health"
+       ok "Cert valid 7+ days"     "cert_ok"
+       ok "API CORS for Vercel"    "curl -sI https://$DOMAIN/api/health | grep -qi access-control-allow-origin"
+       ok "Vercel page 200"        "curl -sf -o /dev/null https://$WEB/"
+       ok "CDN serves playlist"    "curl -sf https://$WEB/cdn/hls/vod-sample/master.m3u8 | grep -q STREAM-INF"
+       ok "RTMP 1935 open"         "timeout 5 bash -c '</dev/tcp/$DOMAIN/1935'"; }
 # g2() add in G2, g3() in G3, ...
 
 # ---- Check g1 - gN  ----

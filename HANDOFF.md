@@ -114,3 +114,33 @@ Lưu ý:
 - Kênh dùng cho check.sh là test (fake-live.sh 16 giây); OBS trên máy này đã đổi sang khóa thật của kênh main.
 - Chụp trình duyệt: Chrome chạy --disable-gpu (để PrintWindow chụp được) thu nhỏ video 720p sẽ có chấm trắng ở vùng tối; chụp G6 dùng Chrome bật GPU và chụp màn hình, người xem bình thường không bị.
 Việc tiếp: G7.
+
+## G7 · HTTPS, web và CDN trên Vercel (phần code) · iloriNox · 2026-12-06
+Đã làm:
+- conf/locations.conf: các location (web, /hls/, /stat, /control/, /api/) tách khỏi nginx.conf để cổng 80 và 443 dùng chung. nginx.conf chỉ còn server cổng 80 và include https.d/*.conf.
+- Header cache cho CDN: playlist .m3u8 "public, max-age=1"; segment .m4s, .mp4 "public, max-age=86400, immutable" (tên segment có mã phiên nên không bao giờ trùng). Mỗi location con lặp lại CORS và giữ dòng netsim của G6b.
+- conf/https.template thay cho https.conf ghi cứng tên miền: install.sh tìm mọi /etc/letsencrypt/live/*/fullchain.pem và sinh https.d/<tên miền>.conf (443 ssl, http2, TLS 1.2 và 1.3). Máy chưa có chứng chỉ thì https.d trống, chạy HTTP như cũ.
+- scripts/https.sh <tên miền> <email>: cài certbot, xin chứng chỉ Let's Encrypt kiểu webroot, gắn deploy-hook reload nginx (tự gia hạn), rồi chạy install.sh để bật cổng 443.
+- scripts/set-domain.sh <tên>.duckdns.org <dự-án>.vercel.app: thay tên miền mẫu trong web/config.js, web/vercel.json và scripts/check.sh bằng một lệnh.
+- web/config.js: ORIGIN (máy chủ thật) và MEDIA (/cdn khi chạy trên Vercel, còn lại bằng ORIGIN), SERVER_HOURS. web/vercel.json: cleanUrls, chuyển /cdn/hls và /cdn/dash về máy chủ DuckDNS.
+- server/main.js: CORS cho các route /api công khai (không có ở /api/admin/), OPTIONS trả 204, HEAD dùng như GET.
+- web/js/health.js: trước khi chạy, trang gọi /api/health (chờ tối đa 3 giây). Máy chủ tắt thì hiện băng "The server is resting to save cost. Hours: …", 30 giây thử lại một lần, có lại thì tự tải lại trang. Trang xem và dashboard đều dùng.
+- watch.js: trên Vercel tải video qua /cdn trước, lỗi thì tải thẳng từ máy chủ. Bật Network (netsim) thì luôn tải thẳng máy chủ và khởi động lại player, vì CDN sẽ đệm và làm sai tốc độ giả lập.
+- check.sh g7: HTTPS /api/health, chứng chỉ còn hạn trên 7 ngày, CORS, trang Vercel 200, playlist qua /cdn, cổng 1935 mở. Tên miền còn là mẫu thì in SKIP.
+Đã thử trên VM phát triển: tạo chứng chỉ tự ký 1 ngày cho streamhub-dev.test, install.sh sinh https.d/streamhub-dev.test.conf, nginx nghe 443, curl --resolve ra HTTP/2 200 kèm cache-control, CORS và /api/health {"ok":true}. Thử xong đã xoá chứng chỉ và chạy lại install.sh, VM phát triển về chỉ HTTP. Tắt Node thì trang xem hiện băng tạm nghỉ, bật lại thì trang tự tải lại và phát tiếp.
+check.sh g6: 28/28 OK. check.sh g7: SKIP (chờ tên miền thật).
+Minh chứng: Captures/G7 (15 hình): 1–7 code, 8–11 thử HTTPS bằng chứng chỉ tự ký, header cache và CORS, preflight OPTIONS 204, 12–13 băng máy chủ tạm nghỉ và tự tải lại, 14 xoá chứng chỉ thử, 15 check.sh g7.
+Việc bạn cần làm (chưa gắn tag g7-xong, làm theo G7 Bước 1 đến 13 trong hướng dẫn):
+1. Azure Portal: tạo VM Ubuntu Server 24.04, B4ms nếu chạy 5 mức (B2ms chỉ đủ 3 mức), user azureuser, SSH key, auto-shutdown 23:00 (UTC+7). Mở inbound 22, 80, 443, 1935/TCP và 9000/UDP (SRT ở G8). Public IP phải là Static.
+2. Trên VM Azure: git clone https://github.com/iloriNox/streamhub.git ~/streamhub && cd ~/streamhub && sudo bash scripts/install.sh. Không cần sudoedit config.json: install.sh tự sinh khóa riêng cho máy này. Xem khóa bằng bash scripts/key.sh main rồi dán vào OBS (Server rtmp://<IP>/live).
+3. DuckDNS: tạo <tên>.duckdns.org, điền Public IP của VM, nslookup ra đúng IP.
+4. Trên VM Azure: sudo bash scripts/https.sh <tên>.duckdns.org <email của bạn>, rồi sudo certbot renew --dry-run.
+5. Trên VM phát triển: bash scripts/set-domain.sh <tên>.duckdns.org <dự-án>.vercel.app, commit, push. <dự-án> phải đúng tên project sẽ đặt trên Vercel.
+6. Vercel: Add New → Project → import iloriNox/streamhub → Framework Preset Other, Root Directory web, không có Build Command → Deploy.
+7. Trên VM Azure: git pull && sudo bash scripts/install.sh, rồi bash scripts/check.sh g7. Hết ERROR thì git tag g7-xong && git push origin --tags.
+8. Minh chứng CDN (Đạt khi): chạy hai lần curl -sI https://<dự-án>.vercel.app/cdn/hls/main/720p/<segment>.m4s | grep -i x-vercel-cache (MISS rồi HIT); grep -c '/hls/main/720p/seg-' /usr/local/nginx/logs/access.log trước và sau khi 5 thiết bị cùng xem. Điện thoại 4G mở https://<dự-án>.vercel.app/watch?c=main. Stop VM thì trang hiện băng, Start lại thì trang tự vào.
+Lưu ý:
+- Vercel chỉ phục vụ trang và làm CDN cho segment. OBS (RTMP 1935) và SRT không đi qua Vercel, phải phát thẳng vào <tên>.duckdns.org.
+- Không sửa tay trên VM Azure: sửa trong repo ở VM phát triển, push, rồi git pull && sudo bash scripts/install.sh.
+- VM phát triển hiện không có /etc/letsencrypt (chứng chỉ thử đã xoá).
+Việc tiếp: G8.

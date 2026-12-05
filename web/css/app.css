@@ -95,3 +95,4 @@ tbody tr:last-child td { border-bottom: 0; }
 .log { max-height: 260px; overflow: auto; margin: 12px 0 0; padding: 0; list-style: none; font: .85rem/1.5 ui-monospace, Consolas, monospace; }
 .log li { padding: 6px 0; border-top: 1px solid var(--line); }
 @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.banner { margin: 0 0 20px; padding: 14px 18px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--surface); }

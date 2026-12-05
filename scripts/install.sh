@@ -37,6 +37,13 @@ cp -r "$REPO"/web/. /opt/streamhub/web/
 cp -r "$REPO"/server/. /opt/streamhub/server/
 runuser -u streamhub -- node /opt/streamhub/server/config.js
 install -m 755 "$REPO"/scripts/record-done.sh /opt/streamhub/bin/
+mkdir -p /usr/local/nginx/conf/https.d
+rm -f /usr/local/nginx/conf/https.d/*.conf
+for cert in /etc/letsencrypt/live/*/fullchain.pem; do
+  [ -f "$cert" ] || continue
+  domain=$(basename "$(dirname "$cert")")
+  sed "s/DOMAIN/$domain/g" "$REPO"/conf/https.template > /usr/local/nginx/conf/https.d/"$domain".conf
+done
 # Verify configuration -> Restart
 /usr/local/nginx/sbin/nginx -t
 systemctl daemon-reload

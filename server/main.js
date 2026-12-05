@@ -41,7 +41,16 @@ http.createServer(async (req, res) => {
       res.writeHead(status, location ? { Location: location } : {}).end();
       return;
     }
-    const handler = routes[`${req.method} ${path}`];
+    if (!path.startsWith('/api/admin/')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    }
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204).end();
+      return;
+    }
+    const handler = routes[`${req.method === 'HEAD' ? 'GET' : req.method} ${path}`];
     if (!handler) {
       res.writeHead(404).end();
       return;

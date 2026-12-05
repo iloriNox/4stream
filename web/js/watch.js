@@ -1,7 +1,8 @@
 import { Player } from './player.js';
 import { Abr } from './abr.js';
 import { drawChart, chartIndex } from './chart.js';
-import { MEDIA } from '../config.js';
+import { MEDIA, ORIGIN } from '../config.js';
+import { guard } from './health.js';
 
 const params = new URLSearchParams(location.search);
 const channel = params.get('c');
@@ -13,7 +14,7 @@ const status = $('status');
 const player = new Player(video);
 const abr = new Abr();
 
-const url = `${MEDIA}/hls/${channel || vod}/master.m3u8`;
+const path = `/hls/${channel || vod}/master.m3u8`;
 $('title').textContent = channel ? `Channel ${channel}` : `Video ${vod}`;
 document.title = `StreamHub · ${channel || vod}`;
 
@@ -23,21 +24,31 @@ function offline() {
   setTimeout(start, 5000);
 }
 
+async function tryLoad(base) {
+  try {
+    await player.load(base + path, { live: Boolean(channel) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function start() {
+  const at = channel ? 0 : video.currentTime || startAt;
   status.textContent = 'Loading...';
   status.dataset.state = 'load';
-  try {
-    await player.load(url, { live: Boolean(channel) });
-    if (!channel) {
-      status.textContent = 'On demand (HLS fMP4)';
-      status.dataset.state = 'vod';
-      if (startAt) video.currentTime = startAt;
-      video.play().catch(() => {});
-    }
-  } catch {
-    if (channel) offline();
-    else status.textContent = 'Could not load the video.';
+  const bases = player.query || MEDIA === ORIGIN ? [ORIGIN] : [MEDIA, ORIGIN];
+  for (const base of bases) {
+    if (!(await tryLoad(base))) continue;
+    if (channel) return;
+    status.textContent = 'On demand (HLS fMP4)';
+    status.dataset.state = 'vod';
+    if (at) video.currentTime = at;
+    video.play().catch(() => {});
+    return;
   }
+  if (channel) offline();
+  else status.textContent = 'Could not load the video.';
 }
 
 player.addEventListener('live', () => {
@@ -96,9 +107,11 @@ function addLog(text) {
 
 const netsim = $('netsim');
 const pickNet = (value) => {
+  const restart = MEDIA !== ORIGIN && Boolean(value) !== Boolean(player.query);
   player.query = value ? `netsim=${value}` : '';
   press(netsim, value);
   addLog(`network ${value || 'off'}`);
+  if (restart) start();
 };
 const nets = [['Off', ''], ['400 kbps', '400k'], ['1.5 Mbps', '1500k'], ['3 Mbps', '3m']];
 netsim.replaceChildren(...nets.map(([text, value]) => chip(text, value, pickNet)));
@@ -201,7 +214,7 @@ $('csv').addEventListener('click', () => {
 const viewerId = Math.random().toString(36).slice(2);
 const ping = () => {
   if (!channel || video.paused) return;
-  navigator.sendBeacon(`${MEDIA}/api/beacon`, JSON.stringify({ ch: channel, id: viewerId }));
+  navigator.sendBeacon(`${ORIGIN}/api/beacon`, JSON.stringify({ ch: channel, id: viewerId }));
 };
 video.addEventListener('playing', ping, { once: true });
 setInterval(ping, 10000);
@@ -211,4 +224,4 @@ $('unmute').addEventListener('click', () => {
   $('unmute').textContent = video.muted ? 'Unmute' : 'Mute';
 });
 
-start();
+guard(start);
