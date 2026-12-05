@@ -50,3 +50,19 @@ Lưu ý:
 - OBS dùng profile và scene collection riêng tên StreamHub: keyframe 2 giây (khớp hls_time 2), CBR 2500 kbps, tắt hardware decode cho nguồn video.
 - Chữ trên web dùng tiếng Anh theo quy tắc không có tiếng Việt trong code.
 Việc tiếp: G4.
+
+## G4 · Phát lại lên YouTube, Facebook, Twitch · iloriNox · 2026-12-06
+Đã làm: application live có `include restream*.local.conf` (file khóa thật nằm ngoài git); install.sh xóa *.local.conf cũ trong /usr/local/nginx/conf trước khi chép; scripts/fake-sinks.sh dựng 3 đầu nhận giả trên máy (YouTube 1940, Twitch 1941, Facebook RTMPS 4443 qua socat); check.sh có g4.
+check.sh g4: 17/17 OK.
+Minh chứng: Captures/G4 (11 hình): FFmpeg có rtmps, .gitignore bỏ qua file khóa, file thử nạp vào nginx, 3 đầu nhận đều nhận khoảng 15 giây, CPU tiến trình relay -c copy khoảng 1–2%, xóa file thử xong nginx không còn đích đẩy.
+Còn tồn:
+- Khóa thật YouTube, Facebook, Twitch (bước 2, 4, 5 trong hướng dẫn) do bạn làm: tạo conf/restream.local.conf trên VM theo mẫu dưới rồi chạy sudo bash scripts/install.sh. Khi thử lên nền tảng thật dùng fake-live.sh (testsrc), không dùng trailer Aladdin vì bản quyền.
+  push rtmp://a.rtmp.youtube.com/live2/<khóa YouTube>;
+  push rtmp://live.twitch.tv/app/<khóa Twitch>;
+  exec /usr/bin/ffmpeg -v error -i rtmp://127.0.0.1/live/$name -c copy -f flv rtmps://live-api-s.facebook.com:443/rtmp/<khóa Facebook>;
+- Chuyển phần restream sang Node (server/restream.js, khóa trong /etc/streamhub/config.json quyền 600) sau G5.
+Lưu ý:
+- nginx-rtmp không push được RTMPS nên Facebook đi qua exec FFmpeg -c copy.
+- FFmpeg không có chế độ nghe RTMPS, đầu nhận giả dùng socat openssl-listen làm lớp TLS phía trước.
+- File thử dùng đúng dạng đường dẫn khóa (live2/, app/live_, rtmp/) để check.sh g4 bắt được nếu ai lỡ ghi khóa vào nginx.conf.
+Việc tiếp: G5.

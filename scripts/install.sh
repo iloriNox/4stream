@@ -23,6 +23,7 @@ id streamhub >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin streamhub
 mkdir -p /srv/streamhub/{vod,hls/live,dash,rec,uploads} /var/log/streamhub /opt/streamhub/{web,bin}
 chown -R streamhub: /srv/streamhub /var/log/streamhub
 # Repo -> System
+rm -f /usr/local/nginx/conf/*.local.conf
 cp "$REPO"/conf/*.conf /usr/local/nginx/conf/
 cp "$REPO"/conf/nginx.service /etc/systemd/system/
 cp -r "$REPO"/web/. /opt/streamhub/web/
