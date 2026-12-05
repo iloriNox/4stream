@@ -7,3 +7,4 @@ config.json
 *.p12
 secrets/
 *.local.conf
+*.swp

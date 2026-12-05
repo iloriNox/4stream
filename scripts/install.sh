@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+NGINX_VER=1.30.8
+[ "$(id -u)" -eq 0 ] || { echo "sudo"; exit 1; }
+# Requirements
+apt-get update -qq
+apt-get install -y -qq build-essential git curl wget libpcre2-dev libssl-dev zlib1g-dev \
+ffmpeg net-tools
+# Compile nginx + module RTMP
+if ! /usr/local/nginx/sbin/nginx -v 2>&1 | grep -q "nginx/$NGINX_VER"; then
+cd /usr/local/src
+[ -d nginx-rtmp-module ] || git clone https://github.com/arut/nginx-rtmp-module.git
+[ -f "nginx-$NGINX_VER.tar.gz" ] || wget -q "https://nginx.org/download/nginx-$NGINX_VER.tar.gz"
+tar xzf "nginx-$NGINX_VER.tar.gz" && cd "nginx-$NGINX_VER"
+./configure --prefix=/usr/local/nginx --with-http_ssl_module --with-http_v2_module \
+--with-stream --with-stream_ssl_module --add-module=../nginx-rtmp-module
+make -j"$(nproc)" && make install
+fi
+# Users
+id streamhub >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin streamhub
+mkdir -p /srv/streamhub/{vod,hls,dash,rec,uploads} /var/log/streamhub /opt/streamhub/web
+chown -R streamhub: /srv/streamhub /var/log/streamhub
+# Repo -> System
+cp "$REPO"/conf/*.conf /usr/local/nginx/conf/
+cp "$REPO"/conf/nginx.service /etc/systemd/system/
+cp -r "$REPO"/web/. /opt/streamhub/web/
+# Verify configuration -> Restart
+/usr/local/nginx/sbin/nginx -t
+systemctl daemon-reload
+systemctl enable --now nginx
+systemctl reload nginx
