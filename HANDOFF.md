@@ -29,3 +29,11 @@ Minh chứng: Captures/G1 (11 hình).
 Còn tồn: không.
 Lưu ý: chỉ sửa file trong repo rồi chạy sudo bash scripts/install.sh.
 Việc tiếp: G2.
+
+## G2 · VOD qua RTMP và HLS · iloriNox · 2026-12-06
+Đã làm: scripts/vod-sample.sh (MP4 faststart + HLS fMP4 4 giây), application vod (deny publish), location /hls/ có CORS, check.sh có g2.
+check.sh g2: 9/9 OK.
+Minh chứng: Captures/G2 (12 hình): VLC rtmp://…/vod/sample.mp4 tua được, VLC HLS, publish vào vod bị từ chối.
+Còn tồn: không.
+Lưu ý: HLS dùng fMP4 (.m4s + init.mp4) cho player tự viết bằng MSE. Video mẫu không vào repo: sudo bash scripts/vod-sample.sh ~/input.mp4.
+Việc tiếp: G3.
