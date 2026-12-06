@@ -58,9 +58,10 @@ export function card({ href, title, meta, image, badge, live, progress }) {
   frame.append(fallback);
   if (image) {
     const img = el('img');
-    img.src = image;
-    img.alt = '';
     img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = '';
+    img.src = image;
     img.onerror = () => img.remove();
     frame.append(img);
   }

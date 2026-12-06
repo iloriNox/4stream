@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your 4Stream Studio: go live, record, restream, upload and moderate chat.">
+  <meta name="theme-color" content="#0b0a22">
+  <title>4Stream · Studio</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/theme.js"></script>
+  <script src="vendor/qrcode.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="4Stream home">
+      <img src="img/logo.svg" alt="" width="30" height="34"><span><b>4</b>Stream</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+      <a href="library.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#film"/></svg>Library</a>
+      <a href="history.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#history"/></svg>History</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme">
+        <svg class="i icon-dark" aria-hidden="true"><use href="img/icons.svg#sun"/></svg>
+        <svg class="i icon-light" aria-hidden="true"><use href="img/icons.svg#moon"/></svg>
+      </button>
+      <a class="btn btn-gold golive-btn" href="studio.html" aria-label="Go live" aria-current="page">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#video"/></svg><span>Go live</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page" id="main">
+    <section class="unlock panel" id="unlock" aria-labelledby="unlock-title">
+      <p class="kicker">Studio</p>
+      <h1 id="unlock-title">Open your channel</h1>
+      <p class="muted">Paste the channel key you got from the admin. The key stays in this browser tab only and is
+        forgotten when you close it.</p>
+      <form class="form" id="unlock-form">
+        <div class="field">
+          <label for="key">Channel key</label>
+          <div class="copy-row">
+            <input id="key" type="password" autocomplete="off" spellcheck="false" required>
+            <button class="icon-btn" type="button" id="show-key" aria-label="Show key" aria-pressed="false">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#eye"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-gold" type="submit">
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#key-round"/></svg>Open Studio
+          </button>
+        </div>
+        <p class="msg" id="unlock-msg" role="status"></p>
+      </form>
+    </section>
+
+    <div id="studio" hidden>
+      <div class="page-head">
+        <div>
+          <p class="kicker">Studio</p>
+          <h1>Channel <span id="channel-name">-</span></h1>
+          <p class="studio-badges">
+            <span class="status" id="live-state">Offline</span>
+            <span class="status rec" id="rec-state" hidden>REC</span>
+            <span class="muted" id="viewer-line"></span>
+          </p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn" id="watch-link" href="index.html">
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#circle-play"/></svg>Watch page
+          </a>
+          <button class="btn btn-ghost" type="button" id="lock">
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>Close Studio
+          </button>
+        </div>
+      </div>
+
+      <section class="panel tour" id="tour" aria-labelledby="tour-title" hidden>
+        <div class="panel-head">
+          <h2 id="tour-title">Three steps to your first live</h2>
+          <button class="btn btn-ghost" type="button" id="tour-done">Got it</button>
+        </div>
+        <ol class="steps">
+          <li><strong>Pick a way to go live.</strong> This browser, OBS on your computer, or a phone app.</li>
+          <li><strong>Press Go live.</strong> Viewers see you about 5 seconds later.</li>
+          <li><strong>Share the watch page.</strong> Recording and restream run by themselves.</li>
+        </ol>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Studio sections">
+        <button type="button" role="tab" id="tab-live" aria-controls="live" aria-selected="true">Go live</button>
+        <button type="button" role="tab" id="tab-channel" aria-controls="channel">My channel</button>
+        <button type="button" role="tab" id="tab-videos" aria-controls="videos">Videos</button>
+        <button type="button" role="tab" id="tab-chat" aria-controls="chat-mod">Chat</button>
+        <button type="button" role="tab" id="tab-restream" aria-controls="restream">Restream</button>
+      </div>
+
+      <section class="tab-panel" id="live" role="tabpanel" aria-labelledby="tab-live">
+        <div class="choices ways" role="radiogroup" aria-label="How do you go live?">
+          <label><input type="radio" name="way" value="camera" checked>
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#camera"/></svg>This browser</label>
+          <label><input type="radio" name="way" value="obs">
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#monitor"/></svg>OBS</label>
+          <label><input type="radio" name="way" value="phone">
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#smartphone"/></svg>Phone app</label>
+        </div>
+
+        <div class="way" id="way-camera">
+          <div class="golive">
+            <div>
+              <div class="preview">
+                <video id="preview" muted playsinline autoplay></video>
+                <div class="preview-empty" id="preview-empty">
+                  <svg class="i" aria-hidden="true"><use href="img/icons.svg#camera"/></svg>
+                  <p id="preview-text">Your camera or screen shows here when you go live.</p>
+                </div>
+                <span class="badge badge-live" id="on-air" hidden>On air</span>
+              </div>
+              <dl class="stats-row">
+                <div><dt>Time</dt><dd id="s-time">0:00</dd></div>
+                <div><dt>Chunks sent</dt><dd id="s-chunks">0</dd></div>
+                <div><dt>Uploaded</dt><dd id="s-bytes">0.0 MB</dd></div>
+                <div><dt>Network</dt><dd id="s-net">-</dd></div>
+              </dl>
+            </div>
+            <form class="panel form" id="cam-form">
+              <fieldset>
+                <legend>Source</legend>
+                <div class="choices">
+                  <label><input type="radio" name="source" value="user" checked>Front camera</label>
+                  <label><input type="radio" name="source" value="environment">Back camera</label>
+                  <label><input type="radio" name="source" value="screen">Screen</label>
+                </div>
+              </fieldset>
+              <div class="actions">
+                <button class="btn btn-gold" id="go" type="submit">
+                  <svg class="i" aria-hidden="true"><use href="img/icons.svg#video"/></svg>Go live
+                </button>
+                <button class="btn btn-ghost btn-danger" id="stop" type="button" hidden>
+                  <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>Stop
+                </button>
+              </div>
+              <p class="msg" id="cam-msg" role="status"></p>
+              <p class="muted">The browser asks to use your camera or screen. Press Allow.</p>
+            </form>
+          </div>
+        </div>
+
+        <div class="way" id="way-obs" hidden>
+          <div class="golive">
+            <form class="panel form" id="obs-form">
+              <h2>Control OBS from here</h2>
+              <ol class="steps">
+                <li>Open OBS on this computer.</li>
+                <li>In OBS choose <b>Tools</b>, then <b>WebSocket Server Settings</b>. Tick <b>Enable</b> and press
+                  <b>Show Connect Info</b> to see the password.</li>
+                <li>Paste the password below and press Connect.</li>
+              </ol>
+              <div class="pair">
+                <div class="field">
+                  <label for="obs-pass">OBS WebSocket password</label>
+                  <input id="obs-pass" type="password" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="obs-port">Port</label>
+                  <input id="obs-port" type="number" min="1" max="65535" value="4455" required>
+                </div>
+              </div>
+              <fieldset>
+                <legend>How OBS sends video</legend>
+                <div class="choices" id="proto-choices">
+                  <label title="Encrypted. Best on the internet."><input type="radio" name="proto" value="rtmps">
+                    RTMPS</label>
+                  <label title="Simple and fast. Not encrypted."><input type="radio" name="proto" value="rtmp">
+                    RTMP</label>
+                  <label title="Handles bad Wi-Fi better. Encrypted with a passphrase.">
+                    <input type="radio" name="proto" value="srt">SRT</label>
+                </div>
+                <p class="hint-line" id="proto-hint"></p>
+              </fieldset>
+              <div class="actions">
+                <button class="btn" id="obs-connect" type="submit">
+                  <svg class="i" aria-hidden="true"><use href="img/icons.svg#link"/></svg>Connect
+                </button>
+                <button class="btn btn-gold" id="obs-start" type="button" disabled>
+                  <svg class="i" aria-hidden="true"><use href="img/icons.svg#radio"/></svg>Start streaming
+                </button>
+                <button class="btn btn-ghost btn-danger" id="obs-stop" type="button" disabled>
+                  <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>Stop streaming
+                </button>
+              </div>
+              <p class="msg" id="obs-msg" role="status"></p>
+            </form>
+            <section class="panel" aria-labelledby="manual-title">
+              <h2 id="manual-title">Or set up OBS by hand</h2>
+              <p class="muted">In OBS open <b>Settings</b>, then <b>Stream</b>. Choose Service <b>Custom</b> and copy
+                these two lines.</p>
+              <div class="field">
+                <label for="obs-server">Server</label>
+                <div class="copy-row">
+                  <input id="obs-server" readonly>
+                  <button class="btn btn-ghost" type="button" id="copy-server">Copy</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="obs-key">Stream key</label>
+                <div class="copy-row">
+                  <input id="obs-key" type="password" readonly>
+                  <button class="btn btn-ghost" type="button" id="copy-key">Copy</button>
+                </div>
+              </div>
+              <p class="muted">Then press <b>Start Streaming</b> in OBS. Use a keyframe every 1 or 2 seconds.</p>
+            </section>
+          </div>
+        </div>
+
+        <div class="way" id="way-phone" hidden>
+          <section class="panel larix" aria-labelledby="larix-title">
+            <div class="qr" id="larix-qr" role="img" aria-label="QR code that sets up Larix Broadcaster"></div>
+            <div>
+              <h2 id="larix-title">Go live from your phone</h2>
+              <ol class="steps">
+                <li>Install <b>Larix Broadcaster</b> (free on Android and iPhone).</li>
+                <li>Scan this code with the phone camera. Larix opens with your channel ready.</li>
+                <li>Press the red button in Larix. You are live.</li>
+              </ol>
+              <p class="muted">The code holds your channel key. Do not share a photo of it.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="channel" role="tabpanel" aria-labelledby="tab-channel" hidden>
+        <ul class="tiles">
+          <li><span>Status</span><strong id="t-state">Offline</strong></li>
+          <li><span>Watching now</span><strong id="t-viewers">0</strong></li>
+          <li><span>Picture</span><strong id="t-picture">-</strong></li>
+          <li><span>Bitrate in</span><strong id="t-bitrate">-</strong></li>
+          <li><span>Live for</span><strong id="t-time">-</strong></li>
+        </ul>
+        <section class="panel" aria-labelledby="rec-title">
+          <div class="panel-head">
+            <h2 id="rec-title">Recording</h2>
+            <span class="status rec" id="rec-badge" hidden>REC</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="rec-auto" role="switch">
+            Record every live automatically</label>
+          <p class="muted">Recordings show up in Videos and the Library about a minute after you stop.</p>
+          <div class="actions">
+            <button class="btn btn-gold" type="button" id="rec-start" disabled>
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#radio"/></svg>Start recording
+            </button>
+            <button class="btn btn-ghost btn-danger" type="button" id="rec-stop" disabled>
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>Stop recording
+            </button>
+          </div>
+          <p class="msg" id="rec-msg" role="status"></p>
+        </section>
+        <section class="panel larix" aria-labelledby="share-title">
+          <div class="qr" id="watch-qr" role="img" aria-label="QR code of your watch page"></div>
+          <div>
+            <h2 id="share-title">Share your channel</h2>
+            <p class="muted">Viewers scan this code or open the link. No account needed.</p>
+            <div class="copy-row">
+              <input id="watch-url" readonly aria-label="Watch page link">
+              <button class="btn btn-ghost" type="button" id="copy-watch">Copy</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="videos" role="tabpanel" aria-labelledby="tab-videos" hidden>
+        <form class="panel form" id="upload-form">
+          <h2>Upload a video</h2>
+          <p class="muted">MP4, MOV, MKV or WebM up to 2 GB. One file at a time. It plays in all qualities after
+            processing.</p>
+          <div class="copy-row">
+            <input id="upload-file" type="file" accept="video/*" aria-label="Video file" required>
+            <button class="btn btn-gold" type="submit" id="upload-send">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#upload"/></svg>Upload
+            </button>
+          </div>
+          <div class="bar-track" id="upload-bar" hidden><i></i></div>
+          <p class="msg" id="upload-msg" role="status"></p>
+        </form>
+        <section class="panel" aria-labelledby="my-videos-title">
+          <h2 id="my-videos-title">Your videos</h2>
+          <ul class="video-list" id="video-list"></ul>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="chat-mod" role="tabpanel" aria-labelledby="tab-chat" hidden>
+        <section class="panel" aria-labelledby="mod-title">
+          <h2 id="mod-title">Chat on your channel</h2>
+          <p class="muted">Delete removes one message. Mute removes the person's messages and stops them for 10
+            minutes.</p>
+          <ul class="mod-list" id="mod-list" aria-live="polite"></ul>
+          <form class="chat-form" id="owner-chat">
+            <input id="owner-text" maxlength="200" autocomplete="off" aria-label="Message as channel owner"
+              placeholder="Say something as the channel owner">
+            <button class="btn btn-gold" type="submit">
+              <svg class="i" aria-hidden="true"><use href="img/icons.svg#send"/></svg>Send
+            </button>
+          </form>
+          <p class="msg" id="mod-msg" role="status"></p>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="restream" role="tabpanel" aria-labelledby="tab-restream" hidden>
+        <p class="muted">Send your live to YouTube, Facebook or Twitch at the same time. Paste the stream key from the
+          platform, turn it on, and it starts whenever you go live. Keys are never shown again after you save.</p>
+        <div class="dest-grid" id="dest-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>4Stream · Live and on-demand video for NT536</span>
+    <nav aria-label="Footer"><a href="dashboard.html">Server status</a><a href="library.html">Library</a></nav>
+  </footer>
+  <script type="module" src="js/studio.js"></script>
+</body>
+</html>

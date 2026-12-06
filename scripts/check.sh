@@ -18,6 +18,7 @@ g2() { ok "VOD file sample.mp4"   "test -s /srv/4stream/vod/sample.mp4"
 rm_test()  { sudo -n rm -f /srv/4stream/{rec,vod}/test-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*; }
 test_on()  { rm_test; bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 16 >/dev/null 2>&1 & sleep 12; }
 level()    { curl -sf http://localhost/hls/test/$(curl -sf http://localhost/hls/test/master.m3u8 | grep -m1 m3u8); }
+low_level() { curl -sf localhost/hls/test/$(curl -sf localhost/hls/test/master.m3u8 | grep m3u8 | tail -1); }
 live_on()  { test_on; level | grep -q m4s; }
 live_off() { wait; sleep 2; level | grep -q ENDLIST; }
 netsim()   { curl -s -o /dev/null -w '%{speed_download}' "localhost/hls/vod-sample/144p/seg-00001.m4s?netsim=$1"; }
@@ -40,7 +41,9 @@ g6() { test_on
        ok "master.m3u8 has 3+ levels"  "test \$(curl -s localhost/hls/test/master.m3u8 | grep -c STREAM-INF) -ge 3"
        ok "Session id in init name"    "ls /srv/4stream/hls/test/*/ | grep -Eq '^init-[0-9a-f]{8}-'"
        ok "Key not shown in /stat"     "! curl -s 127.0.0.1/stat | grep -q \$(bash scripts/key.sh test)"
-       ok "netsim=400k about 50 KB/s"  "netsim 400k | awk '{ exit !(\$1 > 30000 && \$1 < 70000) }'"
+       ok "netsim=500k about 62 KB/s"  "netsim 500k | awk '{ exit !(\$1 > 40000 && \$1 < 85000) }'"
+       ok "Ladder goes up to 1440p"    "grep -q 'height: 1440' /opt/4stream/server/ladder.js"
+       ok "Live segments are 1 second" "low_level | grep -q 'TARGETDURATION:1'"
        wait; }
 cert_ok()  { echo | openssl s_client -connect "$DOMAIN:443" -servername "$DOMAIN" 2>/dev/null |
              openssl x509 -noout -checkend 604800; }
@@ -53,7 +56,7 @@ g7() { [[ $DOMAIN == your-name.* ]] && { echo "SKIP g7: run scripts/set-domain.s
        ok "RTMP 1935 open"         "timeout 5 bash -c '</dev/tcp/$DOMAIN/1935'"; }
 mpd()      { curl -s"$1" localhost/dash/test/manifest.mpd; }
 dash_seg() { ls /srv/4stream/dash/test | grep -m1 chunk; }
-SRT_LOG=/var/log/4stream/ffmpeg/srt.log
+SRT_LOG=/var/log/4stream/ffmpeg/srt-main.log
 srt_busy() { tac $SRT_LOG | grep -m1 -E 'listen udp|Input #0' | grep -q 'Input #0'; }
 srt_bad()  { n=$(grep -c BADSECRET $SRT_LOG); srt_send wrongpass123; sleep 1
              test "$(grep -c BADSECRET $SRT_LOG)" -gt "$n"; }
@@ -66,6 +69,7 @@ g8() { test_on
        ok "DASH segment MIME"        "curl -sI localhost/dash/test/\$(dash_seg) | grep -qi video/iso.segment"
        wait
        ok "SRT on UDP 9000"          "ss -lun | grep -q ':9000 '"
+       ok "SRT port per channel"     "test \$(ss -lun | grep -cE ':90[0-9][0-9] ') -ge 3"
        if srt_busy; then echo "SKIP SRT pass test: a sender is connected"; return; fi
        ok "SRT wrong pass rejected"  "srt_bad"; }
 sse()      { curl -sN --max-time 2 -D - -o /dev/null "localhost/api/events?c=$1"; }
@@ -74,6 +78,8 @@ chat_429() { post /api/chat '{"c":"test","name":"check","text":"check"}' >/dev/n
              post /api/chat '{"c":"test","name":"check","text":"check"}' | grep -qx 429; }
 ingest_bad() { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Stream-Key: wrong' -d x \
                'localhost/api/ingest?seq=0'; }
+studio()   { curl -s -o /dev/null -w '%{http_code}' -H "X-Stream-Key: $1" localhost/api/studio/me; }
+chat_name() { post /api/chat '{"c":"test","name":"Admin","text":"check"}'; }
 last_vod() { curl -s localhost/api/vod | grep -o '"id":"[^"]*"[^}]*"status":"ready"' | head -1 | cut -d'"' -f4; }
 g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | grep -q '\['"
        ok "SSE event-stream"        "sse main | grep -qi 'text/event-stream'"
@@ -86,15 +92,22 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "Chat one per second"     "chat_429"
        ok "Wrong ingest key 403"    "ingest_bad | grep -qx 403"
        ok "RTMP client file 200"    "curl -sfI localhost/js/rtmp.js"
-       ok "RTMP over WebSocket"     "node scripts/rtmp-check.mjs ws://localhost/api/rtmp vod sample.mp4"; }
+       ok "RTMP over WebSocket"     "node scripts/rtmp-check.mjs ws://localhost/api/rtmp vod sample.mp4"
+       ok "Studio page 200"         "curl -sf localhost/studio.html | grep -q studio.js"
+       ok "Studio wrong key 403"    "studio wrong | grep -qx 403"
+       ok "Studio opens with key"   "studio \$(bash scripts/key.sh test) | grep -qx 200"
+       ok "Chat name Admin refused" "chat_name | grep -qx 400"; }
 admin_api() { curl -s -o /dev/null -w '%{http_code}' "localhost/api/admin/$1"; }
 app_json()  { tail -n 1 /var/log/4stream/app.log | node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'; }
 recording() { ls /srv/4stream/rec | grep -q '^test-'; }
 RTMP_LOG=/var/log/4stream/rtmp-access.log
+burst()     { seq 400 | xargs -P 40 -I{} curl -so /dev/null -w '%{http_code}\n' localhost/api/health | grep -c 429; }
 no_keys()   { git rev-parse --git-dir && ! git grep -qE '[0-9a-f]{24}' -- conf server web/js admin scripts; }
 g10() { ok "Services start at boot"   "systemctl is-enabled --quiet nginx 4stream"
         ok "Admin page 200"           "curl -sf localhost/admin/ | grep -q admin.js"
         ok "Admin page not in frames" "curl -sI localhost/admin/ | grep -qi 'x-frame-options: deny'"
+        ok "CSP on web pages"         "curl -sI localhost/watch.html | grep -qi 'content-security-policy: default'"
+        ok "No inline scripts"        "! grep -l '<script>' web/*.html admin/*.html"
         ok "Admin API needs login"    "test \$(admin_api channels) = 401"
         ok "Admin password hashed"    "sudo -n grep -q scrypt /etc/4stream/config.json"
         ok "App log is JSON lines"    "app_json"
@@ -104,7 +117,8 @@ g10() { ok "Services start at boot"   "systemctl is-enabled --quiet nginx 4strea
         wait
         ok "RTMP log has no keys"     "grep -q PUBLISH $RTMP_LOG && ! grep -qE '[0-9a-f]{24}' $RTMP_LOG"
         ok "No stream keys in repo"   "no_keys"
-        ok "README run steps"         "grep -q 'install.sh' README.md"; }
+        ok "README run steps"         "grep -q 'install.sh' README.md"
+        ok "API limit per IP (429)"   "test \$(burst) -gt 0"; }
 # g2() add in G2, g3() in G3, ...
 
 # ---- Check g1 - gN  ----

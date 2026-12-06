@@ -13,7 +13,8 @@ function startRelay(channel, dest) {
   const args = ['-nostdin', '-hide_banner', '-loglevel', 'warning',
     '-i', `rtmp://127.0.0.1/live/${channel}`, '-c', 'copy', '-f', 'flv', dest.url + dest.key];
   const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const out = fs.createWriteStream(`/var/log/4stream/ffmpeg/relay-${dest.name}.log`, { flags: 'a' });
+  const file = `relay-${channel}-${dest.name.toLowerCase()}.log`;
+  const out = fs.createWriteStream(`/var/log/4stream/ffmpeg/${file}`, { flags: 'a' });
   const started = Date.now();
   out.write(`${new Date().toISOString()} start: ${mask(args.join(' '), dest.key)}\n`);
   proc.stderr.on('data', (chunk) => out.write(mask(String(chunk), dest.key)));
@@ -39,9 +40,10 @@ function stopRelay(id) {
 async function sync() {
   const live = new Set((await getStreams()).map((s) => s.name));
   const wanted = new Map();
-  for (const dest of readConfig().destinations || []) {
-    const channel = dest.channel || 'main';
-    if (dest.enabled && dest.key && live.has(channel)) wanted.set(`${channel}|${dest.name}`, { channel, dest });
+  for (const { name: channel, restream = [] } of readConfig().channels) {
+    for (const dest of restream) {
+      if (dest.enabled && dest.key && live.has(channel)) wanted.set(`${channel}|${dest.name}`, { channel, dest });
+    }
   }
   for (const id of running.keys()) if (!wanted.has(id)) stopRelay(id);
   for (const id of retry.keys()) if (!wanted.has(id)) retry.delete(id);
@@ -56,8 +58,8 @@ function watch() {
 
 const relays = () => [...running.keys()];
 
-function state(dest) {
-  const id = `${dest.channel || 'main'}|${dest.name}`;
+function state(channel, dest) {
+  const id = `${channel}|${dest.name}`;
   if (running.has(id)) return 'running';
   return retry.has(id) ? 'retrying' : 'idle';
 }

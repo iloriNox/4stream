@@ -2,27 +2,30 @@ const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const { readConfig } = require('./config.js');
-const { ladderArgs, dashArgs, thumbArgs } = require('./ladder.js');
+const { ladderArgs, dashArgs, thumbArgs, rungs } = require('./ladder.js');
 const { getStreams } = require('./stats.js');
-const { setState } = require('./events.js');
+const { setState, setRec } = require('./events.js');
+const { fail } = require('./http.js');
 const log = require('./logger.js');
 
 const dirs = (channel) => [`/srv/4stream/hls/${channel}`, `/srv/4stream/dash/${channel}`];
 const live = new Set();
 const jobs = new Map();
 const sessions = new Map();
+const recording = new Set();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const byKey = (key) => readConfig().channels.find((c) => c.key && c.key === key);
 const byName = (name) => readConfig().channels.find((c) => c.name === name);
 
-function startLadder(channel) {
+function startLadder(channel, source) {
   const session = crypto.randomBytes(4).toString('hex');
+  const list = rungs(source);
   const [hls, dash] = dirs(channel);
   for (const dir of [hls, dash]) {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
   }
-  const args = [...ladderArgs(`rtmp://127.0.0.1/live/${channel}`, hls, { session }), ...dashArgs(dash, session),
+  const args = [...ladderArgs(`rtmp://127.0.0.1/live/${channel}`, hls, { session, list }), ...dashArgs(dash, session),
     ...thumbArgs(hls)];
   const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
   const out = fs.createWriteStream(`/var/log/4stream/ffmpeg/transcode-${channel}.log`, { flags: 'a' });
@@ -35,11 +38,11 @@ function startLadder(channel) {
     if (jobs.get(channel) === job) jobs.delete(channel);
     if (code === 0 || job.stopped || !live.has(channel)) return;
     log.warn('ladder.exit', { channel, code, signal, retryIn: 2 });
-    setTimeout(() => live.has(channel) && !jobs.has(channel) && startLadder(channel), 2000);
+    setTimeout(() => live.has(channel) && !jobs.has(channel) && startLadder(channel, source), 2000);
   });
   jobs.set(channel, job);
   sessions.set(channel, session);
-  log.info('ladder.start', { channel, session });
+  log.info('ladder.start', { channel, session, source, levels: list.map((l) => l.name + (l.copy ? ' copy' : '')) });
   announce(channel, session);
 }
 
@@ -62,7 +65,9 @@ async function announce(channel, session) {
 
 function stopLadder(channel) {
   live.delete(channel);
+  recording.delete(channel);
   setState(channel, false);
+  setRec(channel, false);
   const session = sessions.get(channel);
   setTimeout(() => {
     if (live.has(channel) || sessions.get(channel) !== session) return;
@@ -77,22 +82,33 @@ function stopLadder(channel) {
 
 async function waitThenStart(channel) {
   live.add(channel);
-  for (let i = 0; i < 30 && live.has(channel); i++) {
+  for (let i = 0; i < 40 && live.has(channel); i++) {
     await wait(300);
-    if (!(await getStreams()).some((s) => s.name === channel)) continue;
+    const s = (await getStreams()).find((x) => x.name === channel);
+    if (!s || (!s.height && i < 30)) continue;
     applyRecord(channel);
-    return startLadder(channel);
+    return startLadder(channel, { height: s.height, fps: s.fps, codec: s.codec });
   }
   live.delete(channel);
 }
 
+async function record(channel, on) {
+  if (!live.has(channel)) throw fail(409, 'Go live first, then start recording.');
+  const action = on ? 'start' : 'stop';
+  const response = await fetch(`http://127.0.0.1/control/record/${action}?app=live&name=${channel}&rec=`);
+  if (!response.ok) throw fail(502, 'The recorder did not answer. Try again in a few seconds.');
+  if (on) recording.add(channel);
+  else recording.delete(channel);
+  setRec(channel, on);
+  log.info('record', { channel, on });
+}
+
 async function applyRecord(channel) {
   if (!live.has(channel)) return;
-  const action = byName(channel)?.record === false ? 'stop' : 'start';
   try {
-    await fetch(`http://127.0.0.1/control/record/${action}?app=live&name=${channel}&rec=`);
+    await record(channel, byName(channel)?.record !== false);
   } catch (err) {
-    log.warn('record.control.failed', { channel, action, error: err.message });
+    log.warn('record.control.failed', { channel, error: err.message });
   }
 }
 
@@ -122,5 +138,6 @@ async function resume() {
 }
 
 const isLive = (channel) => live.has(channel);
+const isRecording = (channel) => recording.has(channel);
 
-module.exports = { onPublish, onPublishDone, resume, isLive, applyRecord };
+module.exports = { onPublish, onPublishDone, resume, isLive, isRecording, applyRecord, record };

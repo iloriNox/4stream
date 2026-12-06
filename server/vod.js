@@ -2,7 +2,7 @@ const { spawn, execFile } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const { pipeline } = require('node:stream/promises');
-const { ladderArgs } = require('./ladder.js');
+const { ladderArgs, rungs } = require('./ladder.js');
 const { fail } = require('./http.js');
 const log = require('./logger.js');
 
@@ -11,6 +11,7 @@ const UPLOADS = '/srv/4stream/uploads';
 const HLS = '/srv/4stream/hls';
 const INDEX = `${DIR}/index.json`;
 const LOG = '/var/log/4stream/ffmpeg/vod.log';
+const MARK = 'ladder-v2';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const queue = [];
 const settling = new Set();
@@ -21,17 +22,36 @@ let busy = false;
 function run(args, stdio) {
   return new Promise((resolve, reject) => {
     const proc = spawn('ffmpeg', args, { stdio });
-    if (proc.pid) os.setPriority(proc.pid, 10);
+    if (proc.pid) os.setPriority(proc.pid, 19);
     proc.on('error', reject);
     proc.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exit ${code}`))));
   });
 }
 
-function transcodeVod(input, id, stdio = 'inherit') {
+const sourceOf = (file) => new Promise((resolve) => {
+  const args = ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,height,r_frame_rate',
+    '-of', 'json', file];
+  execFile('ffprobe', args, (err, out) => {
+    try {
+      const s = JSON.parse(out).streams[0];
+      const [n, d] = s.r_frame_rate.split('/').map(Number);
+      resolve({ codec: s.codec_name, height: s.height, fps: d ? n / d : 0 });
+    } catch {
+      resolve({});
+    }
+  });
+});
+
+async function transcodeVod(input, id, stdio = 'inherit') {
   const out = `${HLS}/${id}`;
+  const tmp = `${out}.tmp`;
+  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.mkdirSync(tmp, { recursive: true });
+  await run(ladderArgs(input, tmp, { live: false, list: rungs(await sourceOf(input)) }), stdio);
+  fs.writeFileSync(`${tmp}/${MARK}`, '');
+  if (fs.existsSync(`${out}/thumb.jpg`)) fs.copyFileSync(`${out}/thumb.jpg`, `${tmp}/thumb.jpg`);
   fs.rmSync(out, { recursive: true, force: true });
-  fs.mkdirSync(out, { recursive: true });
-  return run(ladderArgs(input, out, { live: false }), stdio);
+  fs.renameSync(tmp, out);
 }
 
 const sizeOf = (file) => {
@@ -57,6 +77,7 @@ const probe = (file) => new Promise((resolve) => {
 
 function finished(out) {
   try {
+    if (!fs.existsSync(`${out}/${MARK}`)) return false;
     const master = fs.readFileSync(`${out}/master.m3u8`, 'utf8');
     const first = master.split('\n').find((line) => line && !line.startsWith('#'));
     return fs.readFileSync(`${out}/${first}`, 'utf8').includes('#EXT-X-ENDLIST');
@@ -105,8 +126,10 @@ async function prepare(id) {
   const fd = fs.openSync(LOG, 'a');
   const stdio = ['ignore', 'ignore', fd];
   const custom = items.find((x) => x.id === id && x.custom);
+  const ready = items.find((x) => x.id === id)?.status === 'ready' && fs.existsSync(`${out}/master.m3u8`);
   try {
-    update(id, { ...describe(id, file), ...(custom && { title: custom.title }), status: 'processing' });
+    const status = ready ? 'ready' : 'processing';
+    update(id, { ...describe(id, file), ...(custom && { title: custom.title }), status });
     if (!finished(out)) await transcodeVod(file, `vod-${id}`, stdio);
     if (!sizeOf(`${out}/thumb.jpg`)) await thumb(file, out, stdio);
     update(id, { duration: await probe(file), status: 'ready' });
@@ -142,7 +165,10 @@ async function settle(name) {
   settling.delete(name);
   const id = name.slice(0, -4);
   if (!size) return remove(id);
-  if (!queue.includes(id)) queue.push(id);
+  if (!queue.includes(id)) {
+    if (items.find((x) => x.id === id)?.status === 'ready') queue.push(id);
+    else queue.unshift(id);
+  }
   pump();
 }
 
@@ -152,7 +178,8 @@ function watchVod() {
   const files = fs.readdirSync(DIR).filter((name) => name.endsWith('.mp4'))
     .sort((a, b) => fs.statSync(`${DIR}/${b}`).mtimeMs - fs.statSync(`${DIR}/${a}`).mtimeMs);
   for (const name of files) {
-    if (items.find((x) => `${x.id}.mp4` === name)?.status !== 'ready') settle(name);
+    const id = name.slice(0, -4);
+    if (items.find((x) => x.id === id)?.status !== 'ready' || !finished(`${HLS}/vod-${id}`)) settle(name);
   }
   fs.watch(DIR, (event, name) => name?.endsWith('.mp4') && settle(name));
 }
@@ -161,7 +188,8 @@ const listVod = () => [...items].sort((a, b) => b.createdAt - a.createdAt);
 
 function listAll() {
   const sending = [...uploading.values()].map((job) => ({ id: job.id, title: job.title, createdAt: job.createdAt,
-    source: 'upload', status: 'uploading', progress: Math.floor((100 * job.received) / job.total) }));
+    channel: job.channel, source: 'upload', status: 'uploading',
+    progress: Math.floor((100 * job.received) / job.total) }));
   return [...sending, ...listVod()];
 }
 
@@ -210,16 +238,19 @@ async function convert(id, raw) {
   }
 }
 
-async function upload(req, name) {
+async function upload(req, name, { limit = 4e9, channel } = {}) {
   const total = Number(req.headers['content-length']);
   if (!total) throw fail(411, 'The file size is missing');
-  if (total > 4e9) throw fail(413, 'Files up to 4 GB');
+  if (total > limit) throw fail(413, `Files up to ${limit / 1e9} GB. Make the video shorter or smaller first.`);
+  const busy = [...uploading.values()].some((j) => j.channel === channel)
+    || items.some((x) => x.channel === channel && x.status === 'converting');
+  if (channel && busy) throw fail(409, 'One upload at a time. Wait until the last video says Processing or Ready.');
   const disk = fs.statfsSync(DIR);
   if (disk.bavail * disk.bsize < total * 3) throw fail(507, 'Not enough disk space for this file');
   const id = newId(name);
   const title = String(name).replace(/\.[^.]*$/, '').trim().slice(0, 80) || id;
   const raw = `${UPLOADS}/${id}.upload`;
-  const job = { id, title, received: 0, total, createdAt: Date.now() };
+  const job = { id, title, channel, received: 0, total, createdAt: Date.now() };
   uploading.set(id, job);
   try {
     req.on('data', (chunk) => { job.received += chunk.length; });
@@ -232,7 +263,7 @@ async function upload(req, name) {
   } finally {
     uploading.delete(id);
   }
-  update(id, { title, custom: true, source: 'upload', status: 'converting', createdAt: job.createdAt });
+  update(id, { title, channel, custom: true, source: 'upload', status: 'converting', createdAt: job.createdAt });
   log.info('vod.uploaded', { id, bytes: total });
   convert(id, raw);
   return { id };

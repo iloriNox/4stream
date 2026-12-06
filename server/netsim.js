@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = '/srv/4stream';
-const RATES = { '400k': 50000, '1500k': 187500, '3m': 375000 };
+const RATES = { '500k': 62500, '3m': 375000, '25m': 3125000 };
 const TYPES = {
   '.m3u8': 'application/vnd.apple.mpegurl',
   '.mpd': 'application/dash+xml',
@@ -23,9 +23,9 @@ async function serve(url, res) {
     'Content-Length': data.length,
     'X-Accel-Buffering': 'no',
   });
-  const step = rate / 10;
+  const step = rate / 50;
   for (let i = 0; i < data.length && !res.destroyed; i += step) {
-    await wait(100);
+    await wait(20);
     res.write(data.subarray(i, i + step));
   }
   res.end();

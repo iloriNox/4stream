@@ -99,17 +99,6 @@ function input(value, type = 'text') {
   return node;
 }
 
-function select(options, value) {
-  const node = el('select');
-  for (const [key, text] of options) {
-    const option = el('option', '', text);
-    option.value = key;
-    node.append(option);
-  }
-  node.value = value;
-  return node;
-}
-
 function cells(tr, values) {
   for (const value of values) {
     const td = el('td');
@@ -251,7 +240,7 @@ function channelRow(c) {
     }),
     button('Larix QR', 'qr-code', () => {
       $('qr-title').textContent = `Larix QR · ${c.name}`;
-      drawQR($('qr-box'), larixLink(host, c.key, c.srtPass));
+      drawQR($('qr-box'), larixLink(host, c.key, c.srtPass, c.srtPort));
       $('qr-dialog').showModal();
     }),
     button('Delete', 'trash-2', async () => {
@@ -268,12 +257,12 @@ async function loadChannels() {
   $('channel-rows').replaceChildren(...(await api('channels')).map(channelRow));
 }
 
-function destForm(d, channels) {
+function destForm(d) {
   const form = el('form', 'panel dest');
   const head = el('div', 'panel-head');
   const label = { running: 'Running', retrying: 'Retrying', idle: d.enabled ? 'Waiting for live' : 'Off' };
-  head.append(el('h3', '', d.name), state(d.state === 'idle' && d.enabled ? 'off' : d.state, label[d.state]));
-  const channel = select(channels.map((c) => [c.name, c.name]), d.channel);
+  head.append(el('h3', '', `${d.name} · ${d.channel}`),
+    state(d.state === 'idle' && d.enabled ? 'off' : d.state, label[d.state]));
   const url = input(d.url);
   const key = input('', 'password');
   key.autocomplete = 'off';
@@ -288,25 +277,24 @@ function destForm(d, channels) {
   save.type = 'submit';
   const actions = el('div', 'actions');
   actions.append(sw, save);
-  form.append(head, field('Channel', channel), field('Server URL', url), field('Stream key', key), actions);
+  form.append(head, field('Server URL', url), field('Stream key', key), actions);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const body = { name: d.name, channel: channel.value, url: url.value.trim(), key: key.value, enabled: on.checked };
+    const body = { name: d.name, channel: d.channel, url: url.value.trim(), key: key.value, enabled: on.checked };
     if (await act(() => post('destinations', body), `${d.name} saved`)) loadRestream();
   });
   return form;
 }
 
 async function loadRestream() {
-  const [list, channels] = await Promise.all([api('destinations'), api('channels')]);
-  $('dest-list').replaceChildren(...list.map((d) => destForm(d, channels)));
+  $('dest-list').replaceChildren(...(await api('destinations')).map(destForm));
 }
 
 function levelRow(l = { height: 240, video: '400k', audio: '64k', enabled: true }) {
   const tr = el('tr');
   const name = el('strong', '', `${l.height}p`);
   const height = input(l.height, 'number');
-  Object.assign(height, { min: 144, max: 1080, step: 2 });
+  Object.assign(height, { min: 144, max: 1440, step: 2 });
   height.addEventListener('input', () => { name.textContent = `${height.value}p`; });
   const video = input(l.video);
   const audio = input(l.audio);
@@ -403,15 +391,24 @@ function upload(file) {
   xhr.send(file);
 }
 
+let srtList = [];
+
+function showSrt() {
+  const c = srtList.find((x) => x.name === $('srt-channel').value) || srtList[0];
+  if (!c) return;
+  $('srt-port').value = c.port;
+  $('srt-pass').value = c.passphrase;
+  $('srt-url').textContent = `srt://${host}:${c.port}`;
+}
+
 async function loadSrt() {
-  const [s, channels] = await Promise.all([api('srt'), api('channels')]);
-  $('srt-port').value = s.port;
+  const s = await api('srt');
+  const keep = $('srt-channel').value;
+  srtList = s.channels;
   $('srt-latency').value = s.latencyMs;
-  $('srt-pass').value = s.passphrase;
-  const options = channels.map((c) => Object.assign(el('option', '', c.name), { value: c.name }));
-  $('srt-channel').replaceChildren(...options);
-  $('srt-channel').value = s.channel;
-  $('srt-url').textContent = `srt://${host}:${s.port}`;
+  $('srt-channel').replaceChildren(...srtList.map((c) => Object.assign(el('option', '', c.name), { value: c.name })));
+  if (srtList.some((c) => c.name === keep)) $('srt-channel').value = keep;
+  showSrt();
 }
 
 function logLine(text) {
@@ -529,6 +526,7 @@ $('upload-form').addEventListener('submit', (event) => {
   if ($('file').files[0]) upload($('file').files[0]);
 });
 
+$('srt-channel').addEventListener('change', showSrt);
 $('srt-show').addEventListener('click', () => {
   const open = $('srt-pass').type === 'password';
   $('srt-pass').type = open ? 'text' : 'password';

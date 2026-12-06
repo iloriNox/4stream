@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const { readConfig, writeConfig } = require('./config.js');
+const { readConfig, writeConfig, fillChannel } = require('./config.js');
 const { fail, readJson, ipOf } = require('./http.js');
 const auth = require('./auth.js');
 const live = require('./live.js');
@@ -30,22 +30,25 @@ function channelOf(config, name) {
 }
 
 function channels() {
-  const { channels: list, srt } = readConfig();
-  return list.map((c) => ({ name: c.name, key: c.key, record: c.record !== false, live: live.isLive(c.name),
-    srtPass: srt?.channel === c.name ? srt.passphrase : '' }));
+  return readConfig().channels.map((c) => ({ name: c.name, key: c.key, record: c.record !== false,
+    live: live.isLive(c.name), srtPort: c.srt?.port, srtPass: c.srt?.passphrase || '' }));
 }
 
 function addChannel({ name }) {
   if (!NAME.test(name || '')) throw fail(400, 'Use 1 to 20 lowercase letters, digits or dashes');
   edit((config) => {
     if (config.channels.some((c) => c.name === name)) throw fail(409, 'This channel already exists');
-    config.channels.push({ name, key: newKey(), record: true });
+    const channel = { name, key: newKey(), record: true };
+    config.channels.push(channel);
+    fillChannel(config, channel);
   });
+  applySrt();
   log.info('channel.added', { channel: name });
 }
 
 function changeKey({ name }) {
   edit((config) => { channelOf(config, name).key = newKey(); });
+  applySrt();
   log.info('channel.key.changed', { channel: name });
 }
 
@@ -53,11 +56,9 @@ function deleteChannel({ name }) {
   edit((config) => {
     channelOf(config, name);
     if (live.isLive(name)) throw fail(409, 'The channel is live. Stop the stream first.');
-    if (config.srt?.channel === name) throw fail(409, 'SRT sends to this channel. Change SRT first.');
-    const dest = (config.destinations || []).find((d) => (d.channel || 'main') === name);
-    if (dest) throw fail(409, `${dest.name} restreams this channel. Change it first.`);
     config.channels = config.channels.filter((c) => c.name !== name);
   });
+  applySrt();
   log.info('channel.deleted', { channel: name });
 }
 
@@ -68,17 +69,16 @@ async function setRecord({ name, on }) {
 }
 
 function destinations() {
-  return (readConfig().destinations || []).map((d) => ({ name: d.name, channel: d.channel || 'main', url: d.url,
-    hasKey: Boolean(d.key), enabled: Boolean(d.enabled), state: restream.state(d) }));
+  return readConfig().channels.flatMap((c) => (c.restream || []).map((d) => ({ name: d.name, channel: c.name,
+    url: d.url, hasKey: Boolean(d.key), enabled: Boolean(d.enabled), state: restream.state(c.name, d) })));
 }
 
 function saveDestination({ name, channel, url, key, enabled }) {
   if (!/^rtmps?:\/\/\S+$/.test(url || '')) throw fail(400, 'The URL must start with rtmp:// or rtmps://');
   edit((config) => {
-    channelOf(config, channel);
-    const dest = (config.destinations || []).find((d) => d.name === name);
+    const dest = (channelOf(config, channel).restream || []).find((d) => d.name === name);
     if (!dest) throw fail(404, 'No such destination');
-    Object.assign(dest, { channel, url, enabled: Boolean(enabled) });
+    Object.assign(dest, { url, enabled: Boolean(enabled) });
     if (key) dest.key = String(key).trim();
     if (dest.enabled && !dest.key) throw fail(400, 'Add the stream key before you turn it on');
   });
@@ -95,8 +95,8 @@ function saveLadder({ levels, video }) {
   if (!Array.isArray(levels) || levels.length < 1 || levels.length > 8) throw fail(400, 'Use 1 to 8 levels');
   const clean = levels.map((l) => {
     const height = Number(l.height);
-    if (!Number.isInteger(height) || height < 144 || height > 1080 || height % 2) {
-      throw fail(400, 'Height must be an even number from 144 to 1080');
+    if (!Number.isInteger(height) || height < 144 || height > 1440 || height % 2) {
+      throw fail(400, 'Height must be an even number from 144 to 1440');
     }
     if (!/^\d{2,5}k$/.test(l.video || '') || !/^\d{2,3}k$/.test(l.audio || '')) {
       throw fail(400, 'Bitrates look like 2800k (video) and 128k (audio)');
@@ -114,8 +114,10 @@ function saveLadder({ levels, video }) {
 }
 
 function srtSettings() {
-  const { srt } = readConfig();
-  return { port: 9000, latencyMs: 200, channel: 'main', passphrase: '', ...srt };
+  const config = readConfig();
+  return { latencyMs: config.srt?.latencyMs || 200,
+    channels: config.channels.map((c) => ({ name: c.name, port: c.srt?.port,
+      passphrase: c.srt?.passphrase || '' })) };
 }
 
 function saveSrt({ port, passphrase, latencyMs, channel }) {
@@ -129,8 +131,12 @@ function saveSrt({ port, passphrase, latencyMs, channel }) {
     throw fail(400, 'Latency must be 20 to 8000 ms');
   }
   edit((config) => {
-    channelOf(config, channel);
-    config.srt = { port, passphrase: String(passphrase), latencyMs, channel };
+    const target = channelOf(config, channel);
+    if (config.channels.some((c) => c !== target && c.srt?.port === port)) {
+      throw fail(409, 'Another channel uses this port. Pick a free one.');
+    }
+    target.srt = { port, passphrase: String(passphrase) };
+    config.srt = { ...config.srt, latencyMs };
   });
   applySrt();
   log.info('srt.saved', { port, latencyMs, channel });

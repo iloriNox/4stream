@@ -39,12 +39,14 @@ cp -r "$REPO"/admin/. /opt/4stream/admin/
 install -m 644 "$REPO"/conf/logrotate-4stream /etc/logrotate.d/4stream
 runuser -u fourstream -- node /opt/4stream/server/config.js
 install -m 755 "$REPO"/scripts/record-done.sh /opt/4stream/bin/
-mkdir -p /usr/local/nginx/conf/https.d
-rm -f /usr/local/nginx/conf/https.d/*.conf
+mkdir -p /usr/local/nginx/conf/https.d /usr/local/nginx/conf/rtmps.d
+rm -f /usr/local/nginx/conf/https.d/*.conf /usr/local/nginx/conf/rtmps.d/*.conf
 for cert in /etc/letsencrypt/live/*/fullchain.pem; do
   [ -f "$cert" ] || continue
   domain=$(basename "$(dirname "$cert")")
   sed "s/DOMAIN/$domain/g" "$REPO"/conf/https.template > /usr/local/nginx/conf/https.d/"$domain".conf
+  [ -f /usr/local/nginx/conf/rtmps.d/rtmps.conf ] ||
+    sed "s/DOMAIN/$domain/g" "$REPO"/conf/rtmps.template > /usr/local/nginx/conf/rtmps.d/rtmps.conf
 done
 # Verify configuration -> Restart
 /usr/local/nginx/sbin/nginx -t

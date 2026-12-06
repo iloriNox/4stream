@@ -7,15 +7,6 @@
 .login { max-width: 420px; margin: 8vh auto 0; }
 .login h1 { margin: 0 0 18px; }
 
-.tabs { display: flex; gap: 6px; margin: 24px 0 8px; padding: 5px; overflow-x: auto; border-radius: 999px;
-  background: rgb(127 120 180 / 0.12); border: 1px solid var(--line); scrollbar-width: none; }
-.tabs button { flex: none; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: none;
-  color: var(--muted); font-weight: 700; transition: color 0.2s, background 0.2s; }
-.tabs button:hover { color: var(--text); }
-.tabs button[aria-selected="true"] { color: var(--text); background: var(--surface-2);
-  box-shadow: inset 0 -2px 0 var(--accent); }
-.tab-panel { padding-top: 16px; }
-
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .chart-box { margin: 16px 0 0; }
 .chart-box figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
@@ -45,29 +36,14 @@ td input[type="text"], td input[type="number"] { width: 110px; min-height: 40px;
 .thumb-cell img { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px;
   background: var(--surface-2); }
 
-.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 700;
-  cursor: pointer; }
-.switch input { appearance: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 999px;
-  background: var(--line); cursor: pointer; transition: background 0.2s; }
-.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
-  border-radius: 50%; background: #fff; transition: transform 0.2s var(--ease); }
-.switch input:checked { background: var(--ok); }
-.switch input:checked::after { transform: translateX(18px); }
-
 .inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 18px; }
 .inline-form .field { flex: 1 1 240px; }
 .inline-form input[type="file"] { padding: 9px 12px; }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .narrow { max-width: 560px; }
 .narrow h2 { margin: 0; font-size: 1.15rem; }
 .admin .form p { margin: 0; }
 progress { width: 100%; height: 10px; margin-top: 14px; accent-color: var(--gold); }
 #vod-rows td:first-child { white-space: normal; min-width: 240px; }
-
-.dest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-.dest { display: grid; gap: 14px; margin: 0; }
-.dest h3 { margin: 0; font-size: 1.1rem; }
-.dest .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 
 .log-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .log-tools .field { min-width: 200px; }

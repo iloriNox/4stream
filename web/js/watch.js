@@ -1,5 +1,6 @@
 import { Player } from './player.js';
 import { RtmpPlayer } from './rtmp-player.js';
+import { MSE } from './mse.js';
 import { Abr } from './abr.js';
 import { drawChart, chartIndex } from './chart.js';
 import { MEDIA, ORIGIN } from '../config.js';
@@ -35,17 +36,24 @@ setupShare(rtmpUrl);
 startGlow(video, $('theater'));
 $('netsim').parentElement.hidden = rtmp;
 
-const protocols = [['HLS', ''], ...(channel ? [['DASH', 'dash']] : []), ['RTMP', 'rtmp']];
-$('mode').replaceChildren(...protocols.map(([text, value]) => {
+const protocols = [
+  ['HLS', '', 'HLS: works on every phone and browser. Picks the best quality for your connection.'],
+  ...(channel ? [['DASH', 'dash', 'DASH: the open standard version of HLS. Same video, different player.']] : []),
+  ['RTMP', 'rtmp', 'RTMP: the lowest delay, about 1 second. One quality, no automatic switching.'],
+];
+$('mode').replaceChildren(...protocols.map(([text, value, hint]) => {
   const link = document.createElement('a');
   const query = new URLSearchParams(channel ? { c: channel } : { v: vod });
   if (value) query.set('p', value);
   link.className = 'chip';
   link.href = `?${query}`;
   link.textContent = text;
+  link.title = hint;
+  link.setAttribute('aria-label', hint);
   if (text === format) link.setAttribute('aria-current', 'page');
   return link;
 }));
+$('mode-hint').textContent = protocols.find(([text]) => text === format)[2];
 
 function setStatus(state, text) {
   status.dataset.state = state;
@@ -104,7 +112,7 @@ async function askResume() {
 let first = true;
 async function start() {
   clearTimeout(retry);
-  if ((dash || rtmp) && !window.MediaSource) {
+  if ((dash || rtmp) && !MSE) {
     controls.notice('This browser has no Media Source Extensions, so it can only play HLS.');
     return;
   }
@@ -193,12 +201,23 @@ const pickNet = (value) => {
   const restart = MEDIA !== ORIGIN && Boolean(value) !== Boolean(player.query);
   player.query = value ? `netsim=${value}` : '';
   press(netsim, value);
+  $('netsim-hint').textContent = nets.find((n) => n[1] === value)[2];
   addLog(`network ${value || 'off'}`);
   if (restart) start();
 };
-const nets = [['Off', ''], ['400 kbps', '400k'], ['1.5 Mbps', '1500k'], ['3 Mbps', '3m']];
-netsim.replaceChildren(...nets.map(([text, value]) => chip(text, value, pickNet)));
+const nets = [
+  ['Real network', '', 'No limit. Quality follows your real connection.'],
+  ['Weak', '500k', 'Limits video to 0.5 Mbps, like a poor mobile signal. Quality drops to 240p or 144p.'],
+  ['Medium', '3m', 'Limits video to 3 Mbps. Quality settles around 720p or 480p.'],
+  ['Strong', '25m', 'Allows up to 25 Mbps. Quality climbs to the best level this video has.'],
+];
+netsim.replaceChildren(...nets.map(([text, value, hint]) => {
+  const button = chip(text, value, pickNet);
+  button.title = hint;
+  return button;
+}));
 press(netsim, '');
+$('netsim-hint').textContent = nets[0][2];
 
 let playing = false;
 let stalls = 0;
@@ -216,7 +235,7 @@ player.addEventListener('segment', (event) => {
 player.abandon = (bytes, total, seconds) =>
   player.auto && player.level < player.levels.length - 1 && abr.abandon(bytes, total, seconds, player.ahead());
 player.chooseLevel = () => {
-  const next = abr.choose(player.levels, player.level, player.ahead(), playing);
+  const next = abr.choose(player.levels, player.level, player.ahead(), playing, player.playlist?.live ? 0.5 : 2);
   if (next !== player.level) addLog(`${name(player.level)} -> ${name(next)}: ${abr.reason}`);
   return next;
 };
@@ -340,6 +359,7 @@ guard(() => {
     startChat(channel, {
       onViewers: (n) => ($('viewers-n').textContent = n),
       onState: (live) => live && status.dataset.state === 'off' && start(),
+      onRec: (on) => ($('rec').hidden = !on),
     });
     showChannel();
     setInterval(showChannel, 10000);

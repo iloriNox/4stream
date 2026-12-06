@@ -1,5 +1,6 @@
 import { Rtmp } from './rtmp.js';
 import { initSegment, mediaSegment } from './fmp4.js';
+import { MSE, attach } from './mse.js';
 
 const RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
 const hex = (n) => n.toString(16).padStart(2, '0');
@@ -41,7 +42,7 @@ export class RtmpPlayer extends EventTarget {
 
   async load(url, { live = false } = {}) {
     this.stop();
-    if (!window.MediaSource) throw new Error('mse');
+    if (!MSE) throw new Error('mse');
     const { hostname, pathname } = new URL(url);
     const [, app, ...name] = pathname.split('/');
     Object.assign(this, { live, meta: {}, seq: 1, source: null, buffer: null, active: null, avcc: null,
@@ -142,9 +143,9 @@ export class RtmpPlayer extends EventTarget {
       this.active.push(audio);
     } else audio.samples = [];
     const type = `video/mp4; codecs="${codecs.join(',')}"`;
-    if (!MediaSource.isTypeSupported(type)) return this.failed(new Error('codec'));
-    const source = new MediaSource();
-    this.video.src = URL.createObjectURL(source);
+    if (!MSE.isTypeSupported(type)) return this.failed(new Error('codec'));
+    const source = new MSE();
+    attach(this.video, source);
     await new Promise((resolve) => source.addEventListener('sourceopen', resolve, { once: true }));
     if (rtmp !== this.rtmp) return;
     if (!this.live && this.meta.duration) source.duration = this.meta.duration;

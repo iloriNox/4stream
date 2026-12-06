@@ -1,6 +1,8 @@
 const { readConfig } = require('./config.js');
 
 const DEFAULT = [
+  { name: '1440p', height: 1440, video: '9000k', audio: '160k' },
+  { name: '1080p', height: 1080, video: '5000k', audio: '128k' },
   { name: '720p', height: 720, video: '2800k', audio: '128k' },
   { name: '480p', height: 480, video: '1400k', audio: '128k' },
   { name: '360p', height: 360, video: '800k', audio: '96k' },
@@ -17,28 +19,58 @@ const CODECS = {
     '-svtav1-params', `scd=0:keyint=${sec}s`],
 };
 
-const levels = () => (readConfig().ladder || DEFAULT).filter((l) => l.enabled !== false);
+const levels = () => (readConfig().ladder || DEFAULT).filter((l) => l.enabled !== false)
+  .sort((a, b) => b.height - a.height);
 const video = () => ({ codec: 'h264', preset: 'veryfast', ...readConfig().video });
+const even = (n) => Math.max(2, Math.round(n / 2) * 2);
 
-function ladderArgs(input, out, { session = '', live = true, list = levels(), codec = video() } = {}) {
-  const sec = live ? 2 : 4;
-  const encoder = (CODECS[codec.codec] || CODECS.h264)(codec.preset, sec);
+function rungs(source = {}, list = levels(), codec = video()) {
+  const height = even(source.height || 720);
+  const fps = Number(source.fps) || 0;
+  const copy = /^h264$/i.test(source.codec || '') && codec.codec === 'h264' && height <= list[0].height;
+  const out = list.filter((l) => l.height < height || (!copy && l.height === height))
+    .map((l) => ({ ...l, fps: fps > 30 ? 30 : 0 }));
+  out.sort((a, b) => b.height - a.height);
+  if (copy) {
+    const near = list.find((l) => l.height <= height) || list[list.length - 1];
+    out.unshift({ name: `${height}p`, height, video: near.video, audio: near.audio, copy: true });
+  }
+  if (!out.length) out.push({ ...list[list.length - 1], name: `${height}p`, height, fps: 0 });
+  return out;
+}
+
+const perStream = (args, i) => args.map((a, k) => {
+  if (k % 2) return a;
+  return a.includes(':') ? `${a}:${i}` : `${a}:v:${i}`;
+});
+
+function ladderArgs(input, out, { session = '', live = true, list = rungs(), codec = video() } = {}) {
+  const sec = live ? 1 : 2;
   const tag = session ? `${session}-` : '';
-  const split = list.map((_, i) => `[s${i}]`).join('');
-  const scales = list.map((l, i) => `[s${i}]scale=-2:${l.height}:out_range=full[v${i}]`).join(';');
-  const args = ['-hide_banner', '-y', '-loglevel', 'warning', '-i', input,
-    '-filter_complex', `[0:v]split=${list.length}${split};${scales}`];
-  list.forEach((_, i) => args.push('-map', `[v${i}]`, '-map', '0:a'));
-  args.push(...encoder, '-color_range', 'pc', '-pix_fmt', 'yuv420p', '-bf', '0',
-    '-force_key_frames', `expr:gte(t,n_forced*${sec})`, '-c:a', 'aac');
+  const coded = list.filter((l) => !l.copy);
+  const args = ['-hide_banner', '-y', '-loglevel', 'warning', '-i', input];
+  if (coded.length) {
+    const steps = coded.map((l, i) => {
+      const from = i ? `[c${i - 1}]` : `[0:v]${l.fps ? `fps=${l.fps},` : ''}`;
+      const to = i < coded.length - 1 ? `split=2[v${i}][c${i}]` : `null[v${i}]`;
+      return `${from}scale=-2:${l.height}:out_range=full,${to}`;
+    });
+    args.push('-filter_complex', steps.join(';'));
+  }
+  let k = 0;
+  list.forEach((l) => args.push('-map', l.copy ? '0:v:0' : `[v${k++}]`, '-map', '0:a'));
+  const encoder = [...(CODECS[codec.codec] || CODECS.h264)(codec.preset, sec), '-color_range', 'pc',
+    '-pix_fmt', 'yuv420p', '-bf', '0', '-force_key_frames', `expr:gte(t,n_forced*${sec})`];
   const peak = codec.codec === 'av1' ? 1.5 : 1;
   list.forEach((l, i) => {
+    args.push(`-b:a:${i}`, l.audio);
+    if (l.copy) return args.push(`-c:v:${i}`, 'copy');
     const kbps = parseInt(l.video, 10);
-    args.push(`-b:v:${i}`, l.video, `-maxrate:v:${i}`, `${Math.round(kbps * peak)}k`,
-      `-bufsize:v:${i}`, `${kbps * 2}k`, `-b:a:${i}`, l.audio);
+    return args.push(...perStream(encoder, i), `-b:v:${i}`, l.video, `-maxrate:v:${i}`,
+      `${Math.round(kbps * peak)}k`, `-bufsize:v:${i}`, `${kbps * 2}k`);
   });
-  args.push('-f', 'hls', '-hls_time', String(sec), '-hls_segment_type', 'fmp4');
-  if (live) args.push('-hls_list_size', '6', '-hls_flags', 'delete_segments+independent_segments+program_date_time');
+  args.push('-c:a', 'aac', '-f', 'hls', '-hls_time', String(sec), '-hls_segment_type', 'fmp4');
+  if (live) args.push('-hls_list_size', '10', '-hls_flags', 'delete_segments+independent_segments+program_date_time');
   else args.push('-hls_playlist_type', 'vod', '-hls_list_size', '0', '-hls_flags', 'independent_segments');
   args.push('-master_pl_name', 'master.m3u8',
     '-var_stream_map', list.map((l, i) => `v:${i},a:${i},name:${l.name}`).join(' '),
@@ -65,4 +97,4 @@ function srtArgs(srt, key) {
     '-c', 'copy', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
 }
 
-module.exports = { ladderArgs, dashArgs, thumbArgs, srtArgs, levels, DEFAULT, CODECS, PRESETS };
+module.exports = { ladderArgs, dashArgs, thumbArgs, srtArgs, levels, rungs, DEFAULT, CODECS, PRESETS };

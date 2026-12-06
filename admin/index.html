@@ -122,8 +122,8 @@
       </section>
 
       <section class="tab-panel" id="restream" role="tabpanel" aria-labelledby="tab-restream" hidden>
-        <p class="muted">Each destination copies one channel to a platform without re-encoding. Keys are never shown
-          again after you save them.</p>
+        <p class="muted">Each channel has its own YouTube, Facebook and Twitch slots. Streamers can also fill them in
+          Studio. A slot copies the channel without re-encoding. Keys are never shown again after you save them.</p>
         <div class="dest-grid" id="dest-list"></div>
       </section>
 
@@ -186,15 +186,19 @@
 
       <section class="tab-panel" id="srt" role="tabpanel" aria-labelledby="tab-srt" hidden>
         <form class="form narrow" id="srt-form">
-          <p class="muted">OBS or Larix call <code id="srt-url">srt://</code> in caller mode with the same passphrase
-            (AES-128). One sender at a time.</p>
+          <p class="muted">Each channel listens on its own UDP port with its own passphrase (AES-128). OBS or Larix
+            call <code id="srt-url">srt://</code> in caller mode. One sender per channel at a time.</p>
+          <div class="field">
+            <label for="srt-channel">Channel</label>
+            <select id="srt-channel"></select>
+          </div>
           <div class="pair">
             <div class="field">
               <label for="srt-port">UDP port</label>
               <input id="srt-port" type="number" min="1024" max="65535" required>
             </div>
             <div class="field">
-              <label for="srt-latency">Latency (ms)</label>
+              <label for="srt-latency">Latency (ms, all channels)</label>
               <input id="srt-latency" type="number" min="20" max="8000" required>
             </div>
           </div>
@@ -204,10 +208,6 @@
               <input id="srt-pass" type="password" minlength="10" maxlength="79" required autocomplete="off">
               <button class="btn" type="button" id="srt-show">Show</button>
             </div>
-          </div>
-          <div class="field">
-            <label for="srt-channel">Send to channel</label>
-            <select id="srt-channel"></select>
           </div>
           <div class="actions"><button class="btn btn-gold" type="submit">Save SRT</button></div>
         </form>

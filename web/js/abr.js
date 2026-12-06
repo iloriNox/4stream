@@ -53,19 +53,20 @@ export class Abr {
     return true;
   }
 
-  choose(levels, current, buffer, playing) {
+  choose(levels, current, buffer, playing, segment = 2) {
     if (!this.slow.w) return current;
+    const low = Math.min(2, segment || 2);
     const lowest = levels.length - 1;
     const budget = this.estimate * 0.8;
     let target = levels.findIndex((level) => level.bandwidth <= budget);
     let reason = `estimate ${mbps(this.estimate)} x 0.8 = ${mbps(budget)}, buffer ${buffer.toFixed(1)} s`;
     if (target < 0) target = lowest;
-    if (playing && buffer < 2) {
+    if (playing && buffer < low) {
       target = lowest;
-      reason = `buffer ${buffer.toFixed(1)} s < 2 s`;
+      reason = `buffer ${buffer.toFixed(1)} s < ${low} s`;
     }
     if (target < current) {
-      const ready = this.fresh && buffer >= 4 && performance.now() - this.lastDownAt >= 10000;
+      const ready = this.fresh && buffer >= 2 * low && performance.now() - this.lastDownAt >= 10000;
       target = ready ? current - 1 : current;
     }
     if (target > current) this.lastDownAt = performance.now();

@@ -28,7 +28,7 @@
         <svg class="i icon-dark" aria-hidden="true"><use href="img/icons.svg#sun"/></svg>
         <svg class="i icon-light" aria-hidden="true"><use href="img/icons.svg#moon"/></svg>
       </button>
-      <a class="btn btn-gold golive-btn" href="broadcast.html" aria-label="Go live">
+      <a class="btn btn-gold golive-btn" href="studio.html" aria-label="Go live">
         <svg class="i" aria-hidden="true"><use href="img/icons.svg#video"/></svg><span>Go live</span>
       </a>
     </div>
@@ -90,6 +90,7 @@
           <div>
             <p class="eyebrow">
               <span id="status" class="status" role="status">Loading</span>
+              <span class="status rec" id="rec" title="The streamer is recording this live" hidden>REC</span>
               <span class="viewers" id="viewers" hidden>
                 <svg class="i" aria-hidden="true"><use href="img/icons.svg#users"/></svg>
                 <b id="viewers-n">0</b> watching
@@ -97,6 +98,7 @@
               <span id="meta"></span>
             </p>
             <h1 id="title">4Stream</h1>
+            <p class="hint-line" id="mode-hint"></p>
           </div>
           <div class="info-actions">
             <div id="mode" class="protocols" role="group" aria-label="Protocol"></div>
@@ -140,10 +142,11 @@
       <div class="panel-head">
         <h2 id="stats-title">Playback stats</h2>
         <div class="netsim">
-          <span id="netsim-label">Network</span>
+          <span id="netsim-label">Network test</span>
           <div id="netsim" class="quality" role="group" aria-labelledby="netsim-label"></div>
         </div>
       </div>
+      <p class="hint-line" id="netsim-hint" role="status"></p>
       <dl id="metrics" class="metrics"></dl>
       <ul class="legend">
         <li><i class="key-1"></i>Estimate <b id="key-estimate"></b></li>
