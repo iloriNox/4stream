@@ -235,7 +235,9 @@ player.addEventListener('segment', (event) => {
 player.abandon = (bytes, total, seconds) =>
   player.auto && player.level < player.levels.length - 1 && abr.abandon(bytes, total, seconds, player.ahead());
 player.chooseLevel = () => {
-  const next = abr.choose(player.levels, player.level, player.ahead(), playing, player.playlist?.live ? 0.5 : 2);
+  const live = player.playlist?.live;
+  const [low, upAt] = live ? [0.5, player.delay - 2] : [2, 0];
+  const next = abr.choose(player.levels, player.level, player.ahead(), playing, low, upAt);
   if (next !== player.level) addLog(`${name(player.level)} -> ${name(next)}: ${abr.reason}`);
   return next;
 };

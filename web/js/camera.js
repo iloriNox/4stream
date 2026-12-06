@@ -64,7 +64,7 @@ export function setupCamera(getKey) {
       else if (response.status === 409) halt('This channel is already live from OBS or a phone. Stop that first.');
       else if (!response.ok) throw new Error(`server answered ${response.status}`);
       else {
-        if (seq === 0) say('You are live. Viewers see you in about 5 seconds.', 'ok');
+        if (seq === 0) say('You are live. Viewers see you in 5 to 10 seconds.', 'ok');
         sent += queue.shift().size;
         seq++;
         $('s-net').textContent = 'Good';

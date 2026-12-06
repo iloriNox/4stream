@@ -87,6 +87,8 @@ export class Player extends EventTarget {
     this.want = Math.min(this.want, this.levels.length - 1);
     const playlist = main.variants.length ? await this.getPlaylist(this.levels[this.want].url) : main;
     if (live && !playlist.live) throw new Error('offline');
+    const top = this.want > 0 ? await this.getPlaylist(this.levels[0].url).catch(() => playlist) : playlist;
+    this.delay = Math.max(5, 2 * Math.max(playlist.target, top.target) + 2);
 
     const source = new MSE();
     attach(this.video, source);
@@ -109,7 +111,8 @@ export class Player extends EventTarget {
     this.emit('levels');
     this.emit('level');
 
-    this.seekTracks(segments[playlist.live ? Math.max(0, segments.length - 5) : 0].start);
+    const from = last.start + last.duration - this.delay;
+    this.seekTracks(playlist.live ? (segments.findLast((s) => s.start <= from) || segments[0]).start : 0);
     this.started = false;
     this.run(session);
   }
@@ -260,7 +263,7 @@ export class Player extends EventTarget {
     if (!ranges.length) return;
     const start = ranges.start(0);
     const end = ranges.end(ranges.length - 1);
-    const delay = Math.max(5, 2 * this.playlist.target + 1);
+    const delay = this.delay;
     if (!this.started || end - this.video.currentTime > delay + 8) {
       this.video.currentTime = Math.max(start, end - delay);
       this.started = true;

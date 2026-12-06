@@ -53,7 +53,7 @@ export class Abr {
     return true;
   }
 
-  choose(levels, current, buffer, playing, segment = 2) {
+  choose(levels, current, buffer, playing, segment = 2, upAt = 0) {
     if (!this.slow.w) return current;
     const low = Math.min(2, segment || 2);
     const lowest = levels.length - 1;
@@ -66,7 +66,7 @@ export class Abr {
       reason = `buffer ${buffer.toFixed(1)} s < ${low} s`;
     }
     if (target < current) {
-      const ready = this.fresh && buffer >= 2 * low && performance.now() - this.lastDownAt >= 10000;
+      const ready = this.fresh && buffer >= Math.max(2 * low, upAt) && performance.now() - this.lastDownAt >= 10000;
       target = ready ? current - 1 : current;
     }
     if (target > current) this.lastDownAt = performance.now();
