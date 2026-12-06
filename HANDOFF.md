@@ -14,10 +14,10 @@ Lưu ý:
 Việc tiếp: G(N+1).
 -->
 
-## G0 · Chuẩn bị · <người làm> · <ngày>
+## G0 · Chuẩn bị · iloriNox · 2026-11-23
 Đã làm: tạo repo streamhub (public), khung thư mục theo Phần 4, .gitignore, HANDOFF.md, scripts/check.sh.
 check.sh: G0 không có kiểm tra trên VM.
-Minh chứng: evidence/g0/
+Minh chứng: Captures/G0 (6 ảnh, ngoài repo)
 Còn tồn:
 Lưu ý: khóa thật không commit (config.json đã nằm trong .gitignore).
 Việc tiếp: G1.
@@ -336,3 +336,43 @@ Lưu ý:
 - Lệnh thường dùng: sudo journalctl -u 4stream, sudo systemctl restart 4stream, bash scripts/key.sh <kênh> (đọc /etc/4stream/config.json).
 - Profile OBS và dự án Vercel (nếu đã tạo) đổi tên ở phía bạn; dự án Vercel tự theo repo đã đổi tên.
 Việc tiếp: cập nhật PDF hướng dẫn và Tong-ket-G0-G10.pdf sang tên 4Stream.
+
+## G9.8 · Đủ 14 tiêu chí ngay trên web (Studio, 1440p, an ninh) · iloriNox · 2026-12-06
+Đã làm:
+- Thang chất lượng 7 mức 1440p, 1080p, 720p, 480p, 360p, 240p, 144p (server/ladder.js). Mức bằng chiều cao nguồn H.264 là bản chép (copy, không mã hoá lại, đoạn 2 giây theo khung chính của nguồn); các mức mã hoá dùng đoạn 1 giây, ép khung chính mỗi giây và giới hạn 30 khung/giây (nguồn 60 khung/giây thì thêm fps=30) để VM 4 vCPU chịu được.
+- Live HLS đoạn 1 giây (TARGETDURATION:1 ở các mức mã hoá). Player tính độ trễ theo đoạn dài nhất trong thang: delay = max(5, 2 × target lớn nhất + 2), tức 6 giây khi có mức copy 2 giây, 5 giây khi mọi mức 1 giây; điểm bắt đầu chọn theo thời gian (đoạn cuối cùng có start ≤ cạnh live − delay).
+- ABR live: ngưỡng hoảng 0,5 giây đệm (VOD vẫn 2 giây), chỉ lên mức khi đệm ≥ max(2 × ngưỡng, delay − 2) và đã qua 10 giây từ lần xuống gần nhất.
+- Kiểm tra mạng trên trang xem: Thật, Yếu 0,5 Mbps, Vừa 3 Mbps, Mạnh 25 Mbps (netsim phía server, có chú thích khi rê chuột).
+- Studio (web/studio.html, web/js/studio.js, server/studio.js): người phát mở bằng khóa kênh (header X-Stream-Key, không cookie). Có: hướng dẫn nhanh và nút Go live; cách nối OBS (RTMP, RTMPS, SRT) với nút chép, khóa và passphrase SRT ẩn cho tới khi bấm Hiện; phát bằng camera ngay trên trình duyệt; bật/tắt ghi hình tự động và ghi ngay; tải video lên (tối đa 2 GB, thanh tiến độ, trạng thái chuyển mã); đổi tên, xoá video của chính kênh; restream lên YouTube, Facebook, Twitch hoặc RTMP tuỳ chọn, mỗi kênh một bộ khóa riêng; chat của chủ kênh (tên màu vàng có dấu ✓, chú thích Channel owner), xoá tin, cấm chat 10 phút.
+- SRT riêng từng kênh (mỗi kênh một cổng UDP từ 9000 và passphrase riêng, sinh bằng crypto.randomBytes, nằm trong /etc/4stream/config.json).
+- Restream riêng từng kênh (server/restream.js đọc cấu hình của kênh, log che khóa).
+- Trang xem: huy hiệu REC khi kênh đang ghi, chú thích (title) cho các nút, chat báo lý do khi bị cấm.
+- iPhone: web/js/mse.js dùng ManagedMediaSource khi không có MediaSource (gắn qua srcObject, lỗi thì dùng object URL).
+- An ninh: RTMPS cổng 1936 (conf/rtmps.template, nginx stream proxy về 1935, cần chứng chỉ của G7); giới hạn /api/ 30 yêu cầu/giây mỗi IP (burst 200, quá thì 429), tối đa 400 kết nối mỗi IP; CSP chặt (script-src 'self', không script nội tuyến), X-Frame-Options DENY, nosniff, Permissions-Policy; chat không cho đặt tên chứa admin, 4stream, moderator hoặc trùng tên kênh.
+- check.sh: g6 thêm "Ladder goes up to 1440p", "Live segments are 1 second"; g9 thêm Studio page 200, Studio wrong key 403, Studio opens with key, Chat name Admin refused; g10 thêm CSP on web pages, No inline scripts, API limit per IP (429).
+Quyết định:
+- Giới hạn 30 khung/giây ở các mức mã hoá: nguồn thử 1440p60 làm thang tốn khoảng 2,3 nhân, cộng chuyển mã VOD thì load average lên khoảng 14 trên 4 vCPU. Mức copy vẫn giữ khung/giây gốc.
+- Bỏ trang broadcast.html cũ (phát camera) vào Studio; broadcast.html chỉ còn chuyển hướng.
+Sửa lỗi trong lúc làm:
+- Live 1440p tụt về 144p sau vài giây: mức copy (đoạn 2 giây) có cạnh live chậm hơn các mức mã hoá khoảng một GOP (đo: mức mã hoá chậm 2 đến 4 giây, mức copy 4 đến 5,7 giây khi máy tải nặng), player đặt độ trễ 3 giây theo mức thấp nên hết đệm ở mức copy. Đã kiểm tra PDT trừ tfdt bằng nhau ở mọi mức (chuyển mức theo PDT là đúng). Sửa: độ trễ theo target lớn nhất (commit d905655) và luật lên mức ở trên. Thử +3 thì độ trễ 10 đến 11 giây nên chọn +2.
+- Hàng đợi chuyển mã VOD: video mới tải lên được xếp trước bản chuyển mã lại cũ (unshift), chạy nice 19.
+Kết quả đo:
+- Live sau khi sửa: giữ 1440p ổn định, độ trễ 5,6 đến 9,2 giây, đệm ở mức copy 1,6 đến 3,6 giây.
+- Kiểm tra mạng: Yếu về 144p (ước lượng 0,45 Mbps), Vừa về 480p (2,6 Mbps), Mạnh lên 1440p (21,4 Mbps). Từ 1440p bấm Yếu thì đứng hình một lần rồi chạy tiếp.
+- 50 người xem cùng lúc (scratchpad load.mjs, 50 player giả lập + 50 SSE): 9175 yêu cầu 200, 300 yêu cầu 204, 134,4 Mbps ra, thời gian phản hồi p50 12 ms, p95 36 ms, lớn nhất 99 ms, CPU VM 85 đến 90%.
+- Giả lập điện thoại (Chrome DevTools): iPhone (có shim ManagedMediaSource) và Pixel 7 phát được HLS, VOD, DASH, RTMP; không tràn ngang; không lỗi console.
+- Rà soát an ninh (security review trên diff efc45ae, d905655): không có lỗi mức cao hay trung bình. Ghi chú mức thấp: restream tới máy chủ RTMP do chủ kênh chọn (chỉ đẩy luồng của chính kênh); video người xem tải lên đi qua ffmpeg (mặc định ffmpeg chặn đọc file cục bộ); cấm chat dựa vào id trình duyệt gửi nên đổi id là lách được; tên giả bằng ký tự Unicode trông giống (tin thật của chủ kênh vẫn có dấu ✓); khóa restream có xuống dòng có thể chèn dòng giả vào log relay của chính kênh đó.
+check.sh g10: 67 OK, exit 0 (g7 SKIP chờ tên miền).
+Minh chứng: Captures/G9-8 (34 hình, ngoài repo): 1–3 VOD qua RTMP và HLS; 4–6 live 1440p, REC, menu 7 mức; 7–13 Studio (mở bằng khóa, hướng dẫn, OBS, SRT ẩn, kênh của tôi, ghi hình tắt/bật); 14 REC sau khi phát lại; 15–16 tải video lên và chuyển mã; 17 restream cần khóa; 18–21 chat (tên Admin bị từ chối, Studio xoá/cấm, người xem thấy lý do); 22–24 kiểm tra mạng Yếu, Vừa, Mạnh; 25 live DASH; 26–28 phát bằng camera giả của Chrome, người xem thấy, dừng; 29–32 giả lập iPhone và Android; 33 tải 50 người xem; 34 check.sh g10.
+Còn tồn:
+- RTMPS và cổng SRT ra Internet cần phần cloud của G7: mở TCP 1936 và UDP 9000 đến 9002 trên firewall/NSG, chạy scripts/https.sh để có chứng chỉ.
+- Kết nối RTMPS đi qua proxy nên rtmp-access.log ghi IP 127.0.0.1.
+- Chưa thử trên Safari thật (máy không có WebKit), chỉ giả lập bằng Chrome.
+- OBS và khóa restream thật (YouTube, Facebook, Twitch) do bạn tự nhập trong Studio; không thử restream thật.
+- Việc xoá bị bộ phân loại chặn nên chưa dọn: bản ghi của kênh test, bản ghi camera của kênh phone, video studio-upload-test và class-demo đã tải lên. Bạn xoá trong Studio (Videos) hoặc trang quản trị, rồi chạy sudo find /srv/4stream/rec -name '*.flv' -mmin +5 -delete.
+Lưu ý:
+- OBS nên đặt 1080p30 hoặc 1440p30, khung chính 1 đến 2 giây (khung chính 2 giây thì độ trễ 6 giây); độ trễ live thực tế 5 đến 10 giây.
+- Nguồn 1440p60 cần đủ 4 vCPU; VM nhỏ hơn nên phát 1080p30.
+- Người xem thử "Lan" đang bị cấm chat 10 phút trên kênh test (hết hạn tự gỡ); nguồn thử src1440 đã dừng.
+- Danh sách id giao diện cho đợt làm lại giao diện: docs/ui-hooks.md.
+Việc tiếp: cập nhật PDF hướng dẫn (v3.6) và Tong-ket-G0-G10.pdf.
