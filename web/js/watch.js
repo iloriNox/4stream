@@ -1,4 +1,5 @@
 import { Player } from './player.js';
+import { RtmpPlayer } from './rtmp-player.js';
 import { Abr } from './abr.js';
 import { drawChart, chartIndex } from './chart.js';
 import { MEDIA, ORIGIN } from '../config.js';
@@ -16,27 +17,35 @@ const vod = params.get('v') || 'vod-sample';
 const startAt = Number(params.get('t') || 0);
 const video = $('video');
 const status = $('status');
-const player = new Player(video);
+const proto = params.get('p');
+const rtmp = proto === 'rtmp';
+const host = new URL(ORIGIN).hostname;
+const rtmpUrl = channel ? `rtmp://${host}/live/${channel}` : `rtmp://${host}/vod/${vod.replace(/^vod-/, '')}.mp4`;
+const player = rtmp ? new RtmpPlayer(video, `${ORIGIN.replace(/^http/, 'ws')}/api/rtmp`) : new Player(video);
 const abr = new Abr();
 const controls = setupControls(video, Boolean(channel));
 let title = channel ? `Channel ${channel}` : vod.replace(/^vod-/, '');
 
-const dash = Boolean(channel) && params.get('p') === 'dash';
-const format = dash ? 'DASH' : 'HLS';
+const dash = Boolean(channel) && proto === 'dash';
+const format = rtmp ? 'RTMP' : dash ? 'DASH' : 'HLS';
 const path = dash ? `/dash/${channel}/manifest.mpd` : `/hls/${channel || vod}/master.m3u8`;
-const host = new URL(ORIGIN).hostname;
 $('title').textContent = title;
 document.title = `StreamHub · ${title}`;
-setupShare(channel ? `rtmp://${host}/live/${channel}` : `rtmp://${host}/vod/${vod.replace(/^vod-/, '')}.mp4`);
+setupShare(rtmpUrl);
 startGlow(video, $('theater'));
+$('netsim').parentElement.hidden = rtmp;
 
-if (channel) {
-  const other = new URLSearchParams({ c: channel });
-  if (!dash) other.set('p', 'dash');
-  $('mode').href = `?${other}`;
-  $('mode').textContent = `Switch to ${dash ? 'HLS' : 'DASH'}`;
-  $('mode').hidden = false;
-}
+const protocols = [['HLS', ''], ...(channel ? [['DASH', 'dash']] : []), ['RTMP', 'rtmp']];
+$('mode').replaceChildren(...protocols.map(([text, value]) => {
+  const link = document.createElement('a');
+  const query = new URLSearchParams(channel ? { c: channel } : { v: vod });
+  if (value) query.set('p', value);
+  link.className = 'chip';
+  link.href = `?${query}`;
+  link.textContent = text;
+  if (text === format) link.setAttribute('aria-current', 'page');
+  return link;
+}));
 
 function setStatus(state, text) {
   status.dataset.state = state;
@@ -61,7 +70,7 @@ addEventListener('online', () => {
 
 async function tryLoad(base) {
   try {
-    await player.load(base + path, { live: Boolean(channel) });
+    await player.load(rtmp ? rtmpUrl : base + path, { live: Boolean(channel) });
     return true;
   } catch (err) {
     return err.message === 'codec' ? 'codec' : false;
@@ -95,7 +104,7 @@ async function askResume() {
 let first = true;
 async function start() {
   clearTimeout(retry);
-  if (dash && !window.MediaSource) {
+  if ((dash || rtmp) && !window.MediaSource) {
     controls.notice('This browser has no Media Source Extensions, so it can only play HLS.');
     return;
   }
@@ -103,7 +112,7 @@ async function start() {
   setStatus('load', 'Loading');
   controls.notice(null);
   controls.loading(true);
-  const bases = player.query || MEDIA === ORIGIN ? [ORIGIN] : [MEDIA, ORIGIN];
+  const bases = rtmp || player.query || MEDIA === ORIGIN ? [ORIGIN] : [MEDIA, ORIGIN];
   for (const base of bases) {
     const result = await tryLoad(base);
     if (result === 'codec') return cannotPlay();

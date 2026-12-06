@@ -361,6 +361,9 @@ button { cursor: pointer; }
 .viewers { display: inline-flex; align-items: center; gap: 6px; }
 .viewers .i { width: 18px; height: 18px; color: var(--accent); }
 .info-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.protocols { display: flex; align-items: center; gap: 6px; }
+.protocols .chip { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+.protocols .chip[aria-current="page"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 
 .side { position: sticky; top: calc(var(--nav-h) + 20px); display: flex; flex-direction: column;
   height: min(calc(100vh - var(--nav-h) - 40px), 760px); border-radius: var(--radius); background: var(--surface);

@@ -84,7 +84,9 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "QR library"              "test -s /opt/streamhub/web/vendor/qrcode.js"
        ok "Latest VOD thumbnail"    "curl -sf -o /dev/null localhost/hls/vod-\$(last_vod)/thumb.jpg"
        ok "Chat one per second"     "chat_429"
-       ok "Wrong ingest key 403"    "ingest_bad | grep -qx 403"; }
+       ok "Wrong ingest key 403"    "ingest_bad | grep -qx 403"
+       ok "RTMP client file 200"    "curl -sfI localhost/js/rtmp.js"
+       ok "RTMP over WebSocket"     "node scripts/rtmp-check.mjs ws://localhost/api/rtmp vod sample.mp4"; }
 admin_api() { curl -s -o /dev/null -w '%{http_code}' "localhost/api/admin/$1"; }
 app_json()  { tail -n 1 /var/log/streamhub/app.log | node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'; }
 recording() { ls /srv/streamhub/rec | grep -q '^test-'; }

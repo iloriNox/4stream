@@ -275,3 +275,41 @@ Lưu ý:
 - Chụp màn hình trang quản trị thì để khóa ở dạng chấm; QR Larix chứa khóa thật (khóa trong ảnh 28 thuộc kênh class-nt536 đã xoá).
 - Chrome không có GPU (hoặc tắt tăng tốc phần cứng) không phát được H.265; Edge và Chrome có GPU phát được cả H.265 lẫn AV1.
 Việc tiếp: đồng bộ PDF hướng dẫn với repo (05-f, 05-e ingest bằng header, 05-c g7, phụ lục), rồi 9.6 (tuỳ chọn).
+
+## G9.6 · RTMP ngay trên web · iloriNox · 2026-12-06
+Đã làm:
+- Cầu nối WebSocket (server/rtmpws.js, 94 dòng, không thư viện): main.js bắt sự kiện upgrade ở /api/rtmp, trả 101 với Sec-WebSocket-Accept = base64(sha1(key + GUID)), giải khung có mask từ trình duyệt (opcode 2 dữ liệu, 8 đóng, 9 ping thì trả pong), gửi khung nhị phân không mask xuống. Mỗi kết nối nối thẳng tới net.connect(1935, '127.0.0.1'), có backpressure (pause/drain). Tối đa 100 kết nối (quá thì 503), sai đường dẫn hoặc thiếu header thì 400, khung không mask hoặc lớn hơn 1 MB thì đóng. app.log ghi rtmpws.open và rtmpws.close (IP thật, số giây, số byte).
+- nginx: location = /api/rtmp đặt trước location /api/, chuyển Upgrade và Connection "upgrade", proxy_read_timeout 1h.
+- RTMP client trong trình duyệt (web/js/rtmp.js, chạy được cả trong Node 24): bắt tay C0+C1, chờ S0+S1+S2 (3073 byte), gửi C2 là bản chép S1, rồi Set Chunk Size 4096. Tách chunk loại 0 đến 3, chunk stream id 1 và 2 byte mở rộng, extended timestamp. Xử lý message 1 (chunk size), 5 (window ack, gửi Ack mỗi cửa sổ), 4 (ping thì trả pong), 8/9 (tiếng/hình), 22 (aggregate), 18 (onMetaData), 20 (lệnh AMF0). Tự viết mã hoá và giải mã AMF0. Lệnh connect, createStream, SetBufferLength, play, seek, pause.
+- Đóng gói fMP4 (web/js/fmp4.js, 80 dòng): init gồm ftyp, moov (mvhd, trak avc1/avcC và mp4a/esds, mvex/trex), timescale 1000; mỗi lần đẩy là một cặp moof (tfhd default-base-is-moof, tfdt v1, trun v1 có duration, size, flags, composition offset) và mdat.
+- RtmpPlayer (web/js/rtmp-player.js): cùng giao diện với Player HLS (levels, bandwidth, ahead, sự kiện levels/level/live/offline/segment) nên bảng thống kê, đồ thị G6 và thông báo offline dùng lại được. Một SourceBuffer, chuỗi codec lấy từ avcC và AudioSpecificConfig. Đẩy dữ liệu mỗi 250 ms, giữ tối đa 20 giây phía sau. VOD: độ dài lấy từ onMetaData, tua bằng seek, dừng/chạy bằng pause, NetStream.Play.Stop thì endOfStream. Live: play với start -1, chậm hơn 4 giây thì nhảy về cuối đệm, UnpublishNotify hoặc mất kết nối thì báo offline. Chỉ nhận H.264 và AAC.
+- Trang xem: hàng nút giao thức HLS, DASH (chỉ kênh live), RTMP. RTMP là watch.html?v=<id>&p=rtmp hoặc ?c=<kênh>&p=rtmp, nhãn "Live · RTMP" hoặc định dạng RTMP trong bảng thống kê. Mô phỏng mạng yếu ẩn khi dùng RTMP.
+- scripts/rtmp-check.mjs: Node chạy cùng rtmp.js qua ws://localhost/api/rtmp, phát vod/sample.mp4 4 giây, đạt khi có onMetaData, khung hình chính, tiếng và timestamp tăng.
+- check.sh g9 thêm 2 dòng: RTMP client file 200, RTMP over WebSocket.
+Sửa lỗi trong lúc làm:
+- Đọc chunk stream id mở rộng sai số byte cần chờ: sửa thành csid < 2 ? csid + 1 : 0.
+- tkhd thiếu 4 byte (layer, alternate group) nên Chrome từ chối init: thêm be(0, 20) trước volume.
+- Tua tới 45 giây bị đứng: nginx-rtmp gửi từ khung chính kế tiếp (49,6 giây) nên có khoảng trống trong đệm. Thêm skipGap: đệm có đoạn bắt đầu trong vòng 10 giây phía trước thì nhảy tới đó.
+- Bitrate của mức hiện 0,13 Mbps (chỉ tính tiếng) rồi 0,00: tính theo số byte chia khoảng timestamp media nhận được trong mỗi giây; có videodatarate trong onMetaData thì dùng giá trị đó.
+- Lệnh FFmpeg thử nghiệm (drawtext) báo lỗi và in URL phát kèm khóa của kênh test ra màn hình và /tmp: đã xoá log, đổi khóa kênh test (config.json vẫn mode 600, chủ streamhub), không tìm thấy khóa cũ trong /var/log/streamhub hay /tmp. Từ đó mọi output FFmpeg đều bỏ đi hoặc che bằng sed.
+Kết quả đo:
+- VOD sample.mp4 qua RTMP trên Chrome: 1080p, 3,29 Mbps, đệm khoảng 11,3 giây (player gửi buffer length 10 000 ms, nginx-rtmp gửi trước thêm 1 giây).
+- Live cùng một luồng, đồng hồ vẽ vào hình ở bộ mã hoá: lúc 14:33:59.445, cửa sổ HLS hiện 14:33:50.266 (chậm 9,2 giây), cửa sổ RTMP hiện 14:33:57.133 (chậm 2,3 giây). Đệm RTMP khoảng 1,2 giây, HLS khoảng 6,9 giây.
+- Tua tới 45 giây thì dừng ở 49,64 giây (khung chính kế tiếp), giống VLC. Dừng/chạy, xem hết, tua sau khi hết đều được.
+- DevTools → WS: khung gửi đi có lệnh connect dạng AMF0; khung nhận có Window Ack 5 000 000, Set Chunk Size 4096, _result, khung media khoảng 65,5 kB.
+- rtmp-access.log ghi PLAY "vod" và PLAY "live" từ 127.0.0.1 (đi qua cầu nối); IP thật nằm trong app.log.
+check.sh g10: 57 OK, exit 0 (g7 SKIP chờ tên miền).
+Minh chứng: Captures/G9-6 (36 hình): 1–4 code cầu nối; 5 nginx và main.js; 6–15 rtmp.js (AMF0, bắt tay, chunk, message, lệnh); 16–18 fmp4.js; 19–24 rtmp-player.js; 25 watch.js chọn giao thức; 26 check.sh; 27 install và curl ra 101; 28 Node phát vod/sample.mp4; 29–30 VOD qua RTMP trên Chrome và bảng thống kê; 31–32 DevTools khung WebSocket gửi và nhận; 33 live HLS (trái) và RTMP (phải) cùng đồng hồ; 34 tua 45 giây; 35 log cầu nối và rtmp-access.log; 36 check.sh g10.
+Khác hướng dẫn (sẽ sửa vào PDF):
+- Đường dẫn /api/rtmp (không phải /api/rtmp-ws). File server/rtmpws.js, web/js/rtmp.js, web/js/fmp4.js, web/js/rtmp-player.js (không có thư mục web/js/rtmp/ và remux.js).
+- Không có nút "Play over RTMP" riêng và nhật ký các bước cạnh player: dùng hàng nút giao thức HLS/DASH/RTMP và tham số p=rtmp; các bước giao thức xem trong DevTools → Network → WS → Messages.
+- Chạy được cả live (rtmp://host/live/<kênh>), không chỉ app vod. Cầu nối không lọc app: phát lên vẫn phải có khóa đúng (hook on_publish), app vod chặn publish, nên cầu nối không mở thêm quyền nào so với cổng 1935.
+Còn tồn:
+- Phát sample qua RTMP trên Chrome máy này có chấm đen trắng trên hình, giống khi phát MP4 trực tiếp; HLS không bị.
+- Chỉ một mức chất lượng (luồng gốc từ OBS hoặc file MP4), không ABR. Hình nguồn không phải H.264 thì báo lỗi codec; tiếng không phải AAC thì phát không có tiếng.
+- rtmp-access.log thấy mọi lượt xem qua cầu nối là 127.0.0.1.
+- Chưa thử qua HTTPS trên link Vercel (wss://<tên>.duckdns.org/api/rtmp), chờ phần cloud của G7.
+Lưu ý:
+- Khóa kênh test đã đổi: lấy bằng bash scripts/key.sh test.
+- Không chụp ps khi có FFmpeg đang chạy (passphrase SRT nằm trong tham số).
+Việc tiếp: cập nhật PDF hướng dẫn (v3.4) và Tong-ket-G0-G10.pdf.

@@ -10,6 +10,7 @@ const { applySrt } = require('./srt.js');
 const { watchVod, listVod } = require('./vod.js');
 const admin = require('./admin.js');
 const auth = require('./auth.js');
+const rtmpws = require('./rtmpws.js');
 const log = require('./logger.js');
 
 const routes = {
@@ -38,7 +39,7 @@ function reply(res, status, data) {
   else res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(data));
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   try {
@@ -68,7 +69,10 @@ http.createServer(async (req, res) => {
     log.error('api.error', { method: req.method, path, error: err.message });
     if (!res.headersSent) reply(res, 500);
   }
-}).listen(8090, '127.0.0.1', () => log.info('server.start', { port: 8090 }));
+});
+
+server.on('upgrade', rtmpws.bridge);
+server.listen(8090, '127.0.0.1', () => log.info('server.start', { port: 8090 }));
 
 auth.ensurePassword();
 restream.watch();
