@@ -101,7 +101,7 @@ export class RtmpPlayer extends EventTarget {
       if (d[1] !== 1 || !this.avcc) return;
       const cto = ((d[2] << 24) | (d[3] << 16) | (d[4] << 8)) >> 8;
       this.add(video, { dts: ts, cto, key: d[0] >> 4 === 1, data: d.slice(5) });
-      if (!this.active) this.open();
+      if (!this.active && (this.asc || video.samples.length > 30)) this.open();
       return;
     }
     if (d[0] >> 4 !== 10) return;

@@ -291,15 +291,17 @@ Sửa lỗi trong lúc làm:
 - tkhd thiếu 4 byte (layer, alternate group) nên Chrome từ chối init: thêm be(0, 20) trước volume.
 - Tua tới 45 giây bị đứng: nginx-rtmp gửi từ khung chính kế tiếp (49,6 giây) nên có khoảng trống trong đệm. Thêm skipGap: đệm có đoạn bắt đầu trong vòng 10 giây phía trước thì nhảy tới đó.
 - Bitrate của mức hiện 0,13 Mbps (chỉ tính tiếng) rồi 0,00: tính theo số byte chia khoảng timestamp media nhận được trong mỗi giây; có videodatarate trong onMetaData thì dùng giá trị đó.
+- RTMP không có tiếng (sau commit b5bfacb, bạn phát hiện khi bật tiếng): nginx gửi Vcfg, khung hình chính rồi mới tới AudioSpecificConfig, mà player mở MediaSource ngay ở khung hình đầu nên SourceBuffer chỉ có track hình. Sửa: chỉ mở khi đã có cấu hình tiếng, hoặc sau 30 khung hình vẫn chưa có tiếng (luồng không tiếng). check.sh không bắt được vì rtmp-check.mjs chỉ đếm gói tiếng nhận về, không giải mã; đo lại bằng webkitAudioDecodedByteCount của Chrome.
 - Lệnh FFmpeg thử nghiệm (drawtext) báo lỗi và in URL phát kèm khóa của kênh test ra màn hình và /tmp: đã xoá log, đổi khóa kênh test (config.json vẫn mode 600, chủ streamhub), không tìm thấy khóa cũ trong /var/log/streamhub hay /tmp. Từ đó mọi output FFmpeg đều bỏ đi hoặc che bằng sed.
 Kết quả đo:
 - VOD sample.mp4 qua RTMP trên Chrome: 1080p, 3,29 Mbps, đệm khoảng 11,3 giây (player gửi buffer length 10 000 ms, nginx-rtmp gửi trước thêm 1 giây).
 - Live cùng một luồng, đồng hồ vẽ vào hình ở bộ mã hoá: lúc 14:33:59.445, cửa sổ HLS hiện 14:33:50.266 (chậm 9,2 giây), cửa sổ RTMP hiện 14:33:57.133 (chậm 2,3 giây). Đệm RTMP khoảng 1,2 giây, HLS khoảng 6,9 giây.
+- Tiếng sau khi sửa (Chrome, webkitAudioDecodedByteCount sau khoảng 5 giây): HLS 88 305 byte, RTMP 90 863 byte (trước khi sửa RTMP là 0). Tua tới 45 giây vẫn có tiếng; live RTMP số byte tiếng tăng đều.
 - Tua tới 45 giây thì dừng ở 49,64 giây (khung chính kế tiếp), giống VLC. Dừng/chạy, xem hết, tua sau khi hết đều được.
 - DevTools → WS: khung gửi đi có lệnh connect dạng AMF0; khung nhận có Window Ack 5 000 000, Set Chunk Size 4096, _result, khung media khoảng 65,5 kB.
 - rtmp-access.log ghi PLAY "vod" và PLAY "live" từ 127.0.0.1 (đi qua cầu nối); IP thật nằm trong app.log.
 check.sh g10: 57 OK, exit 0 (g7 SKIP chờ tên miền).
-Minh chứng: Captures/G9-6 (36 hình): 1–4 code cầu nối; 5 nginx và main.js; 6–15 rtmp.js (AMF0, bắt tay, chunk, message, lệnh); 16–18 fmp4.js; 19–24 rtmp-player.js; 25 watch.js chọn giao thức; 26 check.sh; 27 install và curl ra 101; 28 Node phát vod/sample.mp4; 29–30 VOD qua RTMP trên Chrome và bảng thống kê; 31–32 DevTools khung WebSocket gửi và nhận; 33 live HLS (trái) và RTMP (phải) cùng đồng hồ; 34 tua 45 giây; 35 log cầu nối và rtmp-access.log; 36 check.sh g10.
+Minh chứng: Captures/G9-6 (39 hình): 1–4 code cầu nối; 5 nginx và main.js; 6–15 rtmp.js (AMF0, bắt tay, chunk, message, lệnh); 16–18 fmp4.js; 19–24 rtmp-player.js; 25 watch.js chọn giao thức; 26 check.sh; 27 install và curl ra 101; 28 Node phát vod/sample.mp4; 29–30 VOD qua RTMP trên Chrome và bảng thống kê; 31–32 DevTools khung WebSocket gửi và nhận; 33 live HLS (trái) và RTMP (phải) cùng đồng hồ; 34 tua 45 giây; 35 log cầu nối và rtmp-access.log; 36 check.sh g10; 37 diff sửa lỗi mất tiếng; 38 thứ tự gói nginx gửi (khung hình trước cấu hình tiếng); 39 Chrome giải mã tiếng ở RTMP ngang HLS (VOD, sau khi tua, live).
 Khác hướng dẫn (sẽ sửa vào PDF):
 - Đường dẫn /api/rtmp (không phải /api/rtmp-ws). File server/rtmpws.js, web/js/rtmp.js, web/js/fmp4.js, web/js/rtmp-player.js (không có thư mục web/js/rtmp/ và remux.js).
 - Không có nút "Play over RTMP" riêng và nhật ký các bước cạnh player: dùng hàng nút giao thức HLS/DASH/RTMP và tham số p=rtmp; các bước giao thức xem trong DevTools → Network → WS → Messages.
