@@ -10,9 +10,9 @@ export function drawQR(box, text) {
 export function larixLink(host, key, srtPass) {
   const e = encodeURIComponent;
   let link = 'larix://set/v1'
-    + `?conn[][url]=${e(`rtmp://${host}:1935/live/${key}`)}&conn[][name]=${e('StreamHub RTMP')}&conn[][overwrite]=on`;
+    + `?conn[][url]=${e(`rtmp://${host}:1935/live/${key}`)}&conn[][name]=${e('4Stream RTMP')}&conn[][overwrite]=on`;
   if (srtPass) {
-    link += `&conn[][url]=${e(`srt://${host}:9000`)}&conn[][name]=${e('StreamHub SRT')}&conn[][active]=off`
+    link += `&conn[][url]=${e(`srt://${host}:9000`)}&conn[][name]=${e('4Stream SRT')}&conn[][active]=off`
       + `&conn[][srtmode]=c&conn[][srtlatency]=200&conn[][srtpass]=${e(srtPass)}&conn[][srtpbkl]=16`;
   }
   return `${link}&enc[vid][res]=1280x720&enc[vid][fps]=30&enc[vid][keyframe]=2`;

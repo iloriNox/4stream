@@ -8,7 +8,7 @@ const sessions = new Map();
 const tries = new Map();
 
 const scrypt = (password, salt) => crypto.scryptSync(password, salt, 64);
-const tokenOf = (req) => /(?:^|;\s*)sh_admin=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1];
+const tokenOf = (req) => /(?:^|;\s*)4s_admin=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1];
 
 function matches(password, stored) {
   const [, salt, hex] = String(stored || '').split('$');
@@ -35,7 +35,7 @@ function ensurePassword() {
 
 function cookie(req, token, age) {
   const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-  return `sh_admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure}`;
+  return `4s_admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure}`;
 }
 
 function check(req) {

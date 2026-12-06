@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 
-const FILE = '/var/log/streamhub/app.log';
+const FILE = '/var/log/4stream/app.log';
 let out = null;
 
 function write(level, event, fields = {}) {

@@ -6,11 +6,11 @@ const { ladderArgs } = require('./ladder.js');
 const { fail } = require('./http.js');
 const log = require('./logger.js');
 
-const DIR = '/srv/streamhub/vod';
-const UPLOADS = '/srv/streamhub/uploads';
-const HLS = '/srv/streamhub/hls';
+const DIR = '/srv/4stream/vod';
+const UPLOADS = '/srv/4stream/uploads';
+const HLS = '/srv/4stream/hls';
 const INDEX = `${DIR}/index.json`;
-const LOG = '/var/log/streamhub/ffmpeg/vod.log';
+const LOG = '/var/log/4stream/ffmpeg/vod.log';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const queue = [];
 const settling = new Set();

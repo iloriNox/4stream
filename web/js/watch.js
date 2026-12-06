@@ -30,7 +30,7 @@ const dash = Boolean(channel) && proto === 'dash';
 const format = rtmp ? 'RTMP' : dash ? 'DASH' : 'HLS';
 const path = dash ? `/dash/${channel}/manifest.mpd` : `/hls/${channel || vod}/master.m3u8`;
 $('title').textContent = title;
-document.title = `StreamHub · ${title}`;
+document.title = `4Stream · ${title}`;
 setupShare(rtmpUrl);
 startGlow(video, $('theater'));
 $('netsim').parentElement.hidden = rtmp;
@@ -290,7 +290,7 @@ $('csv').addEventListener('click', () => {
     (r.bitrate / 1e6).toFixed(3), r.buffer.toFixed(1), r.stalls, `"${r.note}"`].join(','));
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([[head, ...lines].join('\n')], { type: 'text/csv' }));
-  link.download = `streamhub-${channel || vod}.csv`;
+  link.download = `4stream-${channel || vod}.csv`;
   link.click();
 });
 
@@ -321,7 +321,7 @@ async function showVideo() {
   if (me) {
     title = vodTitle(me);
     $('title').textContent = title;
-    document.title = `StreamHub · ${title}`;
+    document.title = `4Stream · ${title}`;
     $('meta').textContent = `${me.source === 'live' ? 'Live recording' : 'Upload'} · ${ago(me.createdAt)} · ` +
       clock(me.duration);
   }

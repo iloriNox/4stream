@@ -1,4 +1,4 @@
-const KEY = 'sh-history';
+const KEY = '4s-history';
 
 export function loadHistory() {
   try {

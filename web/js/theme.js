@@ -2,7 +2,7 @@ const lightMedia = matchMedia('(prefers-color-scheme: light)');
 
 function savedTheme() {
   try {
-    return localStorage.getItem('sh-theme');
+    return localStorage.getItem('4s-theme');
   } catch {
     return null;
   }
@@ -15,7 +15,7 @@ function applyTheme() {
 function toggleTheme() {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   try {
-    localStorage.setItem('sh-theme', next);
+    localStorage.setItem('4s-theme', next);
   } catch {}
   applyTheme();
 }

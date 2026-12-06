@@ -1,4 +1,4 @@
-# StreamHub
+# 4Stream
 
 Hệ thống streaming của NT536 Project 3: phát live bằng RTMP, SRT hoặc ngay trên trình duyệt, xem bằng HLS và
 MPEG-DASH với player tự viết, tự đổi chất lượng theo mạng, ghi hình thành thư viện VOD, restream lên YouTube,
@@ -42,8 +42,8 @@ Không dùng framework. Phần streaming (player HLS và DASH, thuật toán ABR
 
 ```bash
 sudo apt-get install -y git
-git clone https://github.com/<tài-khoản>/streamhub.git
-cd streamhub
+git clone https://github.com/<tài-khoản>/4stream.git
+cd 4stream
 sudo bash scripts/install.sh
 ```
 
@@ -51,11 +51,11 @@ Lần đầu mất khoảng 5 phút vì phải biên dịch nginx. Script làm l
 
 1. Cài gói cần thiết (`ffmpeg`, `logrotate`, `socat`, công cụ biên dịch), biên dịch nginx 1.30.8 kèm module RTMP, cài
    Node.js 24.
-2. Tạo user `streamhub` và các thư mục `/srv/streamhub/{vod,hls,dash,rec,uploads}`, `/var/log/streamhub`.
-3. Tạo `/etc/streamhub/config.json` (quyền 600) từ `conf/config.example.json` nếu chưa có, rồi sinh khóa ngẫu nhiên
+2. Tạo user hệ thống `fourstream` và các thư mục `/srv/4stream/{vod,hls,dash,rec,uploads}`, `/var/log/4stream`.
+3. Tạo `/etc/4stream/config.json` (quyền 600) từ `conf/config.example.json` nếu chưa có, rồi sinh khóa ngẫu nhiên
    cho từng kênh và passphrase SRT.
-4. Chép cấu hình nginx, web, server, trang quản trị và luật xoay log `/etc/logrotate.d/streamhub`.
-5. Kiểm tra cấu hình nginx, bật và khởi động lại `nginx`, `streamhub` (tự chạy khi máy khởi động).
+4. Chép cấu hình nginx, web, server, trang quản trị và luật xoay log `/etc/logrotate.d/4stream`.
+5. Kiểm tra cấu hình nginx, bật và khởi động lại `nginx`, `4stream` (tự chạy khi máy khởi động).
 
 Chạy lại script bất cứ lúc nào để cập nhật sau khi `git pull`. Khóa, mật khẩu và cấu hình đã có được giữ nguyên.
 Không chạy lúc đang phát thật: nginx khởi động lại thì bản ghi của buổi đó không thành MP4.
@@ -65,7 +65,7 @@ Không chạy lúc đang phát thật: nginx khởi động lại thì bản ghi
 Lần chạy đầu, server tạo mật khẩu quản trị ngẫu nhiên và in ra log đúng một lần:
 
 ```bash
-sudo journalctl -u streamhub | grep "Admin password"
+sudo journalctl -u 4stream | grep "Admin password"
 ```
 
 Mở `http://<IP>/admin/`, đăng nhập, vào tab **Account** đổi mật khẩu khác (tối thiểu 8 ký tự). Mật khẩu chỉ được lưu
@@ -129,17 +129,17 @@ kênh `test`). `g7` in `SKIP` cho đến khi chạy `set-domain.sh`.
 
 | File | Nội dung |
 |---|---|
-| `/var/log/streamhub/app.log` | Sự kiện của server, mỗi dòng một JSON: publish, ghi hình, restream, upload, đăng nhập |
-| `/var/log/streamhub/rtmp-access.log` | Mỗi phiên RTMP: IP, lệnh (PUBLISH, PLAY), ứng dụng, lượng dữ liệu, thời lượng. Không ghi tên luồng vì lúc PUBLISH tên luồng chính là khóa |
-| `/var/log/streamhub/ffmpeg/*.log` | Từng tiến trình FFmpeg: `transcode-<kênh>`, `relay-<nền tảng>`, `srt`, `ingest`, `vod` |
+| `/var/log/4stream/app.log` | Sự kiện của server, mỗi dòng một JSON: publish, ghi hình, restream, upload, đăng nhập |
+| `/var/log/4stream/rtmp-access.log` | Mỗi phiên RTMP: IP, lệnh (PUBLISH, PLAY), ứng dụng, lượng dữ liệu, thời lượng. Không ghi tên luồng vì lúc PUBLISH tên luồng chính là khóa |
+| `/var/log/4stream/ffmpeg/*.log` | Từng tiến trình FFmpeg: `transcode-<kênh>`, `relay-<nền tảng>`, `srt`, `ingest`, `vod` |
 | `/usr/local/nginx/logs/access.log`, `error.log` | Truy cập HTTP và lỗi của nginx |
-| `journalctl -u streamhub` | Đầu ra của dịch vụ Node |
+| `journalctl -u 4stream` | Đầu ra của dịch vụ Node |
 
 Khóa và passphrase được thay bằng `***` trước khi ghi log. Log xoay vòng hằng ngày, giữ 14 ngày, file cũ được nén.
 
 ## Bảo mật
 
-- Khóa kênh, khóa nền tảng, passphrase SRT và mật khẩu quản trị (dạng băm) chỉ nằm trong `/etc/streamhub/config.json`,
+- Khóa kênh, khóa nền tảng, passphrase SRT và mật khẩu quản trị (dạng băm) chỉ nằm trong `/etc/4stream/config.json`,
   quyền 600, không bao giờ vào repo (`.gitignore` chặn `config.json`, `.env`, `*.key`, `*.pem`).
 - `/stat` và `/control/` của nginx chỉ mở cho localhost. Trang quản trị không cho nhúng iframe, cookie `HttpOnly`,
   `SameSite=Strict`, thêm `Secure` khi chạy HTTPS.
@@ -150,7 +150,7 @@ Khóa và passphrase được thay bằng `***` trước khi ghi log. Log xoay v
 
 ```
 admin/      trang quản trị (HTML, CSS, JS)
-conf/       nginx.conf, locations.conf, https.template, streamhub.service, logrotate, config.example.json
+conf/       nginx.conf, locations.conf, https.template, 4stream.service, logrotate, config.example.json
 scripts/    install.sh, check.sh, key.sh, fake-live.sh, fake-sinks.sh, vod-sample.sh, https.sh, set-domain.sh
 server/     máy chủ Node: main.js, live.js, ladder.js, vod.js, restream.js, srt.js, admin.js, auth.js, ...
 web/        trang web và player: watch, library, history, broadcast, dashboard; js/player.js, hls.js, dash.js, abr.js
@@ -165,7 +165,7 @@ evidence/   minh chứng theo từng phần
 | Trang xem báo "Channel main is not live yet" | Chưa có nguồn phát, hoặc FFmpeg đang khởi động (đợi vài giây). Xem `ffmpeg/transcode-main.log` |
 | Trang xem báo không phát được định dạng video | Đang dùng H.265 hoặc AV1 mà trình duyệt không hỗ trợ: tab Quality chọn lại H.264 |
 | Restream báo Retrying | Khóa nền tảng sai hoặc nền tảng chưa tạo buổi live. Xem `ffmpeg/relay-<tên>.log` |
-| Không đăng nhập được trang quản trị | Lấy lại mật khẩu đầu bằng `journalctl` ở trên. Quên mật khẩu đã đổi: xóa `admin.passwordHash` trong `config.json` rồi `sudo systemctl restart streamhub` để tạo mật khẩu mới |
+| Không đăng nhập được trang quản trị | Lấy lại mật khẩu đầu bằng `journalctl` ở trên. Quên mật khẩu đã đổi: xóa `admin.passwordHash` trong `config.json` rồi `sudo systemctl restart 4stream` để tạo mật khẩu mới |
 | `check.sh` báo `sudo` | Chạy `sudo -v` trước để `sudo -n` trong script dùng được |
 
 ## Thư viện bên ngoài

@@ -1,0 +1,19 @@
+[Unit]
+Description=4Stream control server (Node.js)
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fourstream
+Group=fourstream
+WorkingDirectory=/opt/4stream/server
+ExecStart=/usr/bin/node /opt/4stream/server/main.js
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/etc/4stream /srv/4stream /var/log/4stream
+
+[Install]
+WantedBy=multi-user.target

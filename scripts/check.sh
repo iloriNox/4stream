@@ -10,12 +10,12 @@ g1() { ok "nginx - module RTMP" "$NGX -V 2>&1 | grep -q nginx-rtmp-module"
        ok "Listening 80"         "ss -ltn | grep -q ':80 '"
        ok "Listening 1935"       "ss -ltn | grep -q ':1935 '"
        ok "nginx is active" "systemctl is-active --quiet nginx"; }
-g2() { ok "VOD file sample.mp4"   "test -s /srv/streamhub/vod/sample.mp4"
+g2() { ok "VOD file sample.mp4"   "test -s /srv/4stream/vod/sample.mp4"
        ok "VOD over RTMP"         "timeout 20 ffprobe -v error -show_entries format=duration -of csv=p=0 rtmp://127.0.0.1/vod/sample.mp4"
        ok "HLS playlist 200"      "curl -sfI http://localhost/hls/vod-sample/master.m3u8"
-       ok "HLS fMP4 segments"     "ls /srv/streamhub/hls/vod-sample/*/ | grep -q 'seg-00000.m4s'"
+       ok "HLS fMP4 segments"     "ls /srv/4stream/hls/vod-sample/*/ | grep -q 'seg-00000.m4s'"
        ok "CORS header"           "curl -sI http://localhost/hls/vod-sample/master.m3u8 | grep -qi access-control-allow-origin"; }
-rm_test()  { sudo -n rm -f /srv/streamhub/{rec,vod}/test-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*; }
+rm_test()  { sudo -n rm -f /srv/4stream/{rec,vod}/test-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*; }
 test_on()  { rm_test; bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 16 >/dev/null 2>&1 & sleep 12; }
 level()    { curl -sf http://localhost/hls/test/$(curl -sf http://localhost/hls/test/master.m3u8 | grep -m1 m3u8); }
 live_on()  { test_on; level | grep -q m4s; }
@@ -28,17 +28,17 @@ g3() { ok "Watch page 200"         "curl -sf http://localhost/watch.html | grep 
 g4() { ok "RTMPS in FFmpeg"           "ffmpeg -hide_banner -protocols | grep -qw rtmps"
        ok "Test file ignored by git"  "git check-ignore -q conf/restream.local.conf"
        ok "No keys in nginx.conf"     "! grep -Eq 'live2/[A-Za-z0-9]|/rtmp/[A-Za-z0-9]|/app/live_' conf/nginx.conf"; }
-g5() { ok "streamhub is active"     "systemctl is-active --quiet streamhub"
+g5() { ok "4stream is active"     "systemctl is-active --quiet 4stream"
        ok "/api/health 200"         "curl -sf localhost/api/health"
        ok "/api/stats JSON"         "curl -sf localhost/api/stats | grep -q streams"
        ok "/stat on localhost"      "curl -sf 127.0.0.1/stat | grep -q nginx_rtmp_version"
-       ok "Config file mode 600"    "stat -c %a /etc/streamhub/config.json | grep -qx 600"
+       ok "Config file mode 600"    "stat -c %a /etc/4stream/config.json | grep -qx 600"
        ok "Dashboard page 200"      "curl -sf localhost/dashboard.html | grep -q dashboard.js"
-       ok "MP4 recording in vod"    "ls /srv/streamhub/vod/*-*.mp4"; }
+       ok "MP4 recording in vod"    "ls /srv/4stream/vod/*-*.mp4"; }
 g6() { test_on
        ok "Wrong key rejected"         "! timeout 8 bash scripts/fake-live.sh wrong-key 3"
        ok "master.m3u8 has 3+ levels"  "test \$(curl -s localhost/hls/test/master.m3u8 | grep -c STREAM-INF) -ge 3"
-       ok "Session id in init name"    "ls /srv/streamhub/hls/test/*/ | grep -Eq '^init-[0-9a-f]{8}-'"
+       ok "Session id in init name"    "ls /srv/4stream/hls/test/*/ | grep -Eq '^init-[0-9a-f]{8}-'"
        ok "Key not shown in /stat"     "! curl -s 127.0.0.1/stat | grep -q \$(bash scripts/key.sh test)"
        ok "netsim=400k about 50 KB/s"  "netsim 400k | awk '{ exit !(\$1 > 30000 && \$1 < 70000) }'"
        wait; }
@@ -52,8 +52,8 @@ g7() { [[ $DOMAIN == your-name.* ]] && { echo "SKIP g7: run scripts/set-domain.s
        ok "CDN serves playlist"    "curl -sf https://$WEB/cdn/hls/vod-sample/master.m3u8 | grep -q STREAM-INF"
        ok "RTMP 1935 open"         "timeout 5 bash -c '</dev/tcp/$DOMAIN/1935'"; }
 mpd()      { curl -s"$1" localhost/dash/test/manifest.mpd; }
-dash_seg() { ls /srv/streamhub/dash/test | grep -m1 chunk; }
-SRT_LOG=/var/log/streamhub/ffmpeg/srt.log
+dash_seg() { ls /srv/4stream/dash/test | grep -m1 chunk; }
+SRT_LOG=/var/log/4stream/ffmpeg/srt.log
 srt_busy() { tac $SRT_LOG | grep -m1 -E 'listen udp|Input #0' | grep -q 'Input #0'; }
 srt_bad()  { n=$(grep -c BADSECRET $SRT_LOG); srt_send wrongpass123; sleep 1
              test "$(grep -c BADSECRET $SRT_LOG)" -gt "$n"; }
@@ -81,24 +81,24 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "Library page 200"        "curl -sf -o /dev/null localhost/library.html"
        ok "History page 200"        "curl -sf -o /dev/null localhost/history.html"
        ok "Broadcast page 200"      "curl -sf -o /dev/null localhost/broadcast.html"
-       ok "QR library"              "test -s /opt/streamhub/web/vendor/qrcode.js"
+       ok "QR library"              "test -s /opt/4stream/web/vendor/qrcode.js"
        ok "Latest VOD thumbnail"    "curl -sf -o /dev/null localhost/hls/vod-\$(last_vod)/thumb.jpg"
        ok "Chat one per second"     "chat_429"
        ok "Wrong ingest key 403"    "ingest_bad | grep -qx 403"
        ok "RTMP client file 200"    "curl -sfI localhost/js/rtmp.js"
        ok "RTMP over WebSocket"     "node scripts/rtmp-check.mjs ws://localhost/api/rtmp vod sample.mp4"; }
 admin_api() { curl -s -o /dev/null -w '%{http_code}' "localhost/api/admin/$1"; }
-app_json()  { tail -n 1 /var/log/streamhub/app.log | node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'; }
-recording() { ls /srv/streamhub/rec | grep -q '^test-'; }
-RTMP_LOG=/var/log/streamhub/rtmp-access.log
+app_json()  { tail -n 1 /var/log/4stream/app.log | node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'; }
+recording() { ls /srv/4stream/rec | grep -q '^test-'; }
+RTMP_LOG=/var/log/4stream/rtmp-access.log
 no_keys()   { git rev-parse --git-dir && ! git grep -qE '[0-9a-f]{24}' -- conf server web/js admin scripts; }
-g10() { ok "Services start at boot"   "systemctl is-enabled --quiet nginx streamhub"
+g10() { ok "Services start at boot"   "systemctl is-enabled --quiet nginx 4stream"
         ok "Admin page 200"           "curl -sf localhost/admin/ | grep -q admin.js"
         ok "Admin page not in frames" "curl -sI localhost/admin/ | grep -qi 'x-frame-options: deny'"
         ok "Admin API needs login"    "test \$(admin_api channels) = 401"
-        ok "Admin password hashed"    "sudo -n grep -q scrypt /etc/streamhub/config.json"
+        ok "Admin password hashed"    "sudo -n grep -q scrypt /etc/4stream/config.json"
         ok "App log is JSON lines"    "app_json"
-        ok "logrotate config valid"   "! sudo -n logrotate -d /etc/logrotate.d/streamhub 2>&1 | grep -q ^error"
+        ok "logrotate config valid"   "! sudo -n logrotate -d /etc/logrotate.d/4stream 2>&1 | grep -q ^error"
         test_on
         ok "Recording started by API" "recording"
         wait

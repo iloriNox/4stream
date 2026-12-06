@@ -11,7 +11,7 @@ const { DEFAULT, CODECS, PRESETS } = require('./ladder.js');
 const log = require('./logger.js');
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,19}$/;
-const LOGS = '/var/log/streamhub';
+const LOGS = '/var/log/4stream';
 const NGINX_LOGS = { 'nginx/access.log': '/usr/local/nginx/logs/access.log',
   'nginx/error.log': '/usr/local/nginx/logs/error.log' };
 const newKey = () => crypto.randomBytes(12).toString('hex');

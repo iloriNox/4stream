@@ -315,3 +315,24 @@ Lưu ý:
 - Khóa kênh test đã đổi: lấy bằng bash scripts/key.sh test.
 - Không chụp ps khi có FFmpeg đang chạy (passphrase SRT nằm trong tham số).
 Việc tiếp: cập nhật PDF hướng dẫn (v3.4) và Tong-ket-G0-G10.pdf.
+
+## Đổi tên StreamHub thành 4Stream · iloriNox · 2026-12-06
+Đã làm:
+- Tên hiển thị: logo (chữ "4" màu nhấn, rồi "Stream"), tiêu đề mọi trang web và trang quản trị, chân trang, tên kết nối Larix ("4Stream RTMP", "4Stream SRT"), tên file CSV (4stream-<kênh>.csv), README.
+- Tên nội bộ: thư mục /opt/4stream, /etc/4stream, /srv/4stream, /var/log/4stream; dịch vụ 4stream.service; luật xoay log /etc/logrotate.d/4stream (file trong repo: conf/4stream.service, conf/logrotate-4stream); check.sh, key.sh, install.sh, https.sh, record-done.sh, vod-sample.sh theo đường dẫn mới.
+- User hệ thống (nginx và Node chạy bằng user này): fourstream. Quy ước tên user của Ubuntu (adduser) đòi bắt đầu bằng chữ cái nên không đặt là 4stream.
+- localStorage và cookie: 4s-theme, 4s-history, 4s-name, 4s_admin (trước là sh-…). Lịch sử xem, tên chat, chủ đề đã lưu ở trình duyệt cũ không mang sang; phiên đăng nhập admin cũ hết hạn (phiên vốn nằm trong RAM).
+- Repo GitHub đổi thành iloriNox/4stream (GitHub tự chuyển hướng link cũ).
+- VM phát triển đã chuyển: dừng dịch vụ streamhub, gỡ unit và luật logrotate cũ, mv bốn thư mục sang tên mới (cùng ổ đĩa nên chỉ đổi tên), usermod -l fourstream streamhub và groupmod -n fourstream streamhub (giữ uid 999, gid 988 nên quyền file không đổi), rồi chạy install.sh. config.json vẫn mode 600, chủ fourstream, đủ 3 khóa kênh và mật khẩu quản trị. Dữ liệu không lưu đường dẫn tuyệt đối nên VOD, bản ghi, HLS dùng tiếp được.
+Giữ nguyên:
+- Các mục HANDOFF cũ (G0 đến G9.6) giữ tên và đường dẫn cũ vì là nhật ký. Lệnh nào trong đó còn dùng thì đổi streamhub thành 4stream (user hệ thống thành fourstream), ví dụ dọn FLV: sudo find /srv/4stream/rec -name '*.flv' -mmin +5 -delete.
+- Ảnh minh chứng G0 đến G10 và G9-6 chụp trước khi đổi tên nên còn chữ StreamHub.
+- VM phát triển vẫn dùng user streamhub-dev, máy streamhub-dev, thư mục ~/streamhub (không phải sản phẩm, đổi dễ hỏng SSH và đường dẫn).
+- Tag cũ g0-xong đến g10-xong, g9-6-xong.
+Kết quả: check.sh g10 57 OK, exit 0 (g7 SKIP chờ tên miền). git grep -ic streamhub (trừ HANDOFF.md) không còn kết quả. Trang chủ, trang xem (RTMP có tiếng), trang quản trị hiện 4Stream.
+Minh chứng: Captures/Doi-ten-4Stream (8 hình): 1 file đổi tên và sửa; 2 diff logo, tiêu đề, unit systemd; 3 không còn chữ streamhub, các chỗ dùng user fourstream; 4 hệ thống sau khi chuyển (user, thư mục, quyền config, thư mục cũ không còn, dịch vụ chạy); 5 check.sh g10; 6 trang chủ; 7 trang xem chế độ RTMP; 8 trang đăng nhập quản trị.
+Lưu ý:
+- Máy đã cài bản cũ (ví dụ VM Azure nếu đã cài trước hôm nay) làm đúng các bước chuyển ở trên trước khi chạy install.sh, nếu không sẽ chạy song song hai dịch vụ cùng cổng 8090.
+- Lệnh thường dùng: sudo journalctl -u 4stream, sudo systemctl restart 4stream, bash scripts/key.sh <kênh> (đọc /etc/4stream/config.json).
+- Profile OBS và dự án Vercel (nếu đã tạo) đổi tên ở phía bạn; dự án Vercel tự theo repo đã đổi tên.
+Việc tiếp: cập nhật PDF hướng dẫn và Tong-ket-G0-G10.pdf sang tên 4Stream.

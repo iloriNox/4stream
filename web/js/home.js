@@ -21,7 +21,7 @@ function feature(show) {
   $('window-live').hidden = !show?.live;
   $('window-empty').hidden = Boolean(show);
   $('window-img').hidden = !show;
-  $('window-title').textContent = show ? show.title : 'StreamHub';
+  $('window-title').textContent = show ? show.title : '4Stream';
   $('window-meta').textContent = show ? show.meta : '';
   if (!show) return;
   $('window-img').src = show.image;

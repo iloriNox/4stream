@@ -20,7 +20,7 @@ async function getStreams() {
     codec: tag(s, 'codec'),
     viewers: countViewers(tag(s, 'name')),
     watching: events.count(tag(s, 'name')),
-    ready: fs.existsSync(`/srv/streamhub/hls/${tag(s, 'name')}/master.m3u8`),
+    ready: fs.existsSync(`/srv/4stream/hls/${tag(s, 'name')}/master.m3u8`),
   }));
 }
 
@@ -54,7 +54,7 @@ function sample() {
     rx += f[0];
     tx += f[8];
   }
-  const disk = fs.statfsSync('/srv/streamhub');
+  const disk = fs.statfsSync('/srv/4stream');
   const now = { at: Date.now(), idle, total, rx, tx };
   if (last) {
     const sec = (now.at - last.at) / 1000;

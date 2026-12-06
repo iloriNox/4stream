@@ -1,5 +1,5 @@
-/var/log/streamhub/app.log /var/log/streamhub/ffmpeg/*.log {
-    su streamhub streamhub
+/var/log/4stream/app.log /var/log/4stream/ffmpeg/*.log {
+    su fourstream fourstream
     daily
     rotate 14
     missingok
@@ -9,7 +9,7 @@
     copytruncate
 }
 
-/usr/local/nginx/logs/*.log /var/log/streamhub/rtmp-access.log {
+/usr/local/nginx/logs/*.log /var/log/4stream/rtmp-access.log {
     daily
     rotate 14
     missingok

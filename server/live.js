@@ -7,7 +7,7 @@ const { getStreams } = require('./stats.js');
 const { setState } = require('./events.js');
 const log = require('./logger.js');
 
-const dirs = (channel) => [`/srv/streamhub/hls/${channel}`, `/srv/streamhub/dash/${channel}`];
+const dirs = (channel) => [`/srv/4stream/hls/${channel}`, `/srv/4stream/dash/${channel}`];
 const live = new Set();
 const jobs = new Map();
 const sessions = new Map();
@@ -25,7 +25,7 @@ function startLadder(channel) {
   const args = [...ladderArgs(`rtmp://127.0.0.1/live/${channel}`, hls, { session }), ...dashArgs(dash, session),
     ...thumbArgs(hls)];
   const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const out = fs.createWriteStream(`/var/log/streamhub/ffmpeg/transcode-${channel}.log`, { flags: 'a' });
+  const out = fs.createWriteStream(`/var/log/4stream/ffmpeg/transcode-${channel}.log`, { flags: 'a' });
   out.write(`${new Date().toISOString()} start ${channel} session ${session}\n`);
   proc.stderr.pipe(out, { end: false });
   const job = { proc, session };
@@ -45,7 +45,7 @@ function startLadder(channel) {
 
 function playable(channel) {
   try {
-    const dir = `/srv/streamhub/hls/${channel}`;
+    const dir = `/srv/4stream/hls/${channel}`;
     const first = fs.readFileSync(`${dir}/master.m3u8`, 'utf8').split('\n').find((l) => l && !l.startsWith('#'));
     return fs.readFileSync(`${dir}/${first}`, 'utf8').split('#EXTINF').length > 3;
   } catch {

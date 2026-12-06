@@ -3,7 +3,7 @@ import { $, el } from './ui.js';
 
 function savedName() {
   try {
-    return localStorage.getItem('sh-name') || '';
+    return localStorage.getItem('4s-name') || '';
   } catch {
     return '';
   }
@@ -26,7 +26,7 @@ export function startChat(channel, { onViewers, onState }) {
   name.value = savedName() || `Guest ${Math.floor(1000 + Math.random() * 9000)}`;
   name.addEventListener('change', () => {
     try {
-      localStorage.setItem('sh-name', name.value.trim());
+      localStorage.setItem('4s-name', name.value.trim());
     } catch {}
   });
 

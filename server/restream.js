@@ -13,7 +13,7 @@ function startRelay(channel, dest) {
   const args = ['-nostdin', '-hide_banner', '-loglevel', 'warning',
     '-i', `rtmp://127.0.0.1/live/${channel}`, '-c', 'copy', '-f', 'flv', dest.url + dest.key];
   const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const out = fs.createWriteStream(`/var/log/streamhub/ffmpeg/relay-${dest.name}.log`, { flags: 'a' });
+  const out = fs.createWriteStream(`/var/log/4stream/ffmpeg/relay-${dest.name}.log`, { flags: 'a' });
   const started = Date.now();
   out.write(`${new Date().toISOString()} start: ${mask(args.join(' '), dest.key)}\n`);
   proc.stderr.on('data', (chunk) => out.write(mask(String(chunk), dest.key)));

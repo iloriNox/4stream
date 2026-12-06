@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = '/srv/streamhub';
+const ROOT = '/srv/4stream';
 const RATES = { '400k': 50000, '1500k': 187500, '3m': 375000 };
 const TYPES = {
   '.m3u8': 'application/vnd.apple.mpegurl',

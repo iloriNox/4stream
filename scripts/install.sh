@@ -23,22 +23,22 @@ curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
 apt-get install -y -qq nodejs
 fi
 # Users
-id streamhub >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin streamhub
-mkdir -p /srv/streamhub/{vod,hls,dash,rec,uploads} /var/log/streamhub/ffmpeg \
-/opt/streamhub/{web,bin,server,admin} /etc/streamhub
-chown -R streamhub: /srv/streamhub /var/log/streamhub /etc/streamhub
-[ -f /etc/streamhub/config.json ] ||
-  install -o streamhub -g streamhub -m 600 "$REPO"/conf/config.example.json /etc/streamhub/config.json
+id fourstream >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin fourstream
+mkdir -p /srv/4stream/{vod,hls,dash,rec,uploads} /var/log/4stream/ffmpeg \
+/opt/4stream/{web,bin,server,admin} /etc/4stream
+chown -R fourstream: /srv/4stream /var/log/4stream /etc/4stream
+[ -f /etc/4stream/config.json ] ||
+  install -o fourstream -g fourstream -m 600 "$REPO"/conf/config.example.json /etc/4stream/config.json
 # Repo -> System
 rm -f /usr/local/nginx/conf/*.local.conf
 cp "$REPO"/conf/*.conf /usr/local/nginx/conf/
 cp "$REPO"/conf/*.service /etc/systemd/system/
-cp -r "$REPO"/web/. /opt/streamhub/web/
-cp -r "$REPO"/server/. /opt/streamhub/server/
-cp -r "$REPO"/admin/. /opt/streamhub/admin/
-install -m 644 "$REPO"/conf/logrotate-streamhub /etc/logrotate.d/streamhub
-runuser -u streamhub -- node /opt/streamhub/server/config.js
-install -m 755 "$REPO"/scripts/record-done.sh /opt/streamhub/bin/
+cp -r "$REPO"/web/. /opt/4stream/web/
+cp -r "$REPO"/server/. /opt/4stream/server/
+cp -r "$REPO"/admin/. /opt/4stream/admin/
+install -m 644 "$REPO"/conf/logrotate-4stream /etc/logrotate.d/4stream
+runuser -u fourstream -- node /opt/4stream/server/config.js
+install -m 755 "$REPO"/scripts/record-done.sh /opt/4stream/bin/
 mkdir -p /usr/local/nginx/conf/https.d
 rm -f /usr/local/nginx/conf/https.d/*.conf
 for cert in /etc/letsencrypt/live/*/fullchain.pem; do
@@ -51,5 +51,5 @@ done
 systemctl daemon-reload
 systemctl enable --now nginx
 systemctl restart nginx
-systemctl enable -q streamhub
-systemctl restart streamhub
+systemctl enable -q 4stream
+systemctl restart 4stream

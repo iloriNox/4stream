@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 
-const FILE = '/etc/streamhub/config.json';
+const FILE = '/etc/4stream/config.json';
 
 const readConfig = () => JSON.parse(fs.readFileSync(FILE, 'utf8'));
 

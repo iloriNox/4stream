@@ -13,7 +13,7 @@ function startSrt() {
     log.warn('srt.off', { reason: 'needs a channel and a passphrase of 10 or more characters' });
     return;
   }
-  const out = fs.createWriteStream('/var/log/streamhub/ffmpeg/srt.log', { flags: 'a' });
+  const out = fs.createWriteStream('/var/log/4stream/ffmpeg/srt.log', { flags: 'a' });
   const secrets = [key, srt.passphrase, encodeURIComponent(srt.passphrase)];
   const mask = (text) => secrets.reduce((t, x) => t.replaceAll(x, '***'), text);
   const self = spawn('ffmpeg', srtArgs(srt, key), { stdio: ['ignore', 'ignore', 'pipe'] });
