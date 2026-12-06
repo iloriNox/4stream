@@ -63,9 +63,16 @@ async function tryLoad(base) {
   try {
     await player.load(base + path, { live: Boolean(channel) });
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    return err.message === 'codec' ? 'codec' : false;
   }
+}
+
+function cannotPlay() {
+  controls.loading(false);
+  setStatus('off', 'Cannot play');
+  controls.notice('This browser cannot play the video format of this stream (H.265 or AV1). '
+    + 'Try another browser, or ask the admin to switch Quality back to H.264.');
 }
 
 const whenDuration = () => new Promise((resolve) => {
@@ -98,7 +105,9 @@ async function start() {
   controls.loading(true);
   const bases = player.query || MEDIA === ORIGIN ? [ORIGIN] : [MEDIA, ORIGIN];
   for (const base of bases) {
-    if (!(await tryLoad(base))) continue;
+    const result = await tryLoad(base);
+    if (result === 'codec') return cannotPlay();
+    if (!result) continue;
     if (channel) return;
     setStatus('vod', 'On demand');
     if (at) video.currentTime = at;

@@ -2,6 +2,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const { readConfig } = require('./config.js');
 const { getStreams } = require('./stats.js');
+const log = require('./logger.js');
 
 const running = new Map();
 const retry = new Map();
@@ -12,18 +13,20 @@ function startRelay(channel, dest) {
   const args = ['-nostdin', '-hide_banner', '-loglevel', 'warning',
     '-i', `rtmp://127.0.0.1/live/${channel}`, '-c', 'copy', '-f', 'flv', dest.url + dest.key];
   const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const log = fs.createWriteStream(`/var/log/streamhub/ffmpeg/relay-${dest.name}.log`, { flags: 'a' });
+  const out = fs.createWriteStream(`/var/log/streamhub/ffmpeg/relay-${dest.name}.log`, { flags: 'a' });
   const started = Date.now();
-  log.write(`${new Date().toISOString()} start: ${mask(args.join(' '), dest.key)}\n`);
-  proc.stderr.on('data', (chunk) => log.write(mask(String(chunk), dest.key)));
+  out.write(`${new Date().toISOString()} start: ${mask(args.join(' '), dest.key)}\n`);
+  proc.stderr.on('data', (chunk) => out.write(mask(String(chunk), dest.key)));
   proc.on('exit', (code) => {
     running.delete(id);
-    log.end(`${new Date().toISOString()} stop, code ${code}\n`);
+    out.end(`${new Date().toISOString()} stop, code ${code}\n`);
     if (proc.stopped) return;
     const tries = Date.now() - started > 60000 ? 1 : (retry.get(id)?.tries || 0) + 1;
     retry.set(id, { tries, at: Date.now() + Math.min(30, 2 ** tries) * 1000 });
+    log.warn('relay.exit', { channel, name: dest.name, code, retryIn: Math.min(30, 2 ** tries) });
   });
   running.set(id, proc);
+  log.info('relay.start', { channel, name: dest.name });
 }
 
 function stopRelay(id) {
@@ -48,9 +51,15 @@ async function sync() {
 }
 
 function watch() {
-  setInterval(() => sync().catch((err) => console.error('restream:', err.message)), 5000);
+  setInterval(() => sync().catch((err) => log.error('restream.sync', { error: err.message })), 5000);
 }
 
 const relays = () => [...running.keys()];
 
-module.exports = { watch, relays };
+function state(dest) {
+  const id = `${dest.channel || 'main'}|${dest.name}`;
+  if (running.has(id)) return 'running';
+  return retry.has(id) ? 'retrying' : 'idle';
+}
+
+module.exports = { watch, relays, state };

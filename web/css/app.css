@@ -494,7 +494,8 @@ button { cursor: pointer; }
 .tiles span { color: var(--muted); }
 .tiles strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .section-title { margin: 36px 0 14px; font-size: 1.25rem; }
-.table { overflow-x: auto; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.table { position: relative; overflow-x: auto; border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--line); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { padding: 12px 16px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; }

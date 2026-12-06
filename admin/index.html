@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="StreamHub admin: channels, keys, restream, quality, videos, SRT and logs.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0a22">
+  <title>StreamHub · Admin</title>
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="/js/theme.js"></script>
+  <script src="/vendor/qrcode.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="/" aria-label="StreamHub home">
+      <img src="/img/logo.svg" alt="" width="30" height="34"><span>Stream<b>Hub</b></span>
+    </a>
+    <span class="admin-tag">Admin</span>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme">
+        <svg class="i icon-dark" aria-hidden="true"><use href="/img/icons.svg#sun"/></svg>
+        <svg class="i icon-light" aria-hidden="true"><use href="/img/icons.svg#moon"/></svg>
+      </button>
+      <button class="btn btn-ghost" id="logout" type="button" hidden>Log out</button>
+    </div>
+  </header>
+
+  <main class="page admin" id="main">
+    <section class="login panel" id="login" hidden>
+      <p class="kicker">Admin</p>
+      <h1>Log in</h1>
+      <form class="form" id="login-form">
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="actions"><button class="btn btn-gold" type="submit">Log in</button></div>
+        <p class="msg" id="login-msg" role="status"></p>
+      </form>
+    </section>
+
+    <section id="app" hidden>
+      <div class="page-head">
+        <div>
+          <p class="kicker">Admin</p>
+          <h1>Control room</h1>
+        </div>
+        <p class="muted" id="updated" role="status"></p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Admin sections">
+        <button type="button" role="tab" id="tab-overview" aria-controls="overview">Overview</button>
+        <button type="button" role="tab" id="tab-channels" aria-controls="channels">Channels</button>
+        <button type="button" role="tab" id="tab-restream" aria-controls="restream">Restream</button>
+        <button type="button" role="tab" id="tab-quality" aria-controls="quality">Quality</button>
+        <button type="button" role="tab" id="tab-videos" aria-controls="videos">Videos</button>
+        <button type="button" role="tab" id="tab-srt" aria-controls="srt">SRT</button>
+        <button type="button" role="tab" id="tab-logs" aria-controls="logs">Logs</button>
+        <button type="button" role="tab" id="tab-account" aria-controls="account">Account</button>
+      </div>
+
+      <section class="tab-panel" id="overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
+        <ul class="tiles">
+          <li><span>CPU</span><strong id="cpu">-</strong></li>
+          <li><span>Memory used</span><strong id="mem">-</strong></li>
+          <li><span>Network in</span><strong id="rx">-</strong></li>
+          <li><span>Network out</span><strong id="tx">-</strong></li>
+          <li id="disk-tile"><span>Disk free</span><strong id="disk">-</strong></li>
+        </ul>
+        <p class="msg warn" id="disk-warn" data-kind="error" hidden>
+          Less than 2 GB of disk is free. Delete old videos.</p>
+        <div class="charts">
+          <figure class="panel chart-box">
+            <figcaption><h2>CPU, last 60 s</h2><span class="readout" id="cpu-read"></span></figcaption>
+            <canvas class="mini-chart" id="cpu-chart" role="img"
+              aria-label="CPU use over the last 60 seconds"></canvas>
+          </figure>
+          <figure class="panel chart-box">
+            <figcaption><h2>Bitrate in, last 60 s</h2><span class="readout" id="bw-read"></span></figcaption>
+            <canvas class="mini-chart" id="bw-chart" role="img"
+              aria-label="Incoming bitrate of all channels over the last 60 seconds"></canvas>
+          </figure>
+        </div>
+        <h2 class="section-title">Live channels</h2>
+        <div class="table">
+          <table>
+            <thead>
+              <tr><th>Channel</th><th>Resolution</th><th>FPS</th><th>Codec</th><th>Bitrate in</th><th>Uptime</th>
+                <th>HLS viewers</th><th>Pages open</th><th>Restream</th></tr>
+            </thead>
+            <tbody id="live-rows"></tbody>
+          </table>
+        </div>
+        <p class="muted" id="no-live">No channel is live.</p>
+      </section>
+
+      <section class="tab-panel" id="channels" role="tabpanel" aria-labelledby="tab-channels" hidden>
+        <p class="muted">Publish to <code id="rtmp-url">rtmp://</code> and put the stream key in OBS or Larix.
+          Keys stay hidden until you press Show.</p>
+        <div class="table">
+          <table>
+            <thead>
+              <tr><th>Channel</th><th>Status</th><th>Stream key</th><th>Record</th>
+                <th><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody id="channel-rows"></tbody>
+          </table>
+        </div>
+        <form class="inline-form" id="add-channel">
+          <div class="field">
+            <label for="new-channel">New channel name</label>
+            <input id="new-channel" required maxlength="20" pattern="[a-z0-9][a-z0-9\-]{0,19}"
+              placeholder="class-nt536" autocomplete="off">
+          </div>
+          <button class="btn" type="submit">Add channel</button>
+        </form>
+      </section>
+
+      <section class="tab-panel" id="restream" role="tabpanel" aria-labelledby="tab-restream" hidden>
+        <p class="muted">Each destination copies one channel to a platform without re-encoding. Keys are never shown
+          again after you save them.</p>
+        <div class="dest-grid" id="dest-list"></div>
+      </section>
+
+      <section class="tab-panel" id="quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
+        <form class="form" id="ladder-form">
+          <div class="pair">
+            <div class="field">
+              <label for="codec">Codec</label>
+              <select id="codec">
+                <option value="h264">H.264 (plays everywhere)</option>
+                <option value="h265">H.265 / HEVC</option>
+                <option value="av1">AV1</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="preset">Encoder speed</label>
+              <select id="preset"></select>
+            </div>
+          </div>
+          <p class="muted">H.265 and AV1 need much more CPU and some browsers cannot play them. Changes apply to the
+            next live stream and the next recording.</p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr><th>Level</th><th>Height (px)</th><th>Video bitrate</th><th>Audio bitrate</th><th>On</th>
+                  <th><span class="sr-only">Remove</span></th></tr>
+              </thead>
+              <tbody id="ladder-rows"></tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button class="btn" type="button" id="add-level">Add level</button>
+            <button class="btn btn-gold" type="submit">Save quality</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="tab-panel" id="videos" role="tabpanel" aria-labelledby="tab-videos" hidden>
+        <form class="inline-form" id="upload-form">
+          <div class="field">
+            <label for="file">Upload a video (up to 4 GB)</label>
+            <input id="file" type="file" accept="video/*,.mkv,.mov" required>
+          </div>
+          <button class="btn btn-gold" type="submit">
+            <svg class="i" aria-hidden="true"><use href="/img/icons.svg#upload"/></svg>Upload
+          </button>
+        </form>
+        <progress id="upload-bar" max="100" value="0" hidden></progress>
+        <p class="msg" id="upload-msg" role="status"></p>
+        <div class="table">
+          <table>
+            <thead>
+              <tr><th>Video</th><th>Source</th><th>Length</th><th>Status</th>
+                <th><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody id="vod-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="srt" role="tabpanel" aria-labelledby="tab-srt" hidden>
+        <form class="form narrow" id="srt-form">
+          <p class="muted">OBS or Larix call <code id="srt-url">srt://</code> in caller mode with the same passphrase
+            (AES-128). One sender at a time.</p>
+          <div class="pair">
+            <div class="field">
+              <label for="srt-port">UDP port</label>
+              <input id="srt-port" type="number" min="1024" max="65535" required>
+            </div>
+            <div class="field">
+              <label for="srt-latency">Latency (ms)</label>
+              <input id="srt-latency" type="number" min="20" max="8000" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="srt-pass">Passphrase (10 to 79 characters)</label>
+            <div class="copy-row">
+              <input id="srt-pass" type="password" minlength="10" maxlength="79" required autocomplete="off">
+              <button class="btn" type="button" id="srt-show">Show</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="srt-channel">Send to channel</label>
+            <select id="srt-channel"></select>
+          </div>
+          <div class="actions"><button class="btn btn-gold" type="submit">Save SRT</button></div>
+        </form>
+      </section>
+
+      <section class="tab-panel" id="logs" role="tabpanel" aria-labelledby="tab-logs" hidden>
+        <div class="log-tools">
+          <div class="field">
+            <label for="log-file">File</label>
+            <select id="log-file"></select>
+          </div>
+          <div class="field">
+            <label for="log-level">Level</label>
+            <select id="log-level">
+              <option value="">All</option>
+              <option value="info">Info</option>
+              <option value="warn">Warning</option>
+              <option value="error">Error</option>
+            </select>
+          </div>
+          <label class="switch"><input type="checkbox" id="log-follow" role="switch" checked> Follow</label>
+          <button class="btn" type="button" id="log-refresh">
+            <svg class="i" aria-hidden="true"><use href="/img/icons.svg#refresh-cw"/></svg>Refresh
+          </button>
+        </div>
+        <pre class="log-view" id="log-view" tabindex="0" aria-label="Last 200 log lines"></pre>
+      </section>
+
+      <section class="tab-panel" id="account" role="tabpanel" aria-labelledby="tab-account" hidden>
+        <form class="form narrow" id="password-form">
+          <h2>Change password</h2>
+          <div class="field">
+            <label for="pw-current">Current password</label>
+            <input id="pw-current" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="field">
+            <label for="pw-next">New password (8 or more characters)</label>
+            <input id="pw-next" type="password" autocomplete="new-password" minlength="8" required>
+          </div>
+          <div class="field">
+            <label for="pw-again">New password again</label>
+            <input id="pw-again" type="password" autocomplete="new-password" minlength="8" required>
+          </div>
+          <div class="actions"><button class="btn btn-gold" type="submit">Save password</button></div>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <dialog class="dialog" id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button class="btn btn-danger" value="ok" id="confirm-ok">Confirm</button>
+        <button class="btn btn-ghost" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="qr-dialog" aria-labelledby="qr-title">
+    <h2 id="qr-title">Larix QR</h2>
+    <p id="qr-text">Scan with the phone camera. Larix opens with this channel ready to stream.</p>
+    <div class="qr" id="qr-box"></div>
+    <form method="dialog" class="dialog-actions"><button class="btn">Close</button></form>
+  </dialog>
+
+  <dialog class="dialog" id="rename-dialog" aria-labelledby="rename-title">
+    <form method="dialog">
+      <h2 id="rename-title">Rename video</h2>
+      <div class="field">
+        <label for="rename-input">Title</label>
+        <input id="rename-input" required maxlength="80" autocomplete="off">
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-gold" value="ok">Save</button>
+        <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

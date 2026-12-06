@@ -10,14 +10,14 @@ function start(key) {
     '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-g', '60',
     '-c:a', 'aac', '-ar', '44100', '-b:a', '128k', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
   const proc = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
-  const log = fs.createWriteStream('/var/log/streamhub/ffmpeg/ingest.log', { flags: 'a' });
-  log.write(`${new Date().toISOString()} browser stream start\n`);
-  proc.stderr.on('data', (chunk) => log.write(String(chunk).replaceAll(key, '***')));
+  const out = fs.createWriteStream('/var/log/streamhub/ffmpeg/ingest.log', { flags: 'a' });
+  out.write(`${new Date().toISOString()} browser stream start\n`);
+  proc.stderr.on('data', (chunk) => out.write(String(chunk).replaceAll(key, '***')));
   proc.stdin.on('error', () => {});
   const session = { proc, next: 0, held: new Map(), timer: null };
   proc.on('exit', (code, signal) => {
     session.ended = true;
-    log.end(`${new Date().toISOString()} exit ${code ?? signal}\n`);
+    out.end(`${new Date().toISOString()} exit ${code ?? signal}\n`);
   });
   sessions.set(key, session);
   return session;

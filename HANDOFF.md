@@ -210,3 +210,68 @@ Lưu ý:
 - Mỗi lần chạy check.sh tạo một bản ghi "Live on test" 16 giây; lần chạy sau xoá bản cũ.
 - Playwright khi điều khiển Chrome qua CDP tự giả lập chế độ sáng; script chụp phải gọi page.emulateMedia({ colorScheme: null }) để giữ theo máy.
 Việc tiếp: đồng bộ PDF hướng dẫn với repo (khác biệt G8, G9), rồi G10.
+
+## G10 · Hoàn thiện: trang quản trị, log, README · iloriNox · 2026-12-06
+Đã làm:
+- Trang quản trị /admin/ (admin/index.html, admin.js, admin.css), nằm trên VM, không lên Vercel. nginx phục vụ từ /opt/streamhub/admin/ với Cache-Control no-cache và X-Frame-Options DENY. Tám tab: Overview, Channels, Restream, Quality, Videos, SRT, Logs, Account. Giao diện tiếng Anh, sáng/tối theo máy như trang xem, rộng 360 px không tràn ngang.
+- Đăng nhập (server/auth.js): mật khẩu băm bằng crypto.scrypt có salt (`scrypt$salt$hex`), so sánh bằng timingSafeEqual. Lần đầu passwordHash trống thì sinh mật khẩu ngẫu nhiên, lưu bản băm, in một lần ra journal. Phiên lưu trong RAM, cookie sh_admin HttpOnly, SameSite=Strict, Path=/, 12 giờ (HTTPS thì thêm Secure). Sai 5 lần thì khoá 5 phút theo IP; IP lấy từ X-Real-IP do nginx gán, client tự gửi header này cũng bị nginx ghi đè. Mọi /api/admin/* (trừ login) thiếu hoặc sai cookie thì 401, trang tự quay về màn hình đăng nhập. Logout, đổi mật khẩu (sai mật khẩu hiện tại, hai mật khẩu mới khác nhau, ngắn hơn 8 ký tự đều bị từ chối).
+- Overview: CPU, RAM, mạng vào/ra, đĩa trống (dưới 2 GB thì ô đỏ và cảnh báo), hai đồ thị 60 giây (CPU, bitrate vào), bảng kênh đang live (độ phân giải, fps, codec nguồn, bitrate, thời gian, người xem HLS, số trang mở, restream). Đọc GET /api/stats mỗi 2 giây.
+- Channels: thêm kênh (1 đến 20 ký tự a-z, 0-9, gạch ngang), đổi khóa (hỏi lại), xoá kênh (hỏi lại; kênh đang live, đang là đích SRT hoặc có restream trỏ vào thì 409), bật/tắt ghi hình từng kênh, QR Larix. Khóa hiện dạng chấm cho tới khi bấm Show; Copy chép khóa mà không hiện.
+- Ghi hình bật/tắt ngay cả khi đang live: nginx.conf để `record all manual`, live.js gọi /control/record/start|stop khi kênh lên sóng và khi đổi công tắc. Tắt thì nginx đóng file, record-done.sh remux sang MP4 ngay.
+- Restream: ba thẻ YouTube, Facebook, Twitch: kênh nguồn, URL (phải là rtmp:// hoặc rtmps://), khóa (không bao giờ trả về trình duyệt, chỉ có hasKey), bật/tắt, trạng thái. Bật mà chưa có khóa thì 400.
+- Quality: sửa thang mức (1 đến 8 mức, chiều cao số chẵn 144 đến 1080, không trùng, bitrate dạng 2800k/128k, ít nhất một mức bật), chọn codec H.264, H.265 (libx265, -tag:v hvc1) hoặc AV1 (libsvtav1, preset 12 cho ultrafast) và tốc độ mã hoá. Áp dụng cho buổi live và bản VOD kế tiếp. AV1 đặt maxrate bằng 1,5 lần bitrate (SVT-AV1 đòi maxrate lớn hơn bitrate).
+- Player cho H.265/AV1: player.js tự đọc chuỗi codec từ init segment (hvcC ra hvc1.1.6.L93.90, av1C ra av01.0.05M.08, avcC ra avc1.64001f) rồi hỏi MediaSource.isTypeSupported. Trình duyệt không giải mã được thì trang xem báo "Cannot play" kèm hướng dẫn (đổi trình duyệt hoặc nhờ admin trả về H.264), không thử lại mãi.
+- Videos: tải lên tới 4 GB (POST /api/admin/vod?name=…, thân request là file, Node ghi thẳng xuống /srv/streamhub/uploads, nginx client_max_body_size 4g, đĩa còn dưới 3 lần kích thước file thì 507), thanh tiến độ, Converting (H.264 thì copy, codec khác thì libx264; không có tiếng thì thêm tiếng câm AAC), Making HLS, Ready. Đổi tên (1 đến 80 ký tự), xoá (hỏi lại, xoá cả MP4 lẫn thư mục HLS, bỏ khỏi hàng đợi). Tên đổi hiện ngay ở trang Library công khai.
+- SRT: cổng, latency, passphrase (che, có nút Show), kênh đích; lưu xong listener chạy lại với cấu hình mới.
+- Logs: chọn file (app.log, rtmp-access.log, ffmpeg/*.log, nginx access/error), lọc theo mức, Follow (tải lại mỗi 3 giây), 200 dòng cuối (đọc tối đa 256 KB cuối file). app.log hiện dạng gọn "giờ mức sự kiện khóa=giá trị". Chỉ đọc được file trong danh sách, đường dẫn lạ trả 404.
+- logger.js: app.log mỗi dòng một JSON {t, level, event, …}. conf/logrotate-streamhub: app.log và ffmpeg/*.log (su streamhub, copytruncate), nginx logs và rtmp-access.log (sharedscripts, postrotate gửi USR1 cho nginx); mỗi ngày, giữ 14 bản, nén.
+- Khóa không còn lọt vào log: khối rtmp dùng `log_format nokey` (bỏ $name, vì lúc PUBLISH tên luồng chính là khóa); phát từ trình duyệt gửi khóa trong header X-Stream-Key (POST /api/ingest?seq=N, POST /api/ingest/stop) thay vì đặt trong URL; srt.js che cả passphrase dạng encodeURIComponent.
+- install.sh: thêm gói logrotate, socat; chép admin/ ra /opt/streamhub/admin/ và logrotate vào /etc/logrotate.d/streamhub.
+- record-done.sh và vod-sample.sh ghi ra file tạm rồi mv, để vod.js không bắt gặp MP4 đang ghi dở; record-done.sh xoá FLV sau khi remux thành công.
+- check.sh g10: Services start at boot, Admin page 200, Admin page not in frames, Admin API needs login, Admin password hashed, App log is JSON lines, logrotate config valid, Recording started by API, RTMP log has no keys, No stream keys in repo, README run steps.
+- README.md viết lại đầy đủ (tiếng Việt): tính năng, kiến trúc, yêu cầu, cài một lệnh, lấy mật khẩu quản trị, các tab, phát thử, VOD, HTTPS và Vercel, kiểm tra, bảng log, bảo mật, cây thư mục, lỗi thường gặp, thư viện.
+Sửa lỗi tìm ra trong G10:
+- rtmp-access.log ghi khóa phát ở dòng PUBLISH: đổi log_format như trên, thay khóa trong các dòng cũ bằng *** rồi gửi USR1 để nginx mở lại file.
+- nginx access.log ghi khóa qua URL /api/ingest/<khóa> của G9: chuyển khóa sang header (CORS cho phép X-Stream-Key).
+- srt.js, live.js, restream.js, vod.js: biến stream cục bộ trùng tên `log` che mất logger, lỗi TypeError khi ghi log: đổi tên thành `out`/`fd`.
+- SVT-AV1 thoát mã 234 "Max Bitrate must be greater than Target Bitrate": maxrate AV1 nhân 1,5.
+- set-domain.sh làm g7 luôn SKIP kể cả khi đã đặt tên miền: so theo mẫu your-name.*.
+- logrotate -d trả 0 cả khi cấu hình hỏng: check tìm dòng bắt đầu bằng "error".
+- Thư viện dồn nhiều mục "Live on test" vì check.sh xoá file khi vod.js đang xử lý: dọn ở cuối check.sh; vod.js gặp file đã bị xoá thì bỏ mục và thư mục HLS, không đánh dấu failed. Check ảnh thu nhỏ chỉ lấy mục Ready.
+- `! git grep` báo OK giả khi thư mục không phải repo git: no_keys đòi phải có repo.
+- check.sh xoá nhầm video upload có id bắt đầu bằng test- (rm test-*): rm_test chỉ khớp bản ghi kênh test (test-<10 chữ số>.*). Đã thử: upload test-clip-hevc còn nguyên sau check.sh.
+- Bản cũ của record-done.sh không xoá FLV: VM phát triển còn 4,4 GB FLV từ G5 đến G9 trong /srv/streamhub/rec.
+- Trang quản trị tràn ngang ở 360 px (chữ sr-only absolute trong bảng): .table position relative. Dãy chấm che khóa lệch dòng: align-items center.
+Kết quả đo:
+- Cài sạch bằng container Docker ubuntu:24.04 (24.04.5, systemd): install.sh chạy 2 phút 26 giây, nginx và streamhub active, mật khẩu được sinh, check.sh g10 55 OK, exit 0.
+- curl đăng nhập sai 5 lần: 401 rồi 429; sau 5 phút đăng nhập lại được.
+- Tắt Record của main khi đang live: config record false, MP4 328 MB vào vod ngay, FLV đã bị xoá; bật lại thì ghi file mới.
+- H.265 (x265 ultrafast, 5 mức) trên kênh test, chạy một mình: HLS theo kịp thời gian thực; Chrome có GPU phát Auto 720p, 3,22 Mbps; Chrome không GPU báo Cannot play. Chạy cùng kênh main (OBS, H.264) và một job VOD: CPU 95%, HLS của test chậm 48 giây.
+- AV1 (SVT-AV1 preset 12, 5 mức): FFmpeg khoảng 207% CPU; có job VOD chạy song song thì HLS chậm 7 đến 11 giây. Chrome không GPU giải mã AV1 bằng phần mềm: Auto chỉ lên 144p/240p (đệm dưới 4 giây nên ABR không tăng mức), chọn tay 720p thì phát được, 8 lần giật trong 2 phút.
+- FFmpeg 6.1.1 ghi CODECS trong master.m3u8 sai cho HEVC (hvc1.1.4.L93.B01, init thật là hvc1.1.6.L93.90) và bỏ trống cho AV1. Đây là lý do player đọc codec từ init.
+- Upload HEVC mkv 2,5 MB không có tiếng: chuyển sang H.264 + AAC câm trong 4 giây, Ready khi hàng đợi HLS tới lượt (6 phút, vì đứng sau 3 bản ghi).
+- Khóa hiện tại của cả 3 kênh: có trong 0 file log (/var/log/streamhub, /usr/local/nginx/logs). logrotate -d nhận đủ hai khối, không có dòng error.
+- Rộng 360 px: scrollWidth 345, bảng cuộn ngang trong khung.
+check.sh g10: 55 OK, 0 ERROR (g7 SKIP chờ tên miền), trên VM phát triển và trên container cài sạch.
+Minh chứng: Captures/G10 (73 hình): 1–20 code; 21 curl 401 rồi 429; 22–23 đăng nhập; 24–25 Overview; 26–32 kênh (khóa che, thêm kênh class-nt536, QR Larix, đổi khóa, xoá kênh); 33–35 tắt/bật ghi hình và kiểm chứng trên VM; 36–37 Restream; 38–40 Quality H.264 rồi H.265, master.m3u8 và ffprobe; 41–42 CPU khi chạy H.264 + H.265; 43–44 H.265 trên Chrome có GPU và thông báo Cannot play; 45–48 AV1 (lưu, ffprobe, phát 720p, bảng số liệu có giật); 49–50 chiều cao 721 bị chặn ở trình duyệt và ở API; 51–59 Videos (Converting, thanh tiến độ của lần upload thứ hai, xoá bản trùng, Ready, đổi tên, trang Library, log và thư mục HLS); 60 SRT; 61–64 Logs và kiểm tra khóa, logrotate; 65–66 Account; 67–69 điện thoại 360 px; 70–71 giao diện sáng; 72 check.sh g10 trên container Ubuntu sạch; 73 check.sh g10 trên VM.
+Khác hướng dẫn (sẽ sửa vào PDF):
+- API quản trị đều là POST JSON, không có tham số trong đường dẫn: /api/admin/channels/key, /channels/delete, /channels/record, /vod/rename, /vod/delete (thay DELETE /api/admin/vod/:id và POST /api/admin/record). Overview đọc /api/stats, không dùng SSE admin=1.
+- Mật khẩu lần đầu in bằng tiếng Anh ("Admin password: …", theo quy ước code), nên lệnh lấy là sudo journalctl -u streamhub --no-pager | grep 'Admin password' | tail -1.
+- rtmp-access.log do nginx ghi nên nằm ở khối có USR1, không dùng copytruncate; khối su streamhub chỉ gồm app.log và ffmpeg/*.log.
+- check.sh g10 chạy bằng user thường (chỗ cần root dùng sudo -n). "No keys in nginx.conf" và "Config file mode 600" đã có ở g4, g5. logrotate -d kiểm bằng cách tìm dòng error vì mã thoát luôn là 0.
+- FLV trong rec/ do record-done.sh xoá ngay sau khi remux, không phải vod.js.
+- Thêm chọn codec H.265/AV1 và thông báo Cannot play (hướng dẫn chỉ có H.264).
+- Bước 8 (VM sạch) thử bằng container Docker ubuntu:24.04 chạy systemd thay vì snapshot VMware.
+- install.sh cài thêm logrotate (image tối giản không có sẵn) và socat (đầu nhận RTMPS giả của g4).
+Còn tồn:
+- Việc của bạn: cài trên VM VMware sạch và quay video (bước 8); video demo dự phòng (bước 9); phần cloud của G7 (Azure, DuckDNS, Vercel), sau đó gắn tag g7-xong; nhập khóa thật của YouTube/Facebook/Twitch ở tab Restream (G10 chỉ thử trường hợp bật khi chưa có khóa).
+- Chưa thử lại trong G10: sudo systemctl restart streamhub khi đang live (tự nối lại trong 10 giây), khởi động lại VM.
+- VM phát triển còn 4,4 GB FLV cũ trong /srv/streamhub/rec (bản G5 đến G9 không xoá). Dọn bằng: sudo find /srv/streamhub/rec -name '*.flv' -mmin +5 -delete (không có kênh nào đang ghi).
+- VM 4 vCPU không gánh nổi H.265/AV1 5 mức khi còn kênh khác đang live hoặc đang có job VOD. Hôm demo để H.264.
+- Video upload hiện "Converting" cả lúc đã chuyển mã xong mà đang chờ hàng đợi HLS.
+- 9.6 RTMP ngay trên web: tuỳ chọn, làm cuối.
+Lưu ý:
+- Lấy mật khẩu quản trị: sudo journalctl -u streamhub --no-pager | grep 'Admin password' | tail -1, đăng nhập rồi đổi ngay ở tab Account. Quên mật khẩu: xoá admin.passwordHash trong /etc/streamhub/config.json, sudo systemctl restart streamhub, mật khẩu mới in ra journal.
+- Chụp màn hình trang quản trị thì để khóa ở dạng chấm; QR Larix chứa khóa thật (khóa trong ảnh 28 thuộc kênh class-nt536 đã xoá).
+- Chrome không có GPU (hoặc tắt tăng tốc phần cứng) không phát được H.265; Edge và Chrome có GPU phát được cả H.265 lẫn AV1.
+Việc tiếp: đồng bộ PDF hướng dẫn với repo (05-f, 05-e ingest bằng header, 05-c g7, phụ lục), rồi 9.6 (tuỳ chọn).

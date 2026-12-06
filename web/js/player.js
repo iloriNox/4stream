@@ -3,6 +3,25 @@ import { parseMpd } from './dash.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function hevcCodec(b, at, entry) {
+  const space = ['', 'A', 'B', 'C'][b[at + 1] >> 6];
+  let flags = 0;
+  for (let k = 0; k < 4; k++) flags = flags * 256 + b[at + 2 + k];
+  let reversed = 0;
+  for (let k = 0; k < 32; k++) reversed = reversed * 2 + (Math.floor(flags / 2 ** k) % 2);
+  const constraints = [...b.slice(at + 6, at + 12)];
+  while (constraints.length && !constraints.at(-1)) constraints.pop();
+  const tier = `${b[at + 1] & 0x20 ? 'H' : 'L'}${b[at + 12]}`;
+  const parts = [`${entry}.${space}${b[at + 1] & 0x1f}`, reversed.toString(16), tier];
+  return [...parts, ...constraints.map((c) => c.toString(16))].join('.');
+}
+
+function av1Codec(b, at) {
+  const depth = b[at + 2] & 0x40 ? (b[at + 2] & 0x20 ? 12 : 10) : 8;
+  return `av01.${b[at + 1] >> 5}.${String(b[at + 1] & 0x1f).padStart(2, '0')}${b[at + 2] & 0x80 ? 'H' : 'M'}`
+    + `.${String(depth).padStart(2, '0')}`;
+}
+
 export function codecsOf(init) {
   const bytes = new Uint8Array(init);
   const find = (name) => {
@@ -13,10 +32,11 @@ export function codecsOf(init) {
   };
   const codecs = [];
   const avc = find('avcC');
-  if (avc > 0) {
-    const hex = [1, 2, 3].map((k) => bytes[avc + k].toString(16).padStart(2, '0'));
-    codecs.push('avc1.' + hex.join(''));
-  }
+  const hevc = find('hvcC');
+  const av1 = find('av1C');
+  if (avc > 0) codecs.push('avc1.' + [1, 2, 3].map((k) => bytes[avc + k].toString(16).padStart(2, '0')).join(''));
+  if (hevc > 0) codecs.push(hevcCodec(bytes, hevc, find('hvc1') > 0 ? 'hvc1' : 'hev1'));
+  if (av1 > 0) codecs.push(av1Codec(bytes, av1));
   if (find('mp4a') > 0) codecs.push('mp4a.40.2');
   return codecs.join(',');
 }
@@ -76,6 +96,7 @@ export class Player extends EventTarget {
     if (!playlist.live) source.duration = last.start + last.duration;
 
     const inits = await this.getInits(playlist);
+    if (inits.some(({ type }) => !MediaSource.isTypeSupported(type))) throw new Error('codec');
     this.source = source;
     this.tracks = inits.map(({ type }) => ({ type, buffer: source.addSourceBuffer(type) }));
     await Promise.all(inits.map(({ data }, i) => this.append(this.tracks[i], data)));

@@ -17,7 +17,7 @@ let ending = false;
 const NEED_HTTPS = 'Camera and screen need HTTPS. Open this page on the https:// link.';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const source = () => document.querySelector('input[name="source"]:checked').value;
-const target = () => `${ORIGIN}/api/ingest/${encodeURIComponent(key.value.trim())}`;
+const send = (url, body) => fetch(url, { method: 'POST', body, headers: { 'X-Stream-Key': key.value.trim() } });
 
 function say(text, kind = '') {
   $('msg').textContent = text;
@@ -55,13 +55,13 @@ function halt(text) {
 async function pump() {
   if (sending) return;
   if (!queue.length) {
-    if (ending) fetch(`${target()}/stop`, { method: 'POST' }).catch(() => {});
+    if (ending) send(`${ORIGIN}/api/ingest/stop`).catch(() => {});
     ending = false;
     return;
   }
   sending = true;
   try {
-    const response = await fetch(`${target()}?seq=${seq}`, { method: 'POST', body: queue[0] });
+    const response = await send(`${ORIGIN}/api/ingest?seq=${seq}`, queue[0]);
     if (response.status === 403) halt('Wrong stream key. Check it and try again.');
     else if (response.status === 409) halt('The server stopped this stream. The channel may be live from elsewhere.');
     else if (!response.ok) throw new Error(`HTTP ${response.status}`);

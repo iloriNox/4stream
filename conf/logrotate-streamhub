@@ -1,0 +1,23 @@
+/var/log/streamhub/app.log /var/log/streamhub/ffmpeg/*.log {
+    su streamhub streamhub
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}
+
+/usr/local/nginx/logs/*.log /var/log/streamhub/rtmp-access.log {
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    sharedscripts
+    postrotate
+        [ -f /usr/local/nginx/logs/nginx.pid ] && kill -USR1 "$(cat /usr/local/nginx/logs/nginx.pid)"
+    endscript
+}

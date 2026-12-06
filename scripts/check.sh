@@ -15,8 +15,8 @@ g2() { ok "VOD file sample.mp4"   "test -s /srv/streamhub/vod/sample.mp4"
        ok "HLS playlist 200"      "curl -sfI http://localhost/hls/vod-sample/master.m3u8"
        ok "HLS fMP4 segments"     "ls /srv/streamhub/hls/vod-sample/*/ | grep -q 'seg-00000.m4s'"
        ok "CORS header"           "curl -sI http://localhost/hls/vod-sample/master.m3u8 | grep -qi access-control-allow-origin"; }
-test_on()  { sudo -n rm -f /srv/streamhub/rec/test-* /srv/streamhub/vod/test-*
-             bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 16 >/dev/null 2>&1 & sleep 12; }
+rm_test()  { sudo -n rm -f /srv/streamhub/{rec,vod}/test-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*; }
+test_on()  { rm_test; bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 16 >/dev/null 2>&1 & sleep 12; }
 level()    { curl -sf http://localhost/hls/test/$(curl -sf http://localhost/hls/test/master.m3u8 | grep -m1 m3u8); }
 live_on()  { test_on; level | grep -q m4s; }
 live_off() { wait; sleep 2; level | grep -q ENDLIST; }
@@ -44,7 +44,7 @@ g6() { test_on
        wait; }
 cert_ok()  { echo | openssl s_client -connect "$DOMAIN:443" -servername "$DOMAIN" 2>/dev/null |
              openssl x509 -noout -checkend 604800; }
-g7() { [ "$DOMAIN" = your-name.duckdns.org ] && { echo "SKIP g7: run scripts/set-domain.sh first"; return; }
+g7() { [[ $DOMAIN == your-name.* ]] && { echo "SKIP g7: run scripts/set-domain.sh first"; return; }
        ok "HTTPS /api/health 200"  "curl -sf https://$DOMAIN/api/health"
        ok "Cert valid 7+ days"     "cert_ok"
        ok "API CORS for Vercel"    "curl -sI https://$DOMAIN/api/health | grep -qi access-control-allow-origin"
@@ -72,7 +72,9 @@ sse()      { curl -sN --max-time 2 -D - -o /dev/null "localhost/api/events?c=$1"
 post()     { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: text/plain' -d "$2" "localhost$1"; }
 chat_429() { post /api/chat '{"c":"test","name":"check","text":"check"}' >/dev/null
              post /api/chat '{"c":"test","name":"check","text":"check"}' | grep -qx 429; }
-last_vod() { curl -s localhost/api/vod | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4; }
+ingest_bad() { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Stream-Key: wrong' -d x \
+               'localhost/api/ingest?seq=0'; }
+last_vod() { curl -s localhost/api/vod | grep -o '"id":"[^"]*"[^}]*"status":"ready"' | head -1 | cut -d'"' -f4; }
 g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | grep -q '\['"
        ok "SSE event-stream"        "sse main | grep -qi 'text/event-stream'"
        ok "SSE unknown channel 404" "sse nope | grep -q ' 404'"
@@ -82,11 +84,31 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "QR library"              "test -s /opt/streamhub/web/vendor/qrcode.js"
        ok "Latest VOD thumbnail"    "curl -sf -o /dev/null localhost/hls/vod-\$(last_vod)/thumb.jpg"
        ok "Chat one per second"     "chat_429"
-       ok "Wrong ingest key 403"    "post '/api/ingest/wrong?seq=0' x | grep -qx 403"; }
+       ok "Wrong ingest key 403"    "ingest_bad | grep -qx 403"; }
+admin_api() { curl -s -o /dev/null -w '%{http_code}' "localhost/api/admin/$1"; }
+app_json()  { tail -n 1 /var/log/streamhub/app.log | node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'; }
+recording() { ls /srv/streamhub/rec | grep -q '^test-'; }
+RTMP_LOG=/var/log/streamhub/rtmp-access.log
+no_keys()   { git rev-parse --git-dir && ! git grep -qE '[0-9a-f]{24}' -- conf server web/js admin scripts; }
+g10() { ok "Services start at boot"   "systemctl is-enabled --quiet nginx streamhub"
+        ok "Admin page 200"           "curl -sf localhost/admin/ | grep -q admin.js"
+        ok "Admin page not in frames" "curl -sI localhost/admin/ | grep -qi 'x-frame-options: deny'"
+        ok "Admin API needs login"    "test \$(admin_api channels) = 401"
+        ok "Admin password hashed"    "sudo -n grep -q scrypt /etc/streamhub/config.json"
+        ok "App log is JSON lines"    "app_json"
+        ok "logrotate config valid"   "! sudo -n logrotate -d /etc/logrotate.d/streamhub 2>&1 | grep -q ^error"
+        test_on
+        ok "Recording started by API" "recording"
+        wait
+        ok "RTMP log has no keys"     "grep -q PUBLISH $RTMP_LOG && ! grep -qE '[0-9a-f]{24}' $RTMP_LOG"
+        ok "No stream keys in repo"   "no_keys"
+        ok "README run steps"         "grep -q 'install.sh' README.md"; }
 # g2() add in G2, g3() in G3, ...
 
 # ---- Check g1 - gN  ----
+[[ ${1:-} =~ ^g[0-9]+$ ]] || { echo "usage: bash scripts/check.sh gN"; exit 2; }
 for i in $(seq 1 "${1#g}"); do                  # Ex: check.sh g4: run g1 - g4
   if declare -F "g$i" >/dev/null; then "g$i"; else echo "ERROR missing g$i"; FAIL=1; fi
 done
+[ "${1#g}" -ge 3 ] && { sleep 2; rm_test; }
 exit ${FAIL:-0}

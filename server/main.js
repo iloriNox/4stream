@@ -1,5 +1,5 @@
 const http = require('node:http');
-const { fail, readBody, readBytes, readJson } = require('./http.js');
+const { fail, ipOf, readBody, readBytes, readJson } = require('./http.js');
 const { getStats, beacon } = require('./stats.js');
 const restream = require('./restream.js');
 const live = require('./live.js');
@@ -8,8 +8,9 @@ const events = require('./events.js');
 const ingest = require('./ingest.js');
 const { applySrt } = require('./srt.js');
 const { watchVod, listVod } = require('./vod.js');
-
-const ipOf = (req) => req.headers['x-real-ip'] || req.socket.remoteAddress;
+const admin = require('./admin.js');
+const auth = require('./auth.js');
+const log = require('./logger.js');
 
 const routes = {
   'GET /api/health': async () => ({ ok: true }),
@@ -26,10 +27,10 @@ const hooks = {
 };
 
 async function handleIngest(req, path, url) {
-  const [, key, stop] = /^\/api\/ingest\/([^/]+)(\/stop)?$/.exec(path) || [];
-  if (!key || req.method !== 'POST') throw fail(404, 'Not found');
-  if (stop) return ingest.stop(decodeURIComponent(key));
-  return ingest.push(decodeURIComponent(key), Number(url.searchParams.get('seq')), await readBytes(req, 8e6));
+  if (req.method !== 'POST') throw fail(404, 'Not found');
+  const key = String(req.headers['x-stream-key'] || '');
+  if (path.endsWith('/stop')) return ingest.stop(key);
+  return ingest.push(key, Number(url.searchParams.get('seq')), await readBytes(req, 8e6));
 }
 
 function reply(res, status, data) {
@@ -53,22 +54,24 @@ http.createServer(async (req, res) => {
     if (!path.startsWith('/api/admin/')) {
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Stream-Key');
     }
     if (req.method === 'OPTIONS') return reply(res, 204);
-    if (path.startsWith('/api/ingest/')) return reply(res, 200, (await handleIngest(req, path, url)) || {});
-    const handler = routes[`${req.method === 'HEAD' ? 'GET' : req.method} ${path}`];
+    if (/^\/api\/ingest(\/stop)?$/.test(path)) return reply(res, 200, (await handleIngest(req, path, url)) || {});
+    const handler = path.startsWith('/api/admin/') ? admin.handle
+      : routes[`${req.method === 'HEAD' ? 'GET' : req.method} ${path}`];
     if (!handler) return reply(res, 404);
     const data = await handler(req, res, url);
     if (!res.headersSent) reply(res, data === undefined ? 204 : 200, data);
   } catch (err) {
     if (err.status) return res.headersSent || reply(res, err.status, { error: err.message });
-    console.error(new Date().toISOString(), req.method, path, err.message);
+    log.error('api.error', { method: req.method, path, error: err.message });
     if (!res.headersSent) reply(res, 500);
   }
-}).listen(8090, '127.0.0.1', () => console.log('StreamHub server on 127.0.0.1:8090'));
+}).listen(8090, '127.0.0.1', () => log.info('server.start', { port: 8090 }));
 
+auth.ensurePassword();
 restream.watch();
-live.resume().catch((err) => console.error('resume:', err.message));
+live.resume().catch((err) => log.error('resume.failed', { error: err.message }));
 applySrt();
 watchVod();

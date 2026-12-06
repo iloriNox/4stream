@@ -1,6 +1,172 @@
 # StreamHub
 
-Hệ thống streaming NT536 Project 3. Hướng dẫn cài đặt hoàn thiện ở G10. Nhật ký bàn giao: [HANDOFF.md](HANDOFF.md).
+Hệ thống streaming của NT536 Project 3: phát live bằng RTMP, SRT hoặc ngay trên trình duyệt, xem bằng HLS và
+MPEG-DASH với player tự viết, tự đổi chất lượng theo mạng, ghi hình thành thư viện VOD, restream lên YouTube,
+Facebook, Twitch, và một trang quản trị để vận hành toàn bộ. Nhật ký bàn giao từng phần: [HANDOFF.md](HANDOFF.md).
+
+## Tính năng và nơi xem
+
+| Tính năng | Ở đâu |
+|---|---|
+| Trang chủ: kênh đang live, xem tiếp, bản ghi mới | `/` |
+| Xem live (HLS, 5 mức 144p đến 720p, tự đổi theo mạng) | `/watch.html?c=main` |
+| Xem live bản MPEG-DASH | `/watch.html?c=main&p=dash` |
+| Xem VOD, nhớ chỗ đang xem | `/watch.html?v=vod-sample` |
+| Thư viện bản ghi và video tải lên | `/library.html` |
+| Lịch sử xem | `/history.html` |
+| Phát từ camera hoặc màn hình của trình duyệt | `/broadcast.html` |
+| Thống kê luồng (bitrate, fps, độ phân giải, số người xem) | `/dashboard.html` |
+| Quản trị: kênh và khóa, restream, chất lượng, video, SRT, log, mật khẩu | `/admin/` |
+| VOD qua RTMP (VLC) | `rtmp://<IP>/vod/sample.mp4` |
+
+## Kiến trúc
+
+```
+OBS, Larix (RTMP)  ─┐                         ┌─ HLS fMP4 5 mức ── /hls/<kênh>/master.m3u8
+OBS, Larix (SRT)   ─┼─ nginx-rtmp :1935 ── FFmpeg (một tiến trình mỗi kênh) ─┼─ DASH ── /dash/<kênh>/manifest.mpd
+Trình duyệt (HTTP) ─┘        │                └─ ảnh thu nhỏ thumb.jpg
+                             ├─ ghi FLV ── record-done.sh ── MP4 ── thư viện VOD (HLS)
+                             └─ FFmpeg -c copy ── YouTube, Facebook (RTMPS), Twitch
+Node.js :8090 (server/): hook on_publish, API, SSE chat, upload, trang quản trị. nginx :80/:443 phục vụ web và media.
+```
+
+Không dùng framework. Phần streaming (player HLS và DASH, thuật toán ABR, phát từ trình duyệt, máy chủ Node) tự viết.
+
+## Yêu cầu máy chủ
+
+- Ubuntu Server 24.04 LTS, 2 vCPU trở lên, 4 GB RAM, 20 GB ổ đĩa.
+- Mở cổng 22, 80, 443, 1935 (TCP) và 9000 (UDP, cho SRT).
+- Tài khoản có quyền `sudo`.
+
+## Cài đặt bằng một lệnh
+
+```bash
+sudo apt-get install -y git
+git clone https://github.com/<tài-khoản>/streamhub.git
+cd streamhub
+sudo bash scripts/install.sh
+```
+
+Lần đầu mất khoảng 5 phút vì phải biên dịch nginx. Script làm lần lượt:
+
+1. Cài gói cần thiết (`ffmpeg`, `logrotate`, `socat`, công cụ biên dịch), biên dịch nginx 1.30.8 kèm module RTMP, cài
+   Node.js 24.
+2. Tạo user `streamhub` và các thư mục `/srv/streamhub/{vod,hls,dash,rec,uploads}`, `/var/log/streamhub`.
+3. Tạo `/etc/streamhub/config.json` (quyền 600) từ `conf/config.example.json` nếu chưa có, rồi sinh khóa ngẫu nhiên
+   cho từng kênh và passphrase SRT.
+4. Chép cấu hình nginx, web, server, trang quản trị và luật xoay log `/etc/logrotate.d/streamhub`.
+5. Kiểm tra cấu hình nginx, bật và khởi động lại `nginx`, `streamhub` (tự chạy khi máy khởi động).
+
+Chạy lại script bất cứ lúc nào để cập nhật sau khi `git pull`. Khóa, mật khẩu và cấu hình đã có được giữ nguyên.
+Không chạy lúc đang phát thật: nginx khởi động lại thì bản ghi của buổi đó không thành MP4.
+
+## Đăng nhập trang quản trị
+
+Lần chạy đầu, server tạo mật khẩu quản trị ngẫu nhiên và in ra log đúng một lần:
+
+```bash
+sudo journalctl -u streamhub | grep "Admin password"
+```
+
+Mở `http://<IP>/admin/`, đăng nhập, vào tab **Account** đổi mật khẩu khác (tối thiểu 8 ký tự). Mật khẩu chỉ được lưu
+dạng băm scrypt. Sai 5 lần thì khóa 5 phút. Mỗi lần đăng nhập dùng được tối đa 12 giờ.
+
+| Tab | Làm được gì |
+|---|---|
+| Overview | CPU, RAM, mạng, ổ đĩa, đồ thị 60 giây, các kênh đang live |
+| Channels | Thêm, xóa kênh; xem, sao chép, đổi khóa; bật tắt ghi hình (áp dụng ngay khi đang live); QR cho Larix |
+| Restream | Bật tắt từng nền tảng, đổi kênh nguồn, URL, khóa (khóa đã lưu không hiện lại) |
+| Quality | Chọn codec H.264, H.265 hoặc AV1, tốc độ mã hóa, thêm bớt mức chất lượng |
+| Videos | Tải video lên (tối đa 4 GB), đổi tên, xóa |
+| SRT | Cổng, độ trễ, passphrase, kênh nhận |
+| Logs | Xem 200 dòng cuối của từng file log, lọc theo mức, tự cập nhật |
+
+## Phát thử
+
+| Nguồn | Cách làm |
+|---|---|
+| OBS | Settings → Stream: Server `rtmp://<IP>/live`, Stream Key lấy ở tab Channels (hoặc `bash scripts/key.sh main`) |
+| Larix trên điện thoại | Tab Channels → **Larix QR**, quét bằng camera điện thoại |
+| SRT (OBS, Larix) | `srt://<IP>:9000?mode=caller&passphrase=<passphrase>&pbkeylen=16`, passphrase ở tab SRT |
+| Trình duyệt | Mở `/broadcast.html` trên link HTTPS, dán khóa kênh `phone`, chọn camera hoặc màn hình |
+| Không có camera | `bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 60` phát hình thử 60 giây vào kênh `test` |
+
+Sai khóa thì bị từ chối. Mỗi kênh chỉ nhận một nguồn phát cùng lúc.
+
+## Video VOD
+
+- Tải lên ở tab **Videos** của trang quản trị. File không phải H.264/AAC được chuyển mã, video không có tiếng được
+  thêm track câm, rồi cắt thành HLS 5 mức.
+- Hoặc tạo video mẫu cho `rtmp://<IP>/vod/sample.mp4` và `/watch.html?v=vod-sample`:
+
+```bash
+sudo bash scripts/vod-sample.sh <video.mp4>
+```
+
+- Mỗi buổi live được ghi lại (nếu kênh bật **Record**), hết buổi tự thành MP4 và hiện trong thư viện.
+
+## Tên miền, HTTPS và web trên Vercel
+
+1. Tạo tên miền miễn phí ở DuckDNS trỏ về IP máy chủ.
+2. Trên máy chủ: `sudo bash scripts/https.sh <tên>.duckdns.org <email>` (xin chứng chỉ Let's Encrypt, tự gia hạn).
+3. Trong repo: `bash scripts/set-domain.sh <tên>.duckdns.org <dự-án>.vercel.app`, commit và push.
+4. Trên Vercel: import repo, Root Directory là `web`, deploy. Web chạy trên Vercel, media đi qua CDN của Vercel
+   (`/cdn/hls/`, `/cdn/dash/`), API và trang quản trị gọi thẳng máy chủ.
+5. Giờ máy chủ hoạt động ghi ở `SERVER_HOURS` trong `web/config.js`. Ngoài giờ, trang báo "The server is resting" và
+   tự mở lại khi máy chủ bật.
+
+## Kiểm tra
+
+```bash
+sudo -v
+bash scripts/check.sh g10
+```
+
+Script chạy lần lượt kiểm tra của G1 đến G10 và in `OK` hoặc `ERROR` cho từng mục (khoảng 70 giây, có phát thử vào
+kênh `test`). `g7` in `SKIP` cho đến khi chạy `set-domain.sh`.
+
+## Log
+
+| File | Nội dung |
+|---|---|
+| `/var/log/streamhub/app.log` | Sự kiện của server, mỗi dòng một JSON: publish, ghi hình, restream, upload, đăng nhập |
+| `/var/log/streamhub/rtmp-access.log` | Mỗi phiên RTMP: IP, lệnh (PUBLISH, PLAY), ứng dụng, lượng dữ liệu, thời lượng. Không ghi tên luồng vì lúc PUBLISH tên luồng chính là khóa |
+| `/var/log/streamhub/ffmpeg/*.log` | Từng tiến trình FFmpeg: `transcode-<kênh>`, `relay-<nền tảng>`, `srt`, `ingest`, `vod` |
+| `/usr/local/nginx/logs/access.log`, `error.log` | Truy cập HTTP và lỗi của nginx |
+| `journalctl -u streamhub` | Đầu ra của dịch vụ Node |
+
+Khóa và passphrase được thay bằng `***` trước khi ghi log. Log xoay vòng hằng ngày, giữ 14 ngày, file cũ được nén.
+
+## Bảo mật
+
+- Khóa kênh, khóa nền tảng, passphrase SRT và mật khẩu quản trị (dạng băm) chỉ nằm trong `/etc/streamhub/config.json`,
+  quyền 600, không bao giờ vào repo (`.gitignore` chặn `config.json`, `.env`, `*.key`, `*.pem`).
+- `/stat` và `/control/` của nginx chỉ mở cho localhost. Trang quản trị không cho nhúng iframe, cookie `HttpOnly`,
+  `SameSite=Strict`, thêm `Secure` khi chạy HTTPS.
+- Phát từ trình duyệt gửi khóa trong header `X-Stream-Key`, không đặt trong URL, nên khóa không vào log truy cập.
+- Máy chủ không mã hóa lại khi restream, chỉ chép luồng (`-c copy`).
+
+## Cấu trúc repo
+
+```
+admin/      trang quản trị (HTML, CSS, JS)
+conf/       nginx.conf, locations.conf, https.template, streamhub.service, logrotate, config.example.json
+scripts/    install.sh, check.sh, key.sh, fake-live.sh, fake-sinks.sh, vod-sample.sh, https.sh, set-domain.sh
+server/     máy chủ Node: main.js, live.js, ladder.js, vod.js, restream.js, srt.js, admin.js, auth.js, ...
+web/        trang web và player: watch, library, history, broadcast, dashboard; js/player.js, hls.js, dash.js, abr.js
+evidence/   minh chứng theo từng phần
+```
+
+## Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| OBS báo không kết nối được | Kiểm tra cổng 1935 đã mở, khóa đúng kênh (tab Channels) |
+| Trang xem báo "Channel main is not live yet" | Chưa có nguồn phát, hoặc FFmpeg đang khởi động (đợi vài giây). Xem `ffmpeg/transcode-main.log` |
+| Trang xem báo không phát được định dạng video | Đang dùng H.265 hoặc AV1 mà trình duyệt không hỗ trợ: tab Quality chọn lại H.264 |
+| Restream báo Retrying | Khóa nền tảng sai hoặc nền tảng chưa tạo buổi live. Xem `ffmpeg/relay-<tên>.log` |
+| Không đăng nhập được trang quản trị | Lấy lại mật khẩu đầu bằng `journalctl` ở trên. Quên mật khẩu đã đổi: xóa `admin.passwordHash` trong `config.json` rồi `sudo systemctl restart streamhub` để tạo mật khẩu mới |
+| `check.sh` báo `sudo` | Chạy `sudo -v` trước để `sudo -n` trong script dùng được |
 
 ## Thư viện bên ngoài
 
@@ -12,3 +178,5 @@ Ngoài phần streaming chỉ dùng:
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (Kazuhiko Arase), `web/vendor/qrcode.js` | Vẽ mã QR chia sẻ và QR Larix | MIT |
 | [Manrope](https://github.com/sharanda/manrope) (Mikhail Sharanda), `web/fonts/` | Font chữ duy nhất của web | SIL Open Font License 1.1 |
 | [Lucide](https://lucide.dev), `web/img/icons.svg` | Biểu tượng | ISC |
+
+Công cụ chạy trên máy chủ: nginx và [nginx-rtmp-module](https://github.com/arut/nginx-rtmp-module), FFmpeg, Node.js.

@@ -31,6 +31,6 @@ $('search').addEventListener('input', render);
 guard(async () => {
   const all = await getJson('/api/vod');
   videos = all.filter((v) => v.status === 'ready');
-  busy = all.filter((v) => v.status === 'processing').length;
+  busy = all.filter((v) => v.status === 'processing' || v.status === 'converting').length;
   render();
 });

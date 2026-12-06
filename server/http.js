@@ -1,4 +1,5 @@
 const fail = (status, message) => Object.assign(new Error(message), { status });
+const ipOf = (req) => req.headers['x-real-ip'] || req.socket.remoteAddress;
 
 const readBytes = (req, limit) => new Promise((resolve, reject) => {
   const chunks = [];
@@ -22,4 +23,4 @@ const readJson = async (req) => {
   }
 };
 
-module.exports = { fail, readBytes, readBody, readJson };
+module.exports = { fail, ipOf, readBytes, readBody, readJson };
