@@ -356,6 +356,7 @@ Quyết định:
 Sửa lỗi trong lúc làm:
 - Live 1440p tụt về 144p sau vài giây: mức copy (đoạn 2 giây) có cạnh live chậm hơn các mức mã hoá khoảng một GOP (đo: mức mã hoá chậm 2 đến 4 giây, mức copy 4 đến 5,7 giây khi máy tải nặng), player đặt độ trễ 3 giây theo mức thấp nên hết đệm ở mức copy. Đã kiểm tra PDT trừ tfdt bằng nhau ở mọi mức (chuyển mức theo PDT là đúng). Sửa: độ trễ theo target lớn nhất (commit d905655) và luật lên mức ở trên. Thử +3 thì độ trễ 10 đến 11 giây nên chọn +2.
 - Hàng đợi chuyển mã VOD: video mới tải lên được xếp trước bản chuyển mã lại cũ (unshift), chạy nice 19.
+- bash scripts/key.sh srt in ra undefined vì passphrase SRT đã chuyển vào từng kênh: nay dùng bash scripts/key.sh srt [kênh] (mặc định main).
 Kết quả đo:
 - Live sau khi sửa: giữ 1440p ổn định, độ trễ 5,6 đến 9,2 giây, đệm ở mức copy 1,6 đến 3,6 giây.
 - Kiểm tra mạng: Yếu về 144p (ước lượng 0,45 Mbps), Vừa về 480p (2,6 Mbps), Mạnh lên 1440p (21,4 Mbps). Từ 1440p bấm Yếu thì đứng hình một lần rồi chạy tiếp.
