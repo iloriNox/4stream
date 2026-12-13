@@ -1,4 +1,4 @@
-const DOMAIN = 'your-name.duckdns.org';
+const DOMAIN = '4stream.duckdns.org';
 const onVercel = location.hostname.endsWith('.vercel.app');
 
 export const ORIGIN = onVercel ? `https://${DOMAIN}` : location.origin;

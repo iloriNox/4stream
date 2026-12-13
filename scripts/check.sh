@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 NGX=/usr/local/nginx/sbin/nginx
 cd "$(dirname "$0")/.."
-DOMAIN="your-name.duckdns.org"
-WEB="your-project.vercel.app"
+DOMAIN="4stream.duckdns.org"
+WEB="4stream-nt536.vercel.app"
 ok() { if eval "$2" >/dev/null 2>&1; then echo "OK  $1"; else echo "ERROR  $1"; FAIL=1; fi; }
 
 # Check task
