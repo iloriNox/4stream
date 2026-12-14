@@ -110,8 +110,8 @@ sudo bash scripts/vod-sample.sh <video.mp4>
 1. Tạo tên miền miễn phí ở DuckDNS trỏ về IP máy chủ.
 2. Trên máy chủ: `sudo bash scripts/https.sh <tên>.duckdns.org <email>` (xin chứng chỉ Let's Encrypt, tự gia hạn).
 3. Trong repo: `bash scripts/set-domain.sh <tên>.duckdns.org <dự-án>.vercel.app`, commit và push.
-4. Trên Vercel: import repo, Root Directory là `web`, deploy. Web chạy trên Vercel, media đi qua CDN của Vercel
-   (`/cdn/hls/`, `/cdn/dash/`), API và trang quản trị gọi thẳng máy chủ.
+4. Trên Vercel: import repo, Root Directory là `web`, deploy. VOD qua HLS ưu tiên CDN của Vercel khi mở web từ
+   cả DuckDNS lẫn Vercel. Máy chủ gốc phục vụ live HLS/DASH, RTMP, API và trang quản trị.
 5. Giờ máy chủ hoạt động ghi ở `SERVER_HOURS` trong `web/config.js`. Ngoài giờ, trang báo "The server is resting" và
    tự mở lại khi máy chủ bật.
 

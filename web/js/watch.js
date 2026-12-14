@@ -3,7 +3,7 @@ import { RtmpPlayer } from './rtmp-player.js';
 import { MSE } from './mse.js';
 import { Abr } from './abr.js';
 import { drawChart, chartIndex } from './chart.js';
-import { MEDIA, ORIGIN } from '../config.js';
+import { ORIGIN, VOD_MEDIA } from '../config.js';
 import { guard } from './health.js';
 import { setupControls } from './controls.js';
 import { startChat } from './chat.js';
@@ -30,6 +30,7 @@ let title = channel ? `Channel ${channel}` : vod.replace(/^vod-/, '');
 const dash = Boolean(channel) && proto === 'dash';
 const format = rtmp ? 'RTMP' : dash ? 'DASH' : 'HLS';
 const path = dash ? `/dash/${channel}/manifest.mpd` : `/hls/${channel || vod}/master.m3u8`;
+const mediaBase = channel ? ORIGIN : VOD_MEDIA;
 $('title').textContent = title;
 document.title = `4Stream · ${title}`;
 setupShare(rtmpUrl);
@@ -120,7 +121,7 @@ async function start() {
   setStatus('load', 'Loading');
   controls.notice(null);
   controls.loading(true);
-  const bases = rtmp || player.query || MEDIA === ORIGIN ? [ORIGIN] : [MEDIA, ORIGIN];
+  const bases = rtmp || player.query || mediaBase === ORIGIN ? [ORIGIN] : [mediaBase, ORIGIN];
   for (const base of bases) {
     const result = await tryLoad(base);
     if (result === 'codec') return cannotPlay();
@@ -198,7 +199,7 @@ function addLog(text) {
 
 const netsim = $('netsim');
 const pickNet = (value) => {
-  const restart = MEDIA !== ORIGIN && Boolean(value) !== Boolean(player.query);
+  const restart = mediaBase !== ORIGIN && Boolean(value) !== Boolean(player.query);
   player.query = value ? `netsim=${value}` : '';
   press(netsim, value);
   $('netsim-hint').textContent = nets.find((n) => n[1] === value)[2];
