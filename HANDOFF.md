@@ -377,3 +377,51 @@ Lưu ý:
 - Người xem thử "Lan" đang bị cấm chat 10 phút trên kênh test (hết hạn tự gỡ); nguồn thử src1440 đã dừng.
 - Danh sách id giao diện cho đợt làm lại giao diện: docs/ui-hooks.md.
 Việc tiếp: cập nhật PDF hướng dẫn (v3.6) và Tong-ket-G0-G10.pdf.
+
+## G7 · Phần cloud: Azure, DuckDNS, Vercel · iloriNox · 2026-12-14
+Đã làm:
+- VM Azure (IP 20.2.80.74) chạy 4Stream. Tên miền 4stream.duckdns.org, chứng chỉ Let's Encrypt cấp ngày 13/12/2026, hết hạn 13/03/2027.
+- Web trên Vercel: 4stream-nt536.vercel.app (Root Directory web). Commit 7ac247c điền tên miền bằng set-domain.sh.
+- Commit 90ab2b7: VOD qua HLS luôn đi CDN của Vercel, kể cả khi mở web từ DuckDNS (VOD_MEDIA trong web/config.js). Live HLS/DASH, RTMP, API đi thẳng Azure. CSP hai bên cho phép tên miền còn lại; set-domain.sh sửa thêm conf/security.conf.
+- Tag g7-xong gắn vào 90ab2b7.
+Kiểm tra từ bên ngoài (16/12, máy Windows, không SSH vào VM Azure):
+- HTTPS, /api/health, /api/stats, /api/vod, CORS: đạt. Cổng 22 và 8090 đóng với máy lạ.
+- CDN: segment VOD có x-vercel-cache MISS rồi HIT, Cache-Control max-age=86400 immutable; playlist max-age=1.
+- Chrome trên cả hai link: VOD HLS 720p có tiếng, RTMP trên web (wss /api/rtmp) có tiếng; giả lập điện thoại không tràn ngang; không lỗi console.
+- ffprobe rtmp://4stream.duckdns.org/vod/sample.mp4 ra h264 1280x720 và aac. RTMPS 1936: TLS hợp lệ. SRT 9000 đến 9002: sai passphrase bị từ chối (BADSECRET).
+- An ninh: /stat 403, API admin 401, Studio và ingest sai khóa 403, chat tên Admin 400, bắn 700 yêu cầu thì có 429.
+Phát hiện (sửa ở mục kế tiếp):
+- Cổng 80 vẫn phục vụ cả trang: mật khẩu admin đi dạng rõ, camera trong Studio không chạy trên http.
+- DuckDNS không nhận URL không có đuôi .html (/library, /watch?v=...), trong khi Vercel dùng dạng này.
+- /admin trên Vercel ra trang 404 vỡ giao diện vì CSP chặn style của trang lỗi mặc định.
+- Tên segment VOD cố định (seg-00000.m4s), cache 1 ngày: chuyển mã lại thì CDN có thể trả bản cũ.
+- Trang chủ còn ghi 5 mức tới 720p. README chỉ ghi tải video ở trang quản trị, web không có lối vào upload cho người phát.
+Chưa thử (cần nguồn phát): live HLS/DASH, ABR khi live, camera, OBS, ghi hình, restream thật, 50 người xem trên Azure.
+Việc tiếp: Sửa sau G7.
+
+## Sửa sau G7 · HTTPS bắt buộc, URL gọn, trang 404, upload cho người phát · iloriNox · 2026-12-16
+Đã làm:
+- conf/https.template: thêm khối cổng 80 cho đúng tên miền. /.well-known/acme-challenge/ phục vụ từ /opt/4stream/web để certbot gia hạn, còn lại 301 sang https://$host$request_uri. Khối mặc định cổng 80 (gõ IP, localhost) vẫn là HTTP nên check.sh và các lệnh nội bộ không đổi.
+- conf/locations.conf: error_page 404 /404.html; location / dùng try_files $uri $uri.html $uri/ =404 nên mở được /library, /watch?v=... như trên Vercel; /admin chuyển 301 sang /admin/.
+- web/404.html: trang lỗi cùng giao diện, dùng đường dẫn tuyệt đối (/css, /img, /js) vì trang này hiện ở mọi URL sai. Vercel tự dùng file này cho lỗi 404.
+- web/vercel.json: redirects /admin/:path* sang https://4stream.duckdns.org/admin/:path* (307). set-domain.sh vẫn thay được tên miền trong file này.
+- Upload cho người dùng: người phát có khóa kênh tải video ở Studio, tab Videos (tối đa 2 GB). Tính năng có từ G9.8 nhưng web không có lối vào và README chỉ ghi trang quản trị. Thêm nút "Upload a video" ở Library (id upload-link) mở studio.html#videos; mở khóa xong Studio vào thẳng tab Videos khi địa chỉ có #videos; màn hình mở khóa ghi rõ "to go live or upload videos".
+- README: mục Video VOD ghi hai cách tải lên (Studio 2 GB cho người phát, trang quản trị 4 GB); bảng trang thay broadcast.html bằng studio.html, thang 7 mức tới 1440p; mục tên miền thêm bước chuyển HTTPS và /admin trên Vercel.
+- server/vod.js: mỗi lần chuyển mã VOD có mã phiên Date.now().toString(36), tên đoạn thành seg-<mã>-00000.m4s và init-<mã>-720p.mp4. Video cũ giữ tên cũ vì không chuyển mã lại.
+- web/index.html: "up to seven quality levels, 144p to 1440p".
+- check.sh: g2 và hàm netsim không còn giả định tên seg-00000 (đọc tên đoạn từ playlist); g7 thêm HTTP goes to HTTPS, Vercel /admin to VM, Vercel 404 page; g9 thêm Library links to upload; g10 thêm Clean URLs, 404 page, /admin goes to /admin/.
+- docs/ui-hooks.md: thêm upload-link và #videos.
+Đã thử trên VM phát triển:
+- install.sh và nginx -t đạt; /library, /watch?v=vod-sample ra 200; /nope ra 404 với trang Page not found; /admin ra 301.
+- Chứng chỉ tự ký 1 ngày cho streamhub-dev.test: HTTP 301 sang HTTPS, giữ nguyên đường dẫn và query; /.well-known/acme-challenge/ không bị chuyển; HTTPS /library 200 qua HTTP/2; https /admin 301 sang /admin/; localhost vẫn HTTP 200. Xoá chứng chỉ thử, chạy lại install.sh, https.d trống.
+- Upload bằng khóa kênh test trên Chrome: Library → Upload a video → Studio → chọn file 1080p 20 giây → Uploaded → Ready → phát 1920x1080. Không có khóa thì 403. Tên đoạn có mã phiên (seg-mxpp1qxv-00000.m4s). Hai video thử (user-upload, my-trip) đã xoá bằng API xoá của Studio.
+- Vercel sau khi push: /library có nút upload, /admin 307 sang https://4stream.duckdns.org/admin/, /nope ra trang 404 mới.
+check.sh g10 trên VM phát triển: 79 OK, 1 ERROR (HTTP goes to HTTPS, chờ VM Azure cập nhật).
+Minh chứng: Captures/Sua-sau-G7 (23 hình, ngoài repo): 1–7 code; 8 cài và thử URL gọn, 404, /admin; 9–11 thử chuyển HTTPS bằng chứng chỉ tự ký rồi gỡ; 12–18 người dùng tải video qua Studio đến khi phát; 19 không có khóa bị 403 và tên đoạn có mã phiên; 20–21 trang 404 và /admin trên Vercel.
+Việc bạn cần làm trên VM Azure:
+- Trong thư mục repo: git pull && sudo bash scripts/install.sh && bash scripts/check.sh g10 (phải hết ERROR).
+- Mở http://4stream.duckdns.org phải tự sang https; https://4stream.duckdns.org/library mở được.
+- Chạy sudo certbot renew --dry-run một lần để chắc gia hạn vẫn qua được cổng 80.
+Lưu ý:
+- Tải video vẫn cần khóa kênh; người xem ẩn danh không tải lên được, để người lạ không làm đầy ổ đĩa VM Azure (còn khoảng 25 GB).
+Việc tiếp: thử live trên Azure theo kịch bản demo, restream thật, dọn bản ghi thử trước buổi demo.
