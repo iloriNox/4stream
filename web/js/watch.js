@@ -10,7 +10,7 @@ import { startChat } from './chat.js';
 import { setupShare } from './share.js';
 import { startGlow } from './glow.js';
 import { resumePos, track } from './history.js';
-import { $, ago, clock, getJson, item, vodCard, vodTitle } from './ui.js';
+import { $, ago, clock, getJson, item, kindOf, vodCard, vodTitle } from './ui.js';
 
 const params = new URLSearchParams(location.search);
 const channel = params.get('c');
@@ -344,7 +344,7 @@ async function showVideo() {
     title = vodTitle(me);
     $('title').textContent = title;
     document.title = `4Stream · ${title}`;
-    $('meta').textContent = `${me.source === 'live' ? 'Live recording' : 'Upload'} · ${ago(me.createdAt)} · ` +
+    $('meta').textContent = `${kindOf(me)} · ${ago(me.createdAt)} · ` +
       clock(me.duration);
   }
   const next = list.filter((v) => v !== me).slice(0, 8);

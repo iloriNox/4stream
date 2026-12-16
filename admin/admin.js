@@ -354,7 +354,8 @@ function vodRow(v) {
       }
     }, 'btn-danger'));
   }
-  return cells(tr, [title, v.source === 'live' ? 'Live recording' : 'Upload', v.duration ? clock(v.duration) : '-',
+  const kind = v.source === 'live' ? 'Live recording' : v.guest ? 'Guest upload' : 'Upload';
+  return cells(tr, [title, kind, v.duration ? clock(v.duration) : '-',
     state(v.status, text), actions]);
 }
 

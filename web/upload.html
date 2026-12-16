@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Upload a video to 4Stream. No sign-up, no key.">
+  <meta name="theme-color" content="#0b0a22">
+  <title>4Stream · Upload</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="4Stream home">
+      <img src="img/logo.svg" alt="" width="30" height="34"><span><b>4</b>Stream</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+      <a href="library.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#film"/></svg>Library</a>
+      <a href="history.html"><svg class="i" aria-hidden="true"><use href="img/icons.svg#history"/></svg>History</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme">
+        <svg class="i icon-dark" aria-hidden="true"><use href="img/icons.svg#sun"/></svg>
+        <svg class="i icon-light" aria-hidden="true"><use href="img/icons.svg#moon"/></svg>
+      </button>
+      <a class="btn btn-gold golive-btn" href="studio.html" aria-label="Go live">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#video"/></svg><span>Go live</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page" id="main">
+    <div class="page-head">
+      <div>
+        <p class="kicker">Upload</p>
+        <h1>Share a video</h1>
+        <p class="muted">No sign-up and no key. Your video joins the Library after processing.</p>
+      </div>
+    </div>
+
+    <form class="panel form" id="upload-form">
+      <h2>Upload a video</h2>
+      <p class="muted">MP4, MOV, MKV or WebM up to 200 MB. This browser can keep 5 videos, 1 GB in total. One file
+        at a time. Delete a video to make room for another.</p>
+      <div class="copy-row">
+        <input id="upload-file" type="file" accept="video/*" aria-label="Video file" required>
+        <button class="btn btn-gold" type="submit" id="upload-send">
+          <svg class="i" aria-hidden="true"><use href="img/icons.svg#upload"/></svg>Upload
+        </button>
+      </div>
+      <div class="bar-track" id="upload-bar" hidden><i></i></div>
+      <p class="msg" id="upload-msg" role="status"></p>
+    </form>
+
+    <section class="panel" aria-labelledby="my-videos-title">
+      <h2 id="my-videos-title">Your uploads</h2>
+      <p class="hint-line" id="usage">Loading...</p>
+      <div class="bar-track" id="usage-bar"><i></i></div>
+      <ul class="video-list" id="video-list"></ul>
+      <p class="hint-line">Your uploads are linked to this browser. Have a channel key?
+        <a href="studio.html#videos">Open Studio</a> to upload files up to 2 GB.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>4Stream · Live and on-demand video for NT536</span>
+    <nav aria-label="Footer"><a href="dashboard.html">Server status</a><a href="library.html">Library</a></nav>
+  </footer>
+  <script type="module" src="js/upload.js"></script>
+</body>
+</html>

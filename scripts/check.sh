@@ -57,7 +57,8 @@ g7() { [[ $DOMAIN == your-name.* ]] && { echo "SKIP g7: run scripts/set-domain.s
        ok "RTMP 1935 open"         "timeout 5 bash -c '</dev/tcp/$DOMAIN/1935'"
        ok "HTTP goes to HTTPS"     "curl -sI http://$DOMAIN/ | grep -qi 'location: https://'"
        ok "Vercel /admin to VM"    "curl -sI https://$WEB/admin | grep -qi 'location: https://$DOMAIN/admin/'"
-       ok "Vercel 404 page"        "curl -s https://$WEB/nope | grep -q 'Page not found'"; }
+       ok "Vercel 404 page"        "curl -s https://$WEB/nope | grep -q 'Page not found'"
+       ok "Vercel upload page"     "curl -s https://$WEB/upload | grep -q upload.js"; }
 mpd()      { curl -s"$1" localhost/dash/test/manifest.mpd; }
 dash_seg() { ls /srv/4stream/dash/test | grep -m1 chunk; }
 SRT_LOG=/var/log/4stream/ffmpeg/srt-main.log
@@ -84,6 +85,13 @@ ingest_bad() { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Stream-Key: 
                'localhost/api/ingest?seq=0'; }
 studio()   { curl -s -o /dev/null -w '%{http_code}' -H "X-Stream-Key: $1" localhost/api/studio/me; }
 chat_name() { post /api/chat '{"c":"test","name":"Admin","text":"check"}'; }
+guest()    { curl -s -H "X-Guest-Id: $GID" "${@:2}" "localhost/api/guest/$1"; }
+guest_big() { GID=$(openssl rand -hex 16) guest upload -o /dev/null -w '%{http_code}' -m 5 -X POST \
+              -H 'Content-Length: 200000001'; }
+guest_flow() { GID=$(openssl rand -hex 16)
+  local id; id=$(guest 'upload?name=check-guest.mp4' -X POST --data-binary nope | cut -d'"' -f4)
+  [ -n "$id" ] && guest me | grep -q '"count":1' && ! curl -s localhost/api/vod | grep -q '"guest":"' &&
+  test "$(guest videos/delete -o /dev/null -w '%{http_code}' -X POST -d "{\"id\":\"$id\"}")" = 204; }
 last_vod() { curl -s localhost/api/vod | grep -o '"id":"[^"]*"[^}]*"status":"ready"' | head -1 | cut -d'"' -f4; }
 g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | grep -q '\['"
        ok "SSE event-stream"        "sse main | grep -qi 'text/event-stream'"
@@ -98,7 +106,11 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "RTMP client file 200"    "curl -sfI localhost/js/rtmp.js"
        ok "RTMP over WebSocket"     "node scripts/rtmp-check.mjs ws://localhost/api/rtmp vod sample.mp4"
        ok "Studio page 200"         "curl -sf localhost/studio.html | grep -q studio.js"
-       ok "Library links to upload" "curl -s localhost/library.html | grep -q studio.html#videos"
+       ok "Library links to upload" "curl -s localhost/library.html | grep -q upload.html"
+       ok "Guest upload page 200"   "curl -sf localhost/upload.html | grep -q upload.js"
+       ok "Guest needs an id (400)" "curl -s -o /dev/null -w '%{http_code}' localhost/api/guest/me | grep -qx 400"
+       ok "Guest file 200 MB max"   "guest_big | grep -qx 413"
+       ok "Guest upload and delete" "guest_flow"
        ok "Studio wrong key 403"    "studio wrong | grep -qx 403"
        ok "Studio opens with key"   "studio \$(bash scripts/key.sh test) | grep -qx 200"
        ok "Chat name Admin refused" "chat_name | grep -qx 400"; }

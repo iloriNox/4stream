@@ -44,8 +44,21 @@ export function icon(name) {
   return svg;
 }
 
-export function setIcon(button, name) {
-  button.querySelector('use').setAttribute('href', `img/icons.svg#${name}`);
+export function say(id, text, kind = '') {
+  $(id).textContent = text;
+  $(id).dataset.kind = kind;
+}
+
+export function button(text, name, onClick, extra = '') {
+  const b = el('button', `btn btn-ghost ${extra}`.trim());
+  b.type = 'button';
+  b.append(icon(name), text);
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+export function setIcon(target, name) {
+  target.querySelector('use').setAttribute('href', `img/icons.svg#${name}`);
 }
 
 export function card({ href, title, meta, image, badge, live, progress }) {
@@ -82,12 +95,13 @@ export function card({ href, title, meta, image, badge, live, progress }) {
 
 const STAMP = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
 const stamp = (ms) => new Date(ms).toLocaleString('en-GB', STAMP);
+export const kindOf = (v) => (v.source === 'live' ? 'Live recording' : v.guest ? 'Guest upload' : 'Upload');
 export const vodTitle = (v) => (v.source === 'live' ? `${v.title} · ${stamp(v.createdAt)}` : v.title);
 
 export const vodCard = (v) => card({
   href: `watch.html?v=vod-${encodeURIComponent(v.id)}`,
   title: vodTitle(v),
-  meta: `${v.source === 'live' ? 'Live recording' : 'Upload'} · ${ago(v.createdAt)}`,
+  meta: `${kindOf(v)} · ${ago(v.createdAt)}`,
   image: thumbOf(`vod-${v.id}`),
   badge: clock(v.duration),
 });

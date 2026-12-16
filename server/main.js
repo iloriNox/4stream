@@ -7,9 +7,10 @@ const netsim = require('./netsim.js');
 const events = require('./events.js');
 const ingest = require('./ingest.js');
 const { applySrt } = require('./srt.js');
-const { watchVod, listVod } = require('./vod.js');
+const { watchVod, listPublic } = require('./vod.js');
 const admin = require('./admin.js');
 const studio = require('./studio.js');
+const guest = require('./guest.js');
 const auth = require('./auth.js');
 const rtmpws = require('./rtmpws.js');
 const log = require('./logger.js');
@@ -17,7 +18,7 @@ const log = require('./logger.js');
 const routes = {
   'GET /api/health': async () => ({ ok: true }),
   'GET /api/stats': async () => ({ ...(await getStats()), relays: restream.relays() }),
-  'GET /api/vod': async () => listVod(),
+  'GET /api/vod': async () => listPublic(),
   'GET /api/events': async (req, res, url) => events.open(req, res, url.searchParams.get('c'), ipOf(req)),
   'POST /api/chat': async (req) => events.chat(ipOf(req), await readJson(req)),
   'POST /api/beacon': async (req) => beacon(await readBody(req)),
@@ -56,13 +57,14 @@ const server = http.createServer(async (req, res) => {
     if (!path.startsWith('/api/admin/')) {
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Stream-Key');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Stream-Key, X-Guest-Id');
     }
     if (req.method === 'OPTIONS') return reply(res, 204);
     if (/^\/api\/ingest(\/stop)?$/.test(path)) return reply(res, 200, (await handleIngest(req, path, url)) || {});
     const handler = path.startsWith('/api/admin/') ? admin.handle
       : path.startsWith('/api/studio/') ? studio.handle
-        : routes[`${req.method === 'HEAD' ? 'GET' : req.method} ${path}`];
+        : path.startsWith('/api/guest/') ? guest.handle
+          : routes[`${req.method === 'HEAD' ? 'GET' : req.method} ${path}`];
     if (!handler) return reply(res, 404);
     const data = await handler(req, res, url);
     if (!res.headersSent) reply(res, data === undefined ? 204 : 200, data);

@@ -186,10 +186,12 @@ function watchVod() {
 }
 
 const listVod = () => [...items].sort((a, b) => b.createdAt - a.createdAt);
+const listPublic = () => listVod().map(({ guest, ...v }) => (guest ? { ...v, guest: true } : v));
+const size = (n) => (n >= 1e9 ? `${n / 1e9} GB` : `${n / 1e6} MB`);
 
 function listAll() {
   const sending = [...uploading.values()].map((job) => ({ id: job.id, title: job.title, createdAt: job.createdAt,
-    channel: job.channel, source: 'upload', status: 'uploading',
+    channel: job.channel, guest: job.guest, bytes: job.total, source: 'upload', status: 'uploading',
     progress: Math.floor((100 * job.received) / job.total) }));
   return [...sending, ...listVod()];
 }
@@ -227,10 +229,11 @@ async function convert(id, raw) {
     args.push(...(audio === 'aac' ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '128k']));
     args.push('-movflags', '+faststart', out);
     await run(args, ['ignore', 'ignore', logFd]);
+    if (!items.some((x) => x.id === id)) return;
     fs.renameSync(out, `${DIR}/${id}.mp4`);
     log.info('vod.converted', { id, video, audio: audio || 'none' });
   } catch (err) {
-    update(id, { status: 'failed' });
+    if (items.some((x) => x.id === id)) update(id, { status: 'failed' });
     log.error('vod.convert.failed', { id, error: err.message });
   } finally {
     fs.closeSync(logFd);
@@ -239,19 +242,20 @@ async function convert(id, raw) {
   }
 }
 
-async function upload(req, name, { limit = 4e9, channel } = {}) {
+async function upload(req, name, { limit = 4e9, channel, guest, check } = {}) {
   const total = Number(req.headers['content-length']);
   if (!total) throw fail(411, 'The file size is missing');
-  if (total > limit) throw fail(413, `Files up to ${limit / 1e9} GB. Make the video shorter or smaller first.`);
-  const busy = [...uploading.values()].some((j) => j.channel === channel)
-    || items.some((x) => x.channel === channel && x.status === 'converting');
-  if (channel && busy) throw fail(409, 'One upload at a time. Wait until the last video says Processing or Ready.');
+  if (total > limit) throw fail(413, `Files up to ${size(limit)}. Make the video shorter or smaller first.`);
+  const mine = (x) => (channel && x.channel === channel) || (guest && x.guest === guest);
+  const busy = [...uploading.values()].some(mine) || items.some((x) => mine(x) && x.status === 'converting');
+  if (busy) throw fail(409, 'One upload at a time. Wait until the last video says Processing or Ready.');
+  check?.(total);
   const disk = fs.statfsSync(DIR);
   if (disk.bavail * disk.bsize < total * 3) throw fail(507, 'Not enough disk space for this file');
   const id = newId(name);
   const title = String(name).replace(/\.[^.]*$/, '').trim().slice(0, 80) || id;
   const raw = `${UPLOADS}/${id}.upload`;
-  const job = { id, title, channel, received: 0, total, createdAt: Date.now() };
+  const job = { id, title, channel, guest, received: 0, total, createdAt: Date.now() };
   uploading.set(id, job);
   try {
     req.on('data', (chunk) => { job.received += chunk.length; });
@@ -264,7 +268,8 @@ async function upload(req, name, { limit = 4e9, channel } = {}) {
   } finally {
     uploading.delete(id);
   }
-  update(id, { title, channel, custom: true, source: 'upload', status: 'converting', createdAt: job.createdAt });
+  update(id, { title, channel, guest, bytes: total, custom: true, source: 'upload', status: 'converting',
+    createdAt: job.createdAt });
   log.info('vod.uploaded', { id, bytes: total });
   convert(id, raw);
   return { id };
@@ -293,4 +298,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { transcodeVod, watchVod, listVod, listAll, upload, rename, removeVod };
+module.exports = { transcodeVod, watchVod, listVod, listPublic, listAll, upload, rename, removeVod };

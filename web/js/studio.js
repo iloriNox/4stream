@@ -2,12 +2,11 @@ import { ORIGIN } from '../config.js';
 import { setupCamera } from './camera.js';
 import { Obs } from './obs.js';
 import { drawQR, larixLink } from './share.js';
-import { $, ago, clock, el, icon, setIcon, toast } from './ui.js';
+import { $, button, clock, el, say, setIcon, toast } from './ui.js';
+import { sendFile, videoRow } from './videos.js';
 
 const HOST = new URL(ORIGIN).hostname;
 const SECURE = location.protocol === 'https:';
-const STATUS = { uploading: 'Uploading', converting: 'Converting', processing: 'Processing', ready: 'Ready',
-  failed: 'Failed, try another file' };
 const PROTO_HINT = {
   rtmps: 'RTMPS: encrypted, best on the internet.',
   rtmp: 'RTMP: simple and fast, not encrypted. Fine on your own Wi-Fi.',
@@ -30,11 +29,6 @@ const store = (name, value) => {
   } catch {}
   return '';
 };
-
-function say(id, text, kind = '') {
-  $(id).textContent = text;
-  $(id).dataset.kind = kind;
-}
 
 async function api(path, { method = 'GET', body } = {}) {
   const response = await fetch(`${ORIGIN}/api/studio/${path}`, {
@@ -252,98 +246,18 @@ async function setRecording(on) {
   }
 }
 
-function videoRow(v) {
-  const li = el('li');
-  const text = el('div', 'grow');
-  const state = v.status === 'uploading' ? `Uploading ${v.progress}%` : STATUS[v.status] || v.status;
-  text.append(el('strong', '', v.title), el('span', 'muted', ` · ${state} · ${ago(v.createdAt)}`));
-  const actions = el('div', 'actions');
-  if (v.status === 'ready') {
-    const watch = el('a', 'btn btn-ghost');
-    watch.href = `watch.html?v=vod-${encodeURIComponent(v.id)}`;
-    watch.append(icon('circle-play'), 'Watch');
-    actions.append(watch);
-  }
-  if (v.status !== 'uploading') {
-    actions.append(button('Rename', 'settings-2', async () => {
-      const title = prompt('New name for this video', v.title);
-      if (!title) return;
-      try {
-        await api('videos/rename', { method: 'POST', body: { id: v.id, title } });
-        toast('Renamed');
-        refresh();
-      } catch (err) {
-        toast(err.message);
-      }
-    }), button('Delete', 'trash-2', async () => {
-      if (!confirm(`Delete "${v.title}"? This cannot be undone.`)) return;
-      try {
-        await api('videos/delete', { method: 'POST', body: { id: v.id } });
-        toast('Deleted');
-        refresh();
-      } catch (err) {
-        toast(err.message);
-      }
-    }, 'btn-danger'));
-  }
-  li.append(text, actions);
-  return li;
-}
-
-function button(text, name, onClick, extra = '') {
-  const b = el('button', `btn btn-ghost ${extra}`.trim());
-  b.type = 'button';
-  b.append(icon(name), text);
-  b.addEventListener('click', onClick);
-  return b;
-}
-
 function drawVideos() {
   const sig = JSON.stringify(me.videos.map((v) => [v.id, v.title, v.status, v.progress]));
   if (sig === shownVideos) return;
   shownVideos = sig;
-  const list = me.videos.length ? me.videos.map(videoRow)
+  const list = me.videos.length ? me.videos.map((v) => videoRow(v, api, refresh))
     : [el('li', 'muted', 'No videos yet. Go live with recording on, or upload a file above.')];
   $('video-list').replaceChildren(...list);
 }
 
 function upload(event) {
   event.preventDefault();
-  const file = $('upload-file').files[0];
-  if (!file) return;
-  if (file.size > 2e9) return say('upload-msg', 'This file is over 2 GB. Pick a shorter or smaller video.', 'error');
-  const xhr = new XMLHttpRequest();
-  const bar = $('upload-bar');
-  xhr.open('POST', `${ORIGIN}/api/studio/upload?name=${encodeURIComponent(file.name)}`);
-  xhr.setRequestHeader('X-Stream-Key', key);
-  xhr.upload.onprogress = (e) => {
-    bar.firstElementChild.style.width = `${Math.round((100 * e.loaded) / e.total)}%`;
-    say('upload-msg', `Uploading ${Math.round((100 * e.loaded) / e.total)}%. Keep this tab open.`);
-  };
-  xhr.onload = () => {
-    $('upload-send').disabled = false;
-    bar.hidden = true;
-    let data = {};
-    try {
-      data = JSON.parse(xhr.responseText || '{}');
-    } catch {}
-    if (xhr.status === 200) {
-      say('upload-msg', 'Uploaded. It is converting now and plays in a few minutes.', 'ok');
-      $('upload-file').value = '';
-    } else {
-      say('upload-msg', data.error || `Upload failed (${xhr.status}). Try again.`, 'error');
-    }
-    refresh();
-  };
-  xhr.onerror = () => {
-    $('upload-send').disabled = false;
-    bar.hidden = true;
-    say('upload-msg', 'The connection broke during the upload. Check your internet and try again.', 'error');
-  };
-  $('upload-send').disabled = true;
-  bar.hidden = false;
-  bar.firstElementChild.style.width = '0%';
-  xhr.send(file);
+  sendFile(`${ORIGIN}/api/studio/upload`, { 'X-Stream-Key': key }, 2e9, refresh);
 }
 
 function chatRow(m) {
