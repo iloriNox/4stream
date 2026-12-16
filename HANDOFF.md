@@ -455,3 +455,32 @@ vẫn cần khóa kênh" ở mục trước.
 - Ảnh minh chứng: Captures/Upload-khach/ (21 ảnh). Video thử đã xóa hết.
 
 Việc cho người làm tiếp trên VM Azure: git pull && sudo bash scripts/install.sh && bash scripts/check.sh g10.
+
+## Thiết kế lại web, phần 1: opening intro · iloriNox · 2026-12-16
+
+Yêu cầu của nhóm: thiết kế lại web theo từng phần; mỗi phần có bản xem trước, nhóm duyệt rồi mới đưa vào web. Phần 1 là
+opening intro của trang chủ. Bản xem trước (HTML, video máy tính và điện thoại, bảng khung hình) nằm ở Design/1-Trang-chu/.
+Nhóm đã duyệt ngày 16/12.
+
+Đã làm (commit 4aa49da):
+- web/js/intro.js (mới), WebGL2, không thư viện. Trời đêm đen tím có sao thưa, đồi cát mờ ở 1/4 dưới. Hai dải cát vàng
+  từ góc trên trái và góc dưới phải xoắn như lụa, gặp nhau ở giữa rồi nở thành đồng hồ cát có cát chảy. Đồng hồ nâng
+  lên, gió cát kết thành chữ 4Stream, chữ hoá vàng kim, một vệt sáng lướt qua. Tổng 9 giây rồi mờ vào trang chủ.
+- web/css/intro.css (mới) và web/fonts/cinzel-600-latin.woff2 (Cinzel 600, giấy phép OFL, tự host vì CSP chỉ cho
+  font-src 'self').
+- web/index.html: lớp phủ #intro và script ngay đầu body (không defer), để người đã xem không thấy màn đen nháy lên.
+- Chạy một lần mỗi phiên trình duyệt (sessionStorage 4s-intro); thêm ?intro để xem lại. Bỏ qua bằng bấm màn hình,
+  phím bất kỳ hoặc nút Skip intro. Không chạy khi máy bật giảm chuyển động hoặc không có WebGL2; khi đó font Cinzel
+  cũng không tải.
+- check.sh: g9 "Home opening intro", g7 "Vercel opening intro". README và docs/ui-hooks.md có mục intro.
+
+Đã thử:
+- check.sh g10: VM dev 86 OK (trước khi Vercel deploy, chỉ thiếu "Vercel opening intro"); VM Azure 87 OK, 0 ERROR.
+- Trình duyệt trên VM dev, Vercel và DuckDNS: intro chạy, sau 9 giây gỡ lớp phủ và mở cuộn trang; bấm bỏ qua đóng
+  trong khoảng 0,45 giây; phím Esc bỏ qua; quay lại trang chủ cùng phiên không chạy lại; ?intro chạy lại; chế độ giảm
+  chuyển động không chạy; console không có lỗi CSP.
+- Tốc độ: khoảng 108 fps ở 1920x1080 trên laptop dùng GPU AMD Radeon tích hợp; khung chậm chỉ trong 0,3 giây đầu khi
+  màn hình còn đen. Vẽ chữ bằng canvas 2D mỗi khung từng gây khựng 100-150 ms nên phần chữ được vẽ bằng WebGL.
+- axe-core (bộ chấm a11y mà Lighthouse dùng): 0 lỗi lúc intro chạy và sau khi intro tắt.
+
+Phần tiếp theo: thiết kế lại phần còn lại của trang chủ, chờ nhóm gửi hướng dẫn.
