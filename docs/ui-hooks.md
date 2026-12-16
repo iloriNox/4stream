@@ -19,22 +19,6 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 backdrop, continue-list, continue-row, hero-play, kicker, live-empty, live-list, recent-empty, recent-list, sky,
 window, window-empty, window-img, window-live, window-meta, window-title
 
-### Opening intro (index.html → intro.js, intro.css)
-
-- `#intro` (lớp phủ toàn màn hình, chứa `canvas` WebGL2) và nút `.intro-skip`. Markup và
-  `<script src="js/intro.js">` đặt ngay đầu `<body>`, không `defer`, để intro.js gỡ lớp phủ trước khi trang hiện ra
-  nếu không cần chạy.
-- Chạy một lần mỗi phiên trình duyệt (`sessionStorage` khóa `4s-intro`). Thêm `?intro` vào địa chỉ để xem lại.
-  Không chạy khi máy bật giảm chuyển động hoặc trình duyệt không có WebGL2.
-- Khi đang chạy, `<html>` có class `intro-on` (khóa cuộn trang) và `intro-hold` (dừng mọi animation CSS của trang
-  bên dưới; sky.js vẽ sao một lần rồi chờ). Cả hai bỏ khi intro tắt. Class `intro-seen` ở lại tới khi rời trang và
-  tắt hiệu ứng `.reveal`, vì intro đã là màn mở đầu. Bấm vào màn hình, nhấn phím bất kỳ hoặc nút Skip intro để bỏ qua.
-- Trước giây 0 có một đoạn đen ngắn (thường 0,5 giây, tối đa khoảng 1,5 giây): shader biên dịch song song, nền trời
-  và đồi cát vẽ sẵn một lần vào texture, chữ 4Stream dựng xong, trang bên dưới tải và vẽ xong (lớp phủ để 0.999 để
-  trình duyệt vẽ trang dưới mà mắt không thấy). Đồng hồ intro chỉ bắt đầu sau đó, nên các việc nặng không làm khựng
-  hình. Trang mới mà có animation hoặc canvas chạy liên tục thì cũng nên dừng khi `<html>` có `intro-hold`.
-- Chữ 4Stream dùng font Cinzel 600 tự host ở `fonts/cinzel-600-latin.woff2` (CSP chỉ cho `font-src 'self'`).
-
 ## Trang xem (watch.html → watch.js, controls.js, chat.js, share.js, chart.js)
 
 - watch.js: video, player, title, meta, status, viewers, viewers-n, rec (huy hiệu REC), quality, quality-btn,

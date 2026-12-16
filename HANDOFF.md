@@ -511,3 +511,21 @@ của file) nên vẫn dùng index.html cũ chưa có intro. Vercel luôn gửi 
 - Bỏ qua lúc đang đen, font không tải được, ?intro, giảm chuyển động, Esc: đều đúng; console không lỗi; axe 0 lỗi.
 
 Lưu ý: ai đã mở DuckDNS trước bản này cần tải lại cứng (Ctrl+F5) một lần để bỏ bản cũ trong cache.
+
+## Bỏ opening intro · iloriNox · 2026-12-16
+
+Nhóm xem bản chạy thật và quyết định bỏ opening intro vì nhìn kỳ và rẻ tiền.
+
+Đã làm:
+- Xóa web/js/intro.js, web/css/intro.css, web/fonts/cinzel-600-latin.woff2. web/index.html, web/js/sky.js,
+  README.md và docs/ui-hooks.md trở lại đúng như trước commit 4aa49da.
+- check.sh: bỏ "Vercel opening intro" (g7) và "Home opening intro" (g9). "Web files revalidate" giờ kiểm tra
+  js/home.js thay cho intro.js.
+- Giữ phần sửa nginx của b79a2c3: HTML, CSS, JS, JSON, SVG gửi Cache-Control: no-cache, nên trình duyệt thấy ngay
+  bản mới trên DuckDNS mà không cần tải lại cứng.
+- Bản xem trước cũ vẫn còn ở Design/1-Trang-chu/ để tham khảo; không còn dùng trên web.
+- install.sh: sau khi chép web, xóa các file trong /opt/4stream/web không còn trong repo (trừ .well-known của
+  certbot). Trước đây file đã xóa khỏi repo vẫn nằm lại trên server, ví dụ intro.js và js/broadcast.js cũ từ G9.8.
+- check.sh g10 trên VM dev: 86 OK, 0 ERROR (bớt 2 mục intro).
+
+Phần thiết kế lại tiếp theo: chờ nhóm gửi hướng dẫn.

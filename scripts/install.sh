@@ -34,6 +34,9 @@ rm -f /usr/local/nginx/conf/*.local.conf
 cp "$REPO"/conf/*.conf /usr/local/nginx/conf/
 cp "$REPO"/conf/*.service /etc/systemd/system/
 cp -r "$REPO"/web/. /opt/4stream/web/
+find /opt/4stream/web -type f ! -path "*/.well-known/*" | while read -r f; do
+  [ -e "$REPO/web/${f#/opt/4stream/web/}" ] || rm -f "$f"
+done
 cp -r "$REPO"/server/. /opt/4stream/server/
 cp -r "$REPO"/admin/. /opt/4stream/admin/
 install -m 644 "$REPO"/conf/logrotate-4stream /etc/logrotate.d/4stream

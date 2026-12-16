@@ -58,8 +58,7 @@ g7() { [[ $DOMAIN == your-name.* ]] && { echo "SKIP g7: run scripts/set-domain.s
        ok "HTTP goes to HTTPS"     "curl -sI http://$DOMAIN/ | grep -qi 'location: https://'"
        ok "Vercel /admin to VM"    "curl -sI https://$WEB/admin | grep -qi 'location: https://$DOMAIN/admin/'"
        ok "Vercel 404 page"        "curl -s https://$WEB/nope | grep -q 'Page not found'"
-       ok "Vercel upload page"     "curl -s https://$WEB/upload | grep -q upload.js"
-       ok "Vercel opening intro"   "curl -s https://$WEB/ | grep -q js/intro.js"; }
+       ok "Vercel upload page"     "curl -s https://$WEB/upload | grep -q upload.js"; }
 mpd()      { curl -s"$1" localhost/dash/test/manifest.mpd; }
 dash_seg() { ls /srv/4stream/dash/test | grep -m1 chunk; }
 SRT_LOG=/var/log/4stream/ffmpeg/srt-main.log
@@ -107,10 +106,8 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "RTMP client file 200"    "curl -sfI localhost/js/rtmp.js"
        ok "RTMP over WebSocket"     "node scripts/rtmp-check.mjs ws://localhost/api/rtmp vod sample.mp4"
        ok "Studio page 200"         "curl -sf localhost/studio.html | grep -q studio.js"
-       ok "Home opening intro"      "curl -s localhost/ | grep -q js/intro.js && curl -sf -o /dev/null localhost/js/intro.js &&
-                                     curl -sf -o /dev/null localhost/fonts/cinzel-600-latin.woff2"
        ok "Web files revalidate"    "curl -sI localhost/ | grep -qi '^cache-control: no-cache' &&
-                                     curl -sI localhost/js/intro.js | grep -qi '^cache-control: no-cache' &&
+                                     curl -sI localhost/js/home.js | grep -qi '^cache-control: no-cache' &&
                                      curl -sI localhost/ | grep -qi '^content-security-policy'"
        ok "Library links to upload" "curl -s localhost/library.html | grep -q upload.html"
        ok "Guest upload page 200"   "curl -sf localhost/upload.html | grep -q upload.js"
