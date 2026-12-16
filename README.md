@@ -8,7 +8,7 @@ Facebook, Twitch, và một trang quản trị để vận hành toàn bộ. Nh�
 
 | Tính năng | Ở đâu |
 |---|---|
-| Trang chủ: kênh đang live, xem tiếp, bản ghi mới | `/` |
+| Trang chủ một màn hình: ba nút LIVE, Library, History | `/` |
 | Xem live (HLS, tối đa 7 mức 144p đến 1440p, tự đổi theo mạng) | `/watch.html?c=main` |
 | Xem live bản MPEG-DASH | `/watch.html?c=main&p=dash` |
 | Xem VOD, nhớ chỗ đang xem | `/watch.html?v=vod-sample` |

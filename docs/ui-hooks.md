@@ -10,14 +10,23 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 
 | File JS | id / bộ chọn |
 |---|---|
-| theme.js | theme (nút đổi sáng/tối) |
+| night.js | không dùng id; chèn `div.night` (các đốm sáng lấp lánh) vào đầu body |
 | ui.js | .toast, use (icon SVG dạng `<use>`) |
 | health.js | main |
 
-## Trang chủ (index.html → home.js, sky.js)
+## Trang chủ (index.html → home.js, css/home.css)
 
-backdrop, continue-list, continue-row, hero-play, kicker, live-empty, live-list, recent-empty, recent-list, sky,
-window, window-empty, window-img, window-live, window-meta, window-title
+Trang chủ một màn hình, không cuộn: ba nút tròn LIVE (`watch.html?c=main`), Library, History và logo 4Stream.
+home.js không dùng id, chỉ dùng class: `.orb__sparks`, `.palace`, `.sky`, `.sky__field`, `.shimmer`, `.wind`,
+`.orb--live` (và `video` bên trong), `.orb__label`, `.brand`, `.motion` (nút Pause animation).
+
+- Hình nền (cung điện, đồi cát, mặt nước, sương) là SVG/WebP trong `img/home/`, tạo bằng script `build.py` trong
+  thư mục thiết kế của nhóm (`Design/2-Trang-chu/_src/`, ngoài repo); muốn sửa hình thì sửa script đó rồi chép
+  lại, đừng sửa tay file SVG.
+- Clip trong nút LIVE: `media/live-preview.mp4` (vuông, khoảng 10 giây, không tiếng). Đây là clip tạm cắt từ video
+  Sample; thay file cùng tên là đủ.
+- Mọi chuyển động là CSS (opacity, transform) chạy trên compositor; có nhịp 10 giây chung cho gió, sao và gợn nước.
+  Không thêm vòng lặp requestAnimationFrame hay animation `filter`, vì trang phải giữ 120 fps.
 
 ## Trang xem (watch.html → watch.js, controls.js, chat.js, share.js, chart.js)
 
@@ -76,4 +85,6 @@ pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
 - Không thêm `<script>` nội tuyến hay thuộc tính `style=""` trong HTML: CSP chỉ cho
   `script-src 'self'` và `style-src 'self'`.
 - Text hiển thị vẫn bằng tiếng Anh; nút chỉ có icon phải có `aria-label`.
+- Chỉ còn giao diện tối (đêm sa mạc, vàng kim). Màu lấy từ biến trong `css/app.css` (`--gold`, `--surface`,
+  `--line`...), không viết mã màu trực tiếp trong trang con.
 - Không hiện khóa kênh, passphrase SRT hay QR Larix khi chưa bấm Hiện.

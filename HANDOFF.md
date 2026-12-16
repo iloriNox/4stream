@@ -529,3 +529,34 @@ Nhóm xem bản chạy thật và quyết định bỏ opening intro vì nhìn k
 - check.sh g10 trên VM dev: 86 OK, 0 ERROR (bớt 2 mục intro).
 
 Phần thiết kế lại tiếp theo: chờ nhóm gửi hướng dẫn.
+
+## Giao diện mới: trang chủ và các trang con · iloriNox · 2026-12-17
+
+Nhóm vẽ tay bản nháp trang chủ, duyệt qua 5 bản xem trước (Design/2-Trang-chu/), rồi yêu cầu làm lại các trang con
+cho đồng bộ và triển khai.
+
+Trang chủ (web/index.html, css/home.css, js/home.js, img/home/, media/live-preview.mp4):
+- Một màn hình, không cuộn: đêm sa mạc, hai cụm cung điện sát hai mép, ba nút tròn LIVE (mặt trời), Library (mặt
+  trăng), History (mặt trời và mặt trăng), logo 4Stream góc trái trên.
+- Rê vào LIVE: nút phóng 15% và chạy clip 10 giây trong lòng nút (viền tan mềm). Rê vào hai nút kia: nút và vòng
+  hạt lấp lánh phóng 15%, hạt dày hơn.
+- Chuyển động nền theo nhịp 10 giây: đèn cửa sổ lập lòe chậm, sao lấp lánh, một cơn gió kéo dải cát cuộn một vòng,
+  mặt nước gợn nhẹ khi yên và gợn mạnh hơn lúc gió qua.
+- Nút Pause animation (hiện khi bấm Tab) dừng mọi chuyển động; máy bật giảm chuyển động thì trang đứng yên; màn
+  cảm ứng không tải clip.
+- Bỏ danh sách kênh live, xem tiếp và bản ghi mới khỏi trang chủ (nhóm chốt trang chủ chỉ có ba nút). LIVE mở kênh
+  main; các danh sách vẫn có ở Library và History.
+
+Các trang con (404, library, history, watch, studio, upload, dashboard, admin):
+- Giữ bố cục và mọi id JS. css/app.css viết lại theo trang chủ: nền trời đêm cố định (sao, quầng vàng chân trời),
+  đốm sáng lấp lánh (js/night.js), chữ tiêu đề Cormorant Garamond, nút viền vàng và nút vàng có vệt sáng khi rê,
+  thẻ video hình vòm có quầng sáng khi rê, bảng và hộp thoại kính tối viền vàng.
+- Logo mới (img/logo.svg): ngôi sao bốn cánh trên vòm cửa, nút play ở giữa.
+- Bỏ giao diện sáng và nút đổi sáng/tối (js/theme.js), bỏ js/sky.js và img/arch-tall.svg của trang chủ cũ.
+- Sửa lỗi có từ trước: trang upload bị cuộn ngang ở màn 390 px.
+
+Đo trên laptop (Chrome, màn 120 Hz):
+- Trang chủ đứng yên 21 giây: 119,8 fps, 0 trong 2525 khung trễ (cửa sổ thường); F11: 1 khung 13 ms.
+- Library, watch, dashboard: đứng yên và cuộn 120 fps; lần rê chuột đầu tiên có 1-3 khung chậm (trình duyệt chuẩn
+  bị lần đầu), các lần sau 0 khung trễ. Bản cũ: watch khoảng 59 fps khi đứng yên.
+- 10 cỡ màn hình không cuộn ngang; console không lỗi; axe 0 lỗi trên trang chủ.

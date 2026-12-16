@@ -1,0 +1,1882 @@
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../fonts/cormorant-garamond-600-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --ink: #05030b;
+  --indigo: #3e295c;
+  --gold: #d4af5a;
+  --gold-soft: #f3dfa6;
+  --label: #f8e8bc;
+  --moon: #f6f3ea;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scene {
+  --u: min(1vh, 1vw);
+  --t: min(1vh, 0.58vw);
+  --span: clamp(26 * var(--u), 100vw - 134.4 * var(--t), 72 * var(--u));
+  --rest: 0.87;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  color: var(--label);
+  background:
+    url("../img/home/stars.svg") center top / cover no-repeat,
+    radial-gradient(58% 24% at 50% 85%, rgba(212, 175, 90, 0.18), transparent 70%),
+    radial-gradient(130% 72% at 50% 108%, #3e295c 0%, rgba(62, 41, 92, 0.6) 30%, rgba(34, 21, 63, 0) 72%),
+    linear-gradient(#030208 0%, #06040f 38%, #0e091e 68%, #191131 100%);
+}
+
+@supports (height: 1svh) {
+  .scene {
+    --u: min(1svh, 1vw);
+    --t: min(1svh, 0.58vw);
+  }
+}
+
+.brand {
+  position: absolute;
+  z-index: 1;
+  left: max(calc(3 * var(--u)), 14px, env(safe-area-inset-left));
+  top: max(calc(2.2 * var(--u)), 8px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: max(calc(1.1 * var(--u)), 8px);
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  color: var(--label);
+  font-size: max(calc(3.4 * var(--u)), 22px);
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  text-shadow:
+    0 1px 2px rgba(5, 3, 11, 0.8),
+    0 0 calc(1.8 * var(--u)) rgba(212, 175, 90, 0.28);
+  transition: scale 0.2s ease-out;
+}
+
+.brand::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -55% -14%;
+  background: radial-gradient(closest-side, rgba(212, 175, 90, 0.2), rgba(212, 175, 90, 0.07) 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+  pointer-events: none;
+}
+
+.brand__mark {
+  display: block;
+  height: max(calc(5.2 * var(--u)), 34px);
+  transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.brand__mark svg {
+  display: block;
+  width: auto;
+  height: 100%;
+  overflow: visible;
+}
+
+.brand b {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.brand:hover::before,
+.brand:focus-visible::before {
+  opacity: 1;
+}
+
+.brand:hover .brand__mark,
+.brand:focus-visible .brand__mark {
+  scale: 1.08;
+}
+
+.brand:active {
+  scale: 0.97;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: 2px;
+}
+
+.sky,
+.land,
+.shimmer,
+.wind,
+.veil,
+.orbs {
+  position: absolute;
+  inset: 0;
+}
+
+.sky {
+  container-type: size;
+}
+
+.sky__field {
+  --wide: max(100vw, 100vh * 16 / 9);
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--wide);
+  margin-left: calc(var(--wide) / -2);
+  aspect-ratio: 16 / 9;
+}
+
+@supports (width: 1cqw) {
+  .sky__field {
+    --wide: max(100cqw, 100cqh * 16 / 9);
+  }
+}
+
+.star {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  width: var(--s);
+  aspect-ratio: 1;
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  background: url("../img/home/glint-pale.webp") center / contain no-repeat;
+  opacity: 0;
+  animation: twinkle 10s ease-in-out var(--td) infinite backwards;
+}
+
+.star--odd {
+  animation-name: twinkle-odd;
+  animation-duration: 20s;
+}
+
+.land,
+.veil {
+  pointer-events: none;
+}
+
+.veil {
+  background:
+    url("../img/home/noise.png"),
+    radial-gradient(100% 95% at 50% 46%, transparent 45%, rgba(4, 3, 10, 0.72) 100%);
+}
+
+.fog {
+  position: absolute;
+  left: 0;
+  bottom: 10%;
+  width: 200%;
+  height: 34%;
+  background: url("../img/home/fog.webp") 0 0 / 50% 100% repeat-x;
+  opacity: 0.8;
+  animation: flow 170s linear infinite;
+}
+
+.fog--front {
+  bottom: 4%;
+  height: 26%;
+  background-position: 31% 0;
+  opacity: 0.5;
+  animation-duration: 110s;
+}
+
+.fog--low {
+  bottom: -6%;
+  height: 22%;
+  background-position: 68% 0;
+  opacity: 0.3;
+  animation-duration: 82s;
+}
+
+.ember {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(30% 9% at 50% 88.5%, rgba(246, 204, 122, 0.22), rgba(240, 190, 104, 0.08) 55%, transparent),
+    radial-gradient(52% 30% at 50% 76%, rgba(226, 170, 92, 0.1), transparent 75%);
+}
+
+.horizon {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  width: calc(240 * var(--t));
+  margin-left: calc(-120 * var(--t));
+  aspect-ratio: 12 / 1;
+}
+
+.dunes {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 28%;
+}
+
+.palace {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: calc(80 * var(--t));
+  aspect-ratio: 840 / 1000;
+}
+
+.palace--right {
+  left: auto;
+  right: 0;
+}
+
+.palace img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lamp,
+.palm,
+.palm i {
+  position: absolute;
+}
+
+.lamp,
+.palm {
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+}
+
+.lamp,
+.palm i {
+  background: var(--bx) var(--by) / var(--bw) var(--bh) no-repeat;
+}
+
+.lamp {
+  background-image: url("../img/home/lamps.webp");
+  animation: flicker var(--ft) ease-in-out var(--fd) infinite;
+}
+
+.lamp--back {
+  animation-direction: reverse;
+}
+
+.palm {
+  transform-origin: var(--fx) var(--fy);
+  animation: lean 10s ease-in-out var(--wd) infinite;
+}
+
+.palm i {
+  inset: 0;
+  background-image: url("../img/home/palms.svg");
+}
+
+.frond {
+  transform-origin: var(--cx) var(--cy);
+  animation: rustle 10s ease-in-out var(--wd) infinite;
+}
+
+.wind {
+  --gw: min(var(--u), var(--span) / 43);
+  --shore: 86%;
+}
+
+.gale {
+  --g: var(--gw);
+  --ox: 0px;
+  --oy: 0px;
+  --l: 1;
+  position: absolute;
+  left: calc(67.2 * var(--t));
+  top: var(--shore);
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  background: radial-gradient(closest-side, rgba(246, 226, 180, 0.95), rgba(238, 212, 162, 0.5) 40%, rgba(232, 202, 152, 0.14) 72%, transparent);
+  opacity: 0;
+  animation: gale 10s linear var(--wd) infinite backwards;
+}
+
+.gale--echo {
+  --g: calc(var(--gw) * 0.72);
+  left: calc(67.2 * var(--t) + 2.4 * var(--u));
+  top: calc(var(--shore) + 1.2%);
+  animation-name: veil;
+}
+
+.gale--haze {
+  background: radial-gradient(closest-side, rgba(230, 208, 172, 0.86), rgba(216, 192, 164, 0.42) 46%, transparent);
+}
+
+.gale--thread {
+  background: radial-gradient(closest-side, #fff7dc, rgba(255, 236, 190, 0.6) 46%, transparent);
+}
+
+.gale--mote {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff, rgba(255, 230, 160, 0.9) 40%, transparent 72%);
+}
+
+.lake {
+  --edge: max(0px, 67.2 * var(--t) - 4 * var(--u));
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 28%;
+}
+
+.tide,
+.glitz,
+.ruffle {
+  position: absolute;
+}
+
+.tide {
+  --c: 1;
+  --s: 0;
+  inset: 0 var(--edge);
+  background: url("../img/home/tide-a.svg") calc(-1 * var(--edge)) 0 / calc(100% + 2 * var(--edge)) 100% no-repeat;
+  transform-origin: 50% 52.14%;
+  animation: swell 10s linear infinite;
+}
+
+.tide--b {
+  --c: 0;
+  --s: 1;
+  background-image: url("../img/home/tide-b.svg");
+}
+
+.tide--c {
+  --c: -1;
+  background-image: url("../img/home/tide-c.svg");
+}
+
+.tide--d {
+  --c: 0;
+  --s: -1;
+  background-image: url("../img/home/tide-d.svg");
+}
+
+.glitz,
+.ruffle {
+  top: 52.14%;
+  height: 47.86%;
+  background: url("../img/home/glitz.svg") 0 0 / 100% 100% no-repeat;
+  opacity: 0;
+}
+
+.glitz {
+  left: 33.75%;
+  width: 32.5%;
+  transform-origin: 50% 0;
+  animation: glitz 10s linear infinite;
+}
+
+.ruffle {
+  left: calc(67.2 * var(--t) + 0.68 * var(--span));
+  width: calc(1.6 * var(--span));
+  background-image: url("../img/home/ruffle.svg");
+  animation: ruffle 10s linear infinite;
+}
+
+.orb {
+  position: absolute;
+  left: calc(var(--x) - var(--d) / 2);
+  top: calc(var(--y) - var(--d) / 2);
+  width: var(--d);
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: center;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.orb--live {
+  --x: 50%;
+  --y: 56%;
+  --d: calc(29.9 * var(--u));
+  --gap: calc(5.95 * var(--u));
+  --halo:
+    rgba(255, 226, 150, 0.7) 30%, rgba(255, 220, 140, 0.56) 36%, rgba(252, 208, 122, 0.36) 40%,
+    rgba(246, 194, 104, 0.22) 46%, rgba(238, 180, 90, 0.125) 54%, rgba(230, 166, 80, 0.06) 64%,
+    rgba(220, 154, 70, 0.024) 76%, rgba(212, 150, 60, 0.006) 90%, transparent;
+  --flare: rgba(255, 224, 150, 0.3);
+  --reach: -0.9;
+}
+
+.orb--library {
+  --x: clamp(50% - 34 * var(--u), 34%, 50% - 22 * var(--u));
+  --y: 20%;
+  --d: calc(16 * var(--u));
+  --gap: calc(2.8 * var(--u));
+  --halo:
+    rgba(236, 233, 255, 0.4) 30%, rgba(234, 231, 255, 0.34) 34%, rgba(228, 225, 255, 0.26) 40%,
+    rgba(220, 217, 250, 0.17) 48%, rgba(212, 208, 246, 0.095) 58%, rgba(204, 200, 242, 0.05) 68%,
+    rgba(200, 196, 240, 0.022) 78%, rgba(200, 196, 240, 0.006) 90%, transparent;
+  --flare: rgba(226, 222, 255, 0.26);
+  --reach: -0.75;
+}
+
+.orb--history {
+  --x: clamp(50% + 22 * var(--u), 67%, 50% + 34 * var(--u));
+  --y: 28%;
+  --d: calc(14.5 * var(--u));
+  --gap: calc(2.8 * var(--u));
+  --halo:
+    rgba(252, 238, 196, 0.38) 26%, rgba(250, 236, 196, 0.32) 30%, rgba(244, 230, 200, 0.24) 38%,
+    rgba(234, 224, 214, 0.16) 47%, rgba(224, 216, 232, 0.09) 58%, rgba(214, 206, 240, 0.046) 68%,
+    rgba(208, 200, 240, 0.02) 79%, rgba(204, 198, 240, 0.006) 90%, transparent;
+  --flare: rgba(246, 234, 208, 0.26);
+  --reach: -0.75;
+}
+
+.orb__art {
+  position: relative;
+  width: var(--d);
+  height: var(--d);
+  scale: var(--rest);
+  transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: scale;
+}
+
+.orb__art > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+
+.orb__halo {
+  inset: calc(var(--d) * var(--reach));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--halo));
+  animation: breathe 6s ease-in-out infinite alternate;
+}
+
+.orb__flare {
+  inset: calc(var(--d) * -0.62);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 34%, var(--flare) 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.orb__ring {
+  inset: calc(var(--d) * -0.18);
+  background: center / contain no-repeat;
+  animation: spin 90s linear -11s infinite;
+}
+
+.orb--live .orb__ring {
+  inset: calc(var(--d) * -0.25);
+}
+
+.orb__ring--a {
+  background-image: url("../img/home/ring-sun-a.svg");
+  animation-duration: 180s;
+  animation-delay: -23s;
+}
+
+.orb__ring--b {
+  background-image: url("../img/home/ring-sun-b.svg");
+  animation-duration: 240s;
+  animation-delay: -31s;
+  animation-direction: reverse;
+}
+
+.orb--library .orb__ring {
+  background-image: url("../img/home/ring-moon.svg");
+}
+
+.orb--history .orb__ring {
+  background-image: url("../img/home/ring-mix.svg");
+  animation-duration: 110s;
+  animation-delay: -17s;
+  animation-direction: reverse;
+}
+
+.orb__disc {
+  inset: 0;
+  border-radius: 50%;
+  background: center / contain no-repeat;
+  transition: opacity 0.5s ease;
+}
+
+.orb__sheen {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 8%, rgba(255, 255, 255, 0.3) 17%, transparent 27%,
+    transparent 58%, rgba(255, 255, 255, 0.18) 67%, transparent 77%
+  );
+  rotate: -35deg;
+  animation: sway 7s ease-in-out infinite alternate;
+}
+
+.orb--live .orb__disc {
+  background-image: url("../img/home/sun.webp");
+}
+
+.orb--library .orb__disc {
+  background-image: url("../img/home/moon.webp");
+}
+
+.orb--history .orb__disc {
+  background-image: url("../img/home/eclipse.webp");
+}
+
+.orb__screen {
+  inset: 2.5%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ink);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.orb__screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.orb__bloom {
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 47%, rgba(255, 240, 196, 0.14) 50.5%, rgba(255, 238, 186, 0.56) 54%,
+    rgba(255, 236, 176, 0.93) 56.5%, rgba(253, 222, 146, 0.68) 59.5%, rgba(248, 204, 120, 0.4) 64%,
+    rgba(242, 188, 100, 0.2) 72%, rgba(236, 174, 88, 0.08) 84%, transparent
+  );
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.is-priming .orb__screen {
+  scale: calc(1 / var(--rest));
+}
+
+.is-warming .orb__screen,
+.is-warming .orb__bloom,
+.is-warming .orb__flare,
+.is-warming .orb__more {
+  opacity: 0.01;
+}
+
+.is-playing .orb__screen,
+.is-playing .orb__bloom {
+  opacity: 0.999;
+}
+
+.orb__sparks {
+  inset: 0;
+}
+
+.orb__sparks,
+.sky,
+.shimmer {
+  transition: opacity 1.4s ease;
+}
+
+.is-warming .orb__sparks,
+.is-warming .sky,
+.is-warming .shimmer {
+  opacity: 0.01;
+}
+
+.is-warming .star,
+.is-warming .gale,
+.is-warming .glitz,
+.is-warming .ruffle {
+  opacity: 0.01;
+  animation: none;
+}
+
+.orb__more {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+  animation: spin var(--ot) linear infinite;
+}
+
+.orbit--back {
+  animation-direction: reverse;
+}
+
+.spark,
+.glint {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  background: url("../img/home/glint-gold.webp") center / contain no-repeat;
+  opacity: var(--o);
+  animation: glimmer var(--gt) ease-in-out var(--gd) infinite;
+}
+
+.spark {
+  animation:
+    unspin var(--ot) linear infinite,
+    glimmer var(--gt) ease-in-out var(--gd) infinite;
+}
+
+.orbit--back .spark {
+  animation-direction: reverse, normal;
+}
+
+.spark--pale,
+.sky .glint {
+  background-image: url("../img/home/glint-pale.webp");
+}
+
+.spark--dust {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff, rgba(255, 222, 150, 0.9) 38%, transparent 72%);
+  animation: glimmer var(--gt) ease-in-out var(--gd) infinite;
+}
+
+.spark--dust.spark--pale {
+  background: radial-gradient(closest-side, #ffffff, rgba(222, 216, 252, 0.9) 38%, transparent 72%);
+}
+
+.orb__label {
+  --pad: calc(3 * var(--u));
+  position: relative;
+  margin: calc(var(--gap) - 0.9 * var(--u)) calc(-1 * var(--pad)) 0;
+  padding: calc(0.9 * var(--u)) var(--pad) calc(2 * var(--u));
+  background: radial-gradient(closest-side, rgba(5, 3, 11, 0.78), rgba(5, 3, 11, 0.62) 44%, rgba(5, 3, 11, 0.24) 76%, transparent);
+  font-size: max(17px, calc(3.2 * var(--u)));
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow:
+    0 0 calc(0.5 * var(--u)) rgba(5, 3, 11, 0.9),
+    0 0 calc(1.6 * var(--u)) var(--ink),
+    0 1px 2px rgba(5, 3, 11, 0.8);
+  transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: translate;
+}
+
+.orb--library .orb__label,
+.orb--history .orb__label {
+  background: radial-gradient(closest-side, rgba(5, 3, 11, 0.96), rgba(5, 3, 11, 0.92) 62%, rgba(5, 3, 11, 0.5) 84%, transparent);
+}
+
+.orb--live .orb__label {
+  --pad: calc(5 * var(--u));
+  padding-left: calc(var(--pad) + 0.34em);
+  font-size: max(18px, calc(3.5 * var(--u)));
+  letter-spacing: 0.34em;
+}
+
+.orb__label::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(0.6 * var(--u));
+  width: calc(0.6 * var(--u));
+  height: calc(0.6 * var(--u));
+  margin-left: calc(-0.3 * var(--u));
+  background: var(--gold-soft);
+  rotate: 45deg;
+}
+
+.orb__label::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--pad) - 1.6 * var(--u));
+  right: calc(var(--pad) - 1.6 * var(--u));
+  bottom: calc(0.9 * var(--u));
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent, var(--gold) 34%, var(--gold-soft) 43%, transparent 43.5%,
+    transparent 56.5%, var(--gold-soft) 57%, var(--gold) 66%, transparent
+  );
+  scale: 0.56 1;
+  transition: scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: scale;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .orb:hover .orb__art {
+    scale: 1;
+  }
+
+  .orb:hover .orb__label {
+    translate: 0 calc(var(--d) * 0.085);
+  }
+
+  .orb:hover .orb__label::after {
+    scale: 1 1;
+  }
+
+  .orb:hover .orb__more,
+  .orb:hover .orb__flare {
+    opacity: 1;
+  }
+}
+
+.orb:focus-visible .orb__art {
+  scale: 1;
+}
+
+.orb:focus-visible .orb__label {
+  translate: 0 calc(var(--d) * 0.085);
+}
+
+.orb:focus-visible .orb__label::after {
+  scale: 1 1;
+}
+
+.orb:focus-visible .orb__more,
+.orb:focus-visible .orb__flare {
+  opacity: 1;
+}
+
+.orb:focus-visible .orb__art::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--d) * -0.04);
+  border-radius: 50%;
+  outline: 2px solid var(--gold-soft);
+}
+
+.orb:active .orb__art {
+  scale: 0.95;
+}
+
+.motion {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--gold-soft);
+  font: 600 16px/1 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.motion:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--gold-soft);
+  outline-offset: 3px;
+}
+
+.is-warming *,
+.is-warming *::before,
+.is-warming *::after,
+.is-waking .orbit,
+.is-waking .spark,
+.is-paused *,
+.is-paused *::before,
+.is-paused *::after {
+  animation-play-state: paused !important;
+}
+
+@keyframes veil {
+  0% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 1.000 + var(--g) * 0.00 + var(--ox)), calc(var(--g) * -0.00 + var(--oy))) rotate(14.8deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  1% {
+    opacity: calc(var(--o) * 0.20);
+    transform: translate(calc(var(--span) * 0.938 + var(--g) * 0.31 + var(--ox)), calc(var(--g) * -0.61 + var(--oy))) rotate(12.3deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  2% {
+    opacity: calc(var(--o) * 0.61);
+    transform: translate(calc(var(--span) * 0.875 + var(--g) * 0.62 + var(--ox)), calc(var(--g) * -0.87 + var(--oy))) rotate(-1.5deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  2.9% {
+    opacity: calc(var(--o) * 0.95);
+    transform: translate(calc(var(--span) * 0.812 + var(--g) * 0.94 + var(--ox)), calc(var(--g) * -0.46 + var(--oy))) rotate(-16.8deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  3.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.750 + var(--g) * 1.25 + var(--ox)), calc(var(--g) * 0.41 + var(--oy))) rotate(-21.0deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  4.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.688 + var(--g) * 1.56 + var(--ox)), calc(var(--g) * 1.12 + var(--oy))) rotate(-9.3deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  5.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.625 + var(--g) * 1.88 + var(--ox)), calc(var(--g) * 1.05 + var(--oy))) rotate(12.8deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  6.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.562 + var(--g) * 2.19 + var(--ox)), calc(var(--g) * 0.13 + var(--oy))) rotate(26.4deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  7.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.500 + var(--g) * 2.50 + var(--ox)), calc(var(--g) * -1.03 + var(--oy))) rotate(22.3deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  8.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.438 + var(--g) * 2.81 + var(--ox)), calc(var(--g) * -1.58 + var(--oy))) rotate(1.2deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  9.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.375 + var(--g) * 3.12 + var(--ox)), calc(var(--g) * -1.17 + var(--oy))) rotate(-17.1deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  10.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.312 + var(--g) * 3.44 + var(--ox)), calc(var(--g) * -0.48 + var(--oy))) rotate(-11.2deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  11.7% {
+    opacity: calc(var(--o) * 0.91);
+    transform: translate(calc(var(--span) * 0.250 + var(--g) * 3.75 + var(--ox)), calc(var(--g) * -0.46 + var(--oy))) rotate(10.7deg) scale(calc(var(--l) * 2.85), calc(var(--k) * 1.00));
+  }
+
+  12.7% {
+    opacity: calc(var(--o) * 0.62);
+    transform: translate(calc(var(--span) * 0.188 + var(--g) * 4.06 + var(--ox)), calc(var(--g) * -1.24 + var(--oy))) rotate(22.4deg) scale(calc(var(--l) * 2.37), calc(var(--k) * 1.00));
+  }
+
+  13.7% {
+    opacity: calc(var(--o) * 0.28);
+    transform: translate(calc(var(--span) * 0.125 + var(--g) * 4.38 + var(--ox)), calc(var(--g) * -2.13 + var(--oy))) rotate(16.2deg) scale(calc(var(--l) * 1.75), calc(var(--k) * 1.00));
+  }
+
+  14.7% {
+    opacity: calc(var(--o) * 0.04);
+    transform: translate(calc(var(--span) * 0.062 + var(--g) * 4.69 + var(--ox)), calc(var(--g) * -2.55 + var(--oy))) rotate(4.1deg) scale(calc(var(--l) * 1.22), calc(var(--k) * 1.00));
+  }
+
+  15.6% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.00 + var(--ox)), calc(var(--g) * -2.60 + var(--oy))) rotate(1.8deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 1.00));
+  }
+
+  16.3% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 2.87 + var(--ox)), calc(var(--g) * -2.93 + var(--oy))) rotate(15.6deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 1.00));
+  }
+
+  17% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 0.88 + var(--ox)), calc(var(--g) * -3.74 + var(--oy))) rotate(29.1deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.99));
+  }
+
+  17.7% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -0.78 + var(--ox)), calc(var(--g) * -4.95 + var(--oy))) rotate(42.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.99));
+  }
+
+  18.4% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.01 + var(--ox)), calc(var(--g) * -6.42 + var(--oy))) rotate(57.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.98));
+  }
+
+  19.1% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.71 + var(--ox)), calc(var(--g) * -8.00 + var(--oy))) rotate(75.1deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.97));
+  }
+
+  19.8% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.85 + var(--ox)), calc(var(--g) * -9.54 + var(--oy))) rotate(94.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.96));
+  }
+
+  20.5% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.47 + var(--ox)), calc(var(--g) * -10.89 + var(--oy))) rotate(117.4deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.95));
+  }
+
+  21.2% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -1.63 + var(--ox)), calc(var(--g) * -11.92 + var(--oy))) rotate(140.8deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.94));
+  }
+
+  21.9% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -0.46 + var(--ox)), calc(var(--g) * -12.54 + var(--oy))) rotate(162.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.92));
+  }
+
+  22.6% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 0.90 + var(--ox)), calc(var(--g) * -12.70 + var(--oy))) rotate(182.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.91));
+  }
+
+  23.3% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 2.29 + var(--ox)), calc(var(--g) * -12.40 + var(--oy))) rotate(200.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.90));
+  }
+
+  24% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 3.55 + var(--ox)), calc(var(--g) * -11.69 + var(--oy))) rotate(218.0deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.88));
+  }
+
+  24.7% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 4.55 + var(--ox)), calc(var(--g) * -10.64 + var(--oy))) rotate(235.3deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.87));
+  }
+
+  25.4% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.16 + var(--ox)), calc(var(--g) * -9.37 + var(--oy))) rotate(253.6deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.86));
+  }
+
+  26.1% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.32 + var(--ox)), calc(var(--g) * -8.00 + var(--oy))) rotate(273.2deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.85));
+  }
+
+  26.8% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.01 + var(--ox)), calc(var(--g) * -6.68 + var(--oy))) rotate(293.7deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.84));
+  }
+
+  27.5% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 4.23 + var(--ox)), calc(var(--g) * -5.53 + var(--oy))) rotate(313.6deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.83));
+  }
+
+  28.2% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 3.07 + var(--ox)), calc(var(--g) * -4.65 + var(--oy))) rotate(331.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.83));
+  }
+
+  28.9% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 1.62 + var(--ox)), calc(var(--g) * -4.13 + var(--oy))) rotate(348.1deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.82));
+  }
+
+  29.6% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -0.00 + var(--ox)), calc(var(--g) * -4.00 + var(--oy))) rotate(360.8deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.82));
+  }
+
+  30.3% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -1.83 + var(--ox)), calc(var(--g) * -4.09 + var(--oy))) rotate(365.9deg) scale(calc(var(--l) * 0.97), calc(var(--k) * 0.78));
+  }
+
+  31.1% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -3.67 + var(--ox)), calc(var(--g) * -4.38 + var(--oy))) rotate(371.6deg) scale(calc(var(--l) * 0.90), calc(var(--k) * 0.69));
+  }
+
+  31.8% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -5.50 + var(--ox)), calc(var(--g) * -4.85 + var(--oy))) rotate(377.2deg) scale(calc(var(--l) * 0.80), calc(var(--k) * 0.57));
+  }
+
+  32.5% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -7.33 + var(--ox)), calc(var(--g) * -5.51 + var(--oy))) rotate(382.4deg) scale(calc(var(--l) * 0.70), calc(var(--k) * 0.46));
+  }
+
+  33.3% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -9.17 + var(--ox)), calc(var(--g) * -6.36 + var(--oy))) rotate(387.3deg) scale(calc(var(--l) * 0.63), calc(var(--k) * 0.36));
+  }
+
+  34%,
+  100% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -11.00 + var(--ox)), calc(var(--g) * -7.40 + var(--oy))) rotate(391.3deg) scale(calc(var(--l) * 0.60), calc(var(--k) * 0.33));
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.62;
+  }
+}
+
+@keyframes flow {
+  to {
+    translate: -50% 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes sway {
+  to {
+    rotate: 40deg;
+  }
+}
+
+@keyframes unspin {
+  to {
+    rotate: -1turn;
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  18% {
+    opacity: calc(1 - var(--fa) * 0.4);
+  }
+
+  34% {
+    opacity: calc(1 - var(--fa) * 0.14);
+  }
+
+  52% {
+    opacity: calc(1 - var(--fa) * 0.8);
+  }
+
+  70% {
+    opacity: calc(1 - var(--fa) * 0.34);
+  }
+
+  85% {
+    opacity: calc(1 - var(--fa) * 0.6);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  15%,
+  100% {
+    opacity: 0;
+    scale: 0.3;
+  }
+
+  3% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  6.5% {
+    opacity: 0.4;
+    scale: 0.6;
+  }
+
+  10% {
+    opacity: 0.85;
+    scale: 0.9;
+  }
+}
+
+@keyframes twinkle-odd {
+  0%,
+  7.5%,
+  100% {
+    opacity: 0;
+    scale: 0.3;
+  }
+
+  1.5% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  3.25% {
+    opacity: 0.4;
+    scale: 0.6;
+  }
+
+  5% {
+    opacity: 0.85;
+    scale: 0.9;
+  }
+}
+
+@keyframes lean {
+  0%,
+  38%,
+  100% {
+    rotate: 0deg;
+  }
+
+  6% {
+    rotate: -1deg;
+  }
+
+  13% {
+    rotate: -0.62deg;
+  }
+
+  20% {
+    rotate: -0.9deg;
+  }
+
+  29% {
+    rotate: 0.2deg;
+  }
+}
+
+@keyframes rustle {
+  0%,
+  40%,
+  100% {
+    rotate: 0deg;
+  }
+
+  5% {
+    rotate: calc(var(--a) * 1deg);
+  }
+
+  9% {
+    rotate: calc(var(--a) * 0.5deg);
+  }
+
+  13% {
+    rotate: calc(var(--a) * 0.92deg);
+  }
+
+  17% {
+    rotate: calc(var(--a) * 0.44deg);
+  }
+
+  21% {
+    rotate: calc(var(--a) * 0.74deg);
+  }
+
+  27% {
+    rotate: calc(var(--a) * -0.22deg);
+  }
+
+  33% {
+    rotate: calc(var(--a) * 0.08deg);
+  }
+}
+
+@keyframes glimmer {
+  0%,
+  100% {
+    opacity: calc(var(--o) * 0.36);
+    scale: 0.66;
+  }
+
+  50% {
+    opacity: var(--o);
+    scale: 1;
+  }
+}
+
+@keyframes gale {
+  0% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 1.000 + var(--g) * 0.00 + var(--ox)), calc(var(--g) * -0.00 + var(--oy))) rotate(14.8deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  1% {
+    opacity: calc(var(--o) * 0.20);
+    transform: translate(calc(var(--span) * 0.938 + var(--g) * 0.31 + var(--ox)), calc(var(--g) * -0.61 + var(--oy))) rotate(12.3deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  2% {
+    opacity: calc(var(--o) * 0.61);
+    transform: translate(calc(var(--span) * 0.875 + var(--g) * 0.62 + var(--ox)), calc(var(--g) * -0.87 + var(--oy))) rotate(-1.5deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  2.9% {
+    opacity: calc(var(--o) * 0.95);
+    transform: translate(calc(var(--span) * 0.812 + var(--g) * 0.94 + var(--ox)), calc(var(--g) * -0.46 + var(--oy))) rotate(-16.8deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  3.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.750 + var(--g) * 1.25 + var(--ox)), calc(var(--g) * 0.41 + var(--oy))) rotate(-21.0deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  4.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.688 + var(--g) * 1.56 + var(--ox)), calc(var(--g) * 1.12 + var(--oy))) rotate(-9.3deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  5.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.625 + var(--g) * 1.88 + var(--ox)), calc(var(--g) * 1.05 + var(--oy))) rotate(12.8deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  6.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.562 + var(--g) * 2.19 + var(--ox)), calc(var(--g) * 0.13 + var(--oy))) rotate(26.4deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  7.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.500 + var(--g) * 2.50 + var(--ox)), calc(var(--g) * -1.03 + var(--oy))) rotate(22.3deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  8.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.438 + var(--g) * 2.81 + var(--ox)), calc(var(--g) * -1.58 + var(--oy))) rotate(1.2deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  9.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.375 + var(--g) * 3.12 + var(--ox)), calc(var(--g) * -1.17 + var(--oy))) rotate(-17.1deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  10.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.312 + var(--g) * 3.44 + var(--ox)), calc(var(--g) * -0.48 + var(--oy))) rotate(-11.2deg) scale(calc(var(--l) * 3.00), calc(var(--k) * 1.00));
+  }
+
+  11.7% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.250 + var(--g) * 3.75 + var(--ox)), calc(var(--g) * -0.46 + var(--oy))) rotate(10.7deg) scale(calc(var(--l) * 2.85), calc(var(--k) * 1.00));
+  }
+
+  12.7% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.188 + var(--g) * 4.06 + var(--ox)), calc(var(--g) * -1.24 + var(--oy))) rotate(22.4deg) scale(calc(var(--l) * 2.37), calc(var(--k) * 1.00));
+  }
+
+  13.7% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.125 + var(--g) * 4.38 + var(--ox)), calc(var(--g) * -2.13 + var(--oy))) rotate(16.2deg) scale(calc(var(--l) * 1.75), calc(var(--k) * 1.00));
+  }
+
+  14.7% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.062 + var(--g) * 4.69 + var(--ox)), calc(var(--g) * -2.55 + var(--oy))) rotate(4.1deg) scale(calc(var(--l) * 1.22), calc(var(--k) * 1.00));
+  }
+
+  15.6% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.00 + var(--ox)), calc(var(--g) * -2.60 + var(--oy))) rotate(1.8deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 1.00));
+  }
+
+  16.3% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 2.87 + var(--ox)), calc(var(--g) * -2.93 + var(--oy))) rotate(15.6deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 1.00));
+  }
+
+  17% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 0.88 + var(--ox)), calc(var(--g) * -3.74 + var(--oy))) rotate(29.1deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.99));
+  }
+
+  17.7% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -0.78 + var(--ox)), calc(var(--g) * -4.95 + var(--oy))) rotate(42.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.99));
+  }
+
+  18.4% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.01 + var(--ox)), calc(var(--g) * -6.42 + var(--oy))) rotate(57.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.98));
+  }
+
+  19.1% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.71 + var(--ox)), calc(var(--g) * -8.00 + var(--oy))) rotate(75.1deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.97));
+  }
+
+  19.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.85 + var(--ox)), calc(var(--g) * -9.54 + var(--oy))) rotate(94.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.96));
+  }
+
+  20.5% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -2.47 + var(--ox)), calc(var(--g) * -10.89 + var(--oy))) rotate(117.4deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.95));
+  }
+
+  21.2% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -1.63 + var(--ox)), calc(var(--g) * -11.92 + var(--oy))) rotate(140.8deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.94));
+  }
+
+  21.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -0.46 + var(--ox)), calc(var(--g) * -12.54 + var(--oy))) rotate(162.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.92));
+  }
+
+  22.6% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 0.90 + var(--ox)), calc(var(--g) * -12.70 + var(--oy))) rotate(182.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.91));
+  }
+
+  23.3% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 2.29 + var(--ox)), calc(var(--g) * -12.40 + var(--oy))) rotate(200.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.90));
+  }
+
+  24% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 3.55 + var(--ox)), calc(var(--g) * -11.69 + var(--oy))) rotate(218.0deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.88));
+  }
+
+  24.7% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 4.55 + var(--ox)), calc(var(--g) * -10.64 + var(--oy))) rotate(235.3deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.87));
+  }
+
+  25.4% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.16 + var(--ox)), calc(var(--g) * -9.37 + var(--oy))) rotate(253.6deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.86));
+  }
+
+  26.1% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.32 + var(--ox)), calc(var(--g) * -8.00 + var(--oy))) rotate(273.2deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.85));
+  }
+
+  26.8% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 5.01 + var(--ox)), calc(var(--g) * -6.68 + var(--oy))) rotate(293.7deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.84));
+  }
+
+  27.5% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 4.23 + var(--ox)), calc(var(--g) * -5.53 + var(--oy))) rotate(313.6deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.83));
+  }
+
+  28.2% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 3.07 + var(--ox)), calc(var(--g) * -4.65 + var(--oy))) rotate(331.9deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.83));
+  }
+
+  28.9% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * 1.62 + var(--ox)), calc(var(--g) * -4.13 + var(--oy))) rotate(348.1deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.82));
+  }
+
+  29.6% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -0.00 + var(--ox)), calc(var(--g) * -4.00 + var(--oy))) rotate(360.8deg) scale(calc(var(--l) * 1.00), calc(var(--k) * 0.82));
+  }
+
+  30.3% {
+    opacity: calc(var(--o) * 1.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -1.83 + var(--ox)), calc(var(--g) * -4.09 + var(--oy))) rotate(365.9deg) scale(calc(var(--l) * 0.97), calc(var(--k) * 0.78));
+  }
+
+  31.1% {
+    opacity: calc(var(--o) * 0.88);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -3.67 + var(--ox)), calc(var(--g) * -4.38 + var(--oy))) rotate(371.6deg) scale(calc(var(--l) * 0.90), calc(var(--k) * 0.69));
+  }
+
+  31.8% {
+    opacity: calc(var(--o) * 0.63);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -5.50 + var(--ox)), calc(var(--g) * -4.85 + var(--oy))) rotate(377.2deg) scale(calc(var(--l) * 0.80), calc(var(--k) * 0.57));
+  }
+
+  32.5% {
+    opacity: calc(var(--o) * 0.34);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -7.33 + var(--ox)), calc(var(--g) * -5.51 + var(--oy))) rotate(382.4deg) scale(calc(var(--l) * 0.70), calc(var(--k) * 0.46));
+  }
+
+  33.3% {
+    opacity: calc(var(--o) * 0.10);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -9.17 + var(--ox)), calc(var(--g) * -6.36 + var(--oy))) rotate(387.3deg) scale(calc(var(--l) * 0.63), calc(var(--k) * 0.36));
+  }
+
+  34%,
+  100% {
+    opacity: calc(var(--o) * 0.00);
+    transform: translate(calc(var(--span) * 0.000 + var(--g) * -11.00 + var(--ox)), calc(var(--g) * -7.40 + var(--oy))) rotate(391.3deg) scale(calc(var(--l) * 0.60), calc(var(--k) * 0.33));
+  }
+}
+
+@keyframes swell {
+  0%,
+  100% {
+    opacity: calc(0.920 + var(--c) * -0.000 + var(--s) * 0.080);
+    transform: skewX(calc(var(--c) * 1.90deg + var(--s) * 0.00deg));
+  }
+
+  2% {
+    opacity: calc(0.920 + var(--c) * -0.016 + var(--s) * 0.078);
+    transform: skewX(calc(var(--c) * 1.86deg + var(--s) * 0.37deg));
+  }
+
+  4% {
+    opacity: calc(0.920 + var(--c) * -0.031 + var(--s) * 0.074);
+    transform: skewX(calc(var(--c) * 1.75deg + var(--s) * 0.73deg));
+  }
+
+  6% {
+    opacity: calc(0.920 + var(--c) * -0.045 + var(--s) * 0.066);
+    transform: skewX(calc(var(--c) * 1.58deg + var(--s) * 1.06deg));
+  }
+
+  8% {
+    opacity: calc(0.920 + var(--c) * -0.057 + var(--s) * 0.056);
+    transform: skewX(calc(var(--c) * 1.34deg + var(--s) * 1.35deg));
+  }
+
+  10% {
+    opacity: calc(0.920 + var(--c) * -0.067 + var(--s) * 0.044);
+    transform: skewX(calc(var(--c) * 1.05deg + var(--s) * 1.58deg));
+  }
+
+  12% {
+    opacity: calc(0.920 + var(--c) * -0.074 + var(--s) * 0.030);
+    transform: skewX(calc(var(--c) * 0.72deg + var(--s) * 1.76deg));
+  }
+
+  14% {
+    opacity: calc(0.920 + var(--c) * -0.078 + var(--s) * 0.015);
+    transform: skewX(calc(var(--c) * 0.37deg + var(--s) * 1.86deg));
+  }
+
+  16% {
+    opacity: calc(0.920 + var(--c) * -0.080 + var(--s) * -0.000);
+    transform: skewX(calc(var(--c) * -0.01deg + var(--s) * 1.90deg));
+  }
+
+  18% {
+    opacity: calc(0.920 + var(--c) * -0.078 + var(--s) * -0.016);
+    transform: skewX(calc(var(--c) * -0.38deg + var(--s) * 1.86deg));
+  }
+
+  20% {
+    opacity: calc(0.920 + var(--c) * -0.074 + var(--s) * -0.031);
+    transform: skewX(calc(var(--c) * -0.73deg + var(--s) * 1.75deg));
+  }
+
+  22% {
+    opacity: calc(0.920 + var(--c) * -0.066 + var(--s) * -0.045);
+    transform: skewX(calc(var(--c) * -1.06deg + var(--s) * 1.58deg));
+  }
+
+  24% {
+    opacity: calc(0.920 + var(--c) * -0.056 + var(--s) * -0.057);
+    transform: skewX(calc(var(--c) * -1.35deg + var(--s) * 1.34deg));
+  }
+
+  26% {
+    opacity: calc(0.920 + var(--c) * -0.044 + var(--s) * -0.067);
+    transform: skewX(calc(var(--c) * -1.58deg + var(--s) * 1.05deg));
+  }
+
+  28% {
+    opacity: calc(0.920 + var(--c) * -0.030 + var(--s) * -0.074);
+    transform: skewX(calc(var(--c) * -1.76deg + var(--s) * 0.72deg));
+  }
+
+  30% {
+    opacity: calc(0.920 + var(--c) * -0.015 + var(--s) * -0.079);
+    transform: skewX(calc(var(--c) * -1.87deg + var(--s) * 0.36deg));
+  }
+
+  32% {
+    opacity: calc(0.920 + var(--c) * 0.000 + var(--s) * -0.080);
+    transform: skewX(calc(var(--c) * -1.90deg + var(--s) * -0.01deg));
+  }
+
+  34% {
+    opacity: calc(0.915 + var(--c) * 0.018 + var(--s) * -0.083);
+    transform: skewX(calc(var(--c) * -2.08deg + var(--s) * -0.44deg));
+  }
+
+  36% {
+    opacity: calc(0.902 + var(--c) * 0.042 + var(--s) * -0.089);
+    transform: skewX(calc(var(--c) * -2.43deg + var(--s) * -1.15deg));
+  }
+
+  38% {
+    opacity: calc(0.885 + var(--c) * 0.077 + var(--s) * -0.085);
+    transform: skewX(calc(var(--c) * -2.53deg + var(--s) * -2.30deg));
+  }
+
+  40% {
+    opacity: calc(0.868 + var(--c) * 0.117 + var(--s) * -0.061);
+    transform: skewX(calc(var(--c) * -1.91deg + var(--s) * -3.69deg));
+  }
+
+  42% {
+    opacity: calc(0.855 + var(--c) * 0.145 + var(--s) * -0.009);
+    transform: skewX(calc(var(--c) * -0.31deg + var(--s) * -4.70deg));
+  }
+
+  44% {
+    opacity: calc(0.850 + var(--c) * 0.139 + var(--s) * 0.056);
+    transform: skewX(calc(var(--c) * 1.84deg + var(--s) * -4.58deg));
+  }
+
+  46% {
+    opacity: calc(0.850 + var(--c) * 0.101 + var(--s) * 0.111);
+    transform: skewX(calc(var(--c) * 3.65deg + var(--s) * -3.31deg));
+  }
+
+  48% {
+    opacity: calc(0.852 + var(--c) * 0.042 + var(--s) * 0.142);
+    transform: skewX(calc(var(--c) * 4.64deg + var(--s) * -1.37deg));
+  }
+
+  50% {
+    opacity: calc(0.856 + var(--c) * -0.021 + var(--s) * 0.142);
+    transform: skewX(calc(var(--c) * 4.62deg + var(--s) * 0.70deg));
+  }
+
+  52% {
+    opacity: calc(0.861 + var(--c) * -0.075 + var(--s) * 0.117);
+    transform: skewX(calc(var(--c) * 3.74deg + var(--s) * 2.40deg));
+  }
+
+  54% {
+    opacity: calc(0.867 + var(--c) * -0.109 + var(--s) * 0.075);
+    transform: skewX(calc(var(--c) * 2.36deg + var(--s) * 3.45deg));
+  }
+
+  56% {
+    opacity: calc(0.874 + var(--c) * -0.123 + var(--s) * 0.028);
+    transform: skewX(calc(var(--c) * 0.86deg + var(--s) * 3.79deg));
+  }
+
+  58% {
+    opacity: calc(0.881 + var(--c) * -0.118 + var(--s) * -0.015);
+    transform: skewX(calc(var(--c) * -0.45deg + var(--s) * 3.54deg));
+  }
+
+  60% {
+    opacity: calc(0.889 + var(--c) * -0.100 + var(--s) * -0.049);
+    transform: skewX(calc(var(--c) * -1.42deg + var(--s) * 2.94deg));
+  }
+
+  62% {
+    opacity: calc(0.895 + var(--c) * -0.077 + var(--s) * -0.071);
+    transform: skewX(calc(var(--c) * -2.03deg + var(--s) * 2.17deg));
+  }
+
+  64% {
+    opacity: calc(0.901 + var(--c) * -0.051 + var(--s) * -0.084);
+    transform: skewX(calc(var(--c) * -2.31deg + var(--s) * 1.40deg));
+  }
+
+  66% {
+    opacity: calc(0.907 + var(--c) * -0.027 + var(--s) * -0.089);
+    transform: skewX(calc(var(--c) * -2.37deg + var(--s) * 0.71deg));
+  }
+
+  68% {
+    opacity: calc(0.911 + var(--c) * -0.005 + var(--s) * -0.089);
+    transform: skewX(calc(var(--c) * -2.28deg + var(--s) * 0.12deg));
+  }
+
+  70% {
+    opacity: calc(0.915 + var(--c) * 0.014 + var(--s) * -0.084);
+    transform: skewX(calc(var(--c) * -2.10deg + var(--s) * -0.35deg));
+  }
+
+  72% {
+    opacity: calc(0.917 + var(--c) * 0.031 + var(--s) * -0.077);
+    transform: skewX(calc(var(--c) * -1.88deg + var(--s) * -0.75deg));
+  }
+
+  74% {
+    opacity: calc(0.919 + var(--c) * 0.045 + var(--s) * -0.068);
+    transform: skewX(calc(var(--c) * -1.63deg + var(--s) * -1.07deg));
+  }
+
+  76% {
+    opacity: calc(0.920 + var(--c) * 0.057 + var(--s) * -0.057);
+    transform: skewX(calc(var(--c) * -1.36deg + var(--s) * -1.35deg));
+  }
+
+  78% {
+    opacity: calc(0.920 + var(--c) * 0.066 + var(--s) * -0.045);
+    transform: skewX(calc(var(--c) * -1.06deg + var(--s) * -1.58deg));
+  }
+
+  80% {
+    opacity: calc(0.920 + var(--c) * 0.074 + var(--s) * -0.031);
+    transform: skewX(calc(var(--c) * -0.73deg + var(--s) * -1.75deg));
+  }
+
+  82% {
+    opacity: calc(0.920 + var(--c) * 0.078 + var(--s) * -0.016);
+    transform: skewX(calc(var(--c) * -0.38deg + var(--s) * -1.86deg));
+  }
+
+  84% {
+    opacity: calc(0.920 + var(--c) * 0.080 + var(--s) * -0.000);
+    transform: skewX(calc(var(--c) * -0.01deg + var(--s) * -1.90deg));
+  }
+
+  86% {
+    opacity: calc(0.920 + var(--c) * 0.078 + var(--s) * 0.015);
+    transform: skewX(calc(var(--c) * 0.37deg + var(--s) * -1.86deg));
+  }
+
+  88% {
+    opacity: calc(0.920 + var(--c) * 0.074 + var(--s) * 0.030);
+    transform: skewX(calc(var(--c) * 0.72deg + var(--s) * -1.76deg));
+  }
+
+  90% {
+    opacity: calc(0.920 + var(--c) * 0.067 + var(--s) * 0.044);
+    transform: skewX(calc(var(--c) * 1.05deg + var(--s) * -1.58deg));
+  }
+
+  92% {
+    opacity: calc(0.920 + var(--c) * 0.057 + var(--s) * 0.056);
+    transform: skewX(calc(var(--c) * 1.34deg + var(--s) * -1.35deg));
+  }
+
+  94% {
+    opacity: calc(0.920 + var(--c) * 0.045 + var(--s) * 0.066);
+    transform: skewX(calc(var(--c) * 1.58deg + var(--s) * -1.06deg));
+  }
+
+  96% {
+    opacity: calc(0.920 + var(--c) * 0.031 + var(--s) * 0.074);
+    transform: skewX(calc(var(--c) * 1.75deg + var(--s) * -0.73deg));
+  }
+
+  98% {
+    opacity: calc(0.920 + var(--c) * 0.016 + var(--s) * 0.078);
+    transform: skewX(calc(var(--c) * 1.86deg + var(--s) * -0.37deg));
+  }
+}
+
+@keyframes glitz {
+  0%,
+  34% {
+    opacity: 0.000;
+    transform: translateX(calc(var(--u) * -0.00)) skewX(-1.47deg) scaleX(0.620);
+  }
+
+  36% {
+    opacity: 0.024;
+    transform: translateX(calc(var(--u) * -0.00)) skewX(-1.14deg) scaleX(0.625);
+  }
+
+  38% {
+    opacity: 0.184;
+    transform: translateX(calc(var(--u) * -0.02)) skewX(-0.21deg) scaleX(0.660);
+  }
+
+  40% {
+    opacity: 0.425;
+    transform: translateX(calc(var(--u) * -0.05)) skewX(1.59deg) scaleX(0.719);
+  }
+
+  42% {
+    opacity: 0.666;
+    transform: translateX(calc(var(--u) * -0.09)) skewX(3.93deg) scaleX(0.791);
+  }
+
+  44% {
+    opacity: 0.826;
+    transform: translateX(calc(var(--u) * -0.15)) skewX(5.74deg) scaleX(0.866);
+  }
+
+  46% {
+    opacity: 0.850;
+    transform: translateX(calc(var(--u) * -0.21)) skewX(6.22deg) scaleX(0.933);
+  }
+
+  48% {
+    opacity: 0.850;
+    transform: translateX(calc(var(--u) * -0.29)) skewX(5.37deg) scaleX(0.982);
+  }
+
+  50% {
+    opacity: 0.847;
+    transform: translateX(calc(var(--u) * -0.36)) skewX(3.51deg) scaleX(1.000);
+  }
+
+  52% {
+    opacity: 0.821;
+    transform: translateX(calc(var(--u) * -0.45)) skewX(1.20deg) scaleX(1.000);
+  }
+
+  54% {
+    opacity: 0.773;
+    transform: translateX(calc(var(--u) * -0.53)) skewX(-0.98deg) scaleX(1.000);
+  }
+
+  56% {
+    opacity: 0.708;
+    transform: translateX(calc(var(--u) * -0.62)) skewX(-2.61deg) scaleX(1.000);
+  }
+
+  58% {
+    opacity: 0.630;
+    transform: translateX(calc(var(--u) * -0.71)) skewX(-3.57deg) scaleX(1.000);
+  }
+
+  60% {
+    opacity: 0.542;
+    transform: translateX(calc(var(--u) * -0.79)) skewX(-3.90deg) scaleX(1.000);
+  }
+
+  62% {
+    opacity: 0.449;
+    transform: translateX(calc(var(--u) * -0.88)) skewX(-3.75deg) scaleX(1.000);
+  }
+
+  64% {
+    opacity: 0.354;
+    transform: translateX(calc(var(--u) * -0.95)) skewX(-3.32deg) scaleX(1.000);
+  }
+
+  66% {
+    opacity: 0.263;
+    transform: translateX(calc(var(--u) * -1.02)) skewX(-2.75deg) scaleX(1.000);
+  }
+
+  68% {
+    opacity: 0.180;
+    transform: translateX(calc(var(--u) * -1.08)) skewX(-2.14deg) scaleX(1.000);
+  }
+
+  70% {
+    opacity: 0.107;
+    transform: translateX(calc(var(--u) * -1.13)) skewX(-1.56deg) scaleX(1.000);
+  }
+
+  72% {
+    opacity: 0.050;
+    transform: translateX(calc(var(--u) * -1.17)) skewX(-1.01deg) scaleX(1.000);
+  }
+
+  74% {
+    opacity: 0.013;
+    transform: translateX(calc(var(--u) * -1.19)) skewX(-0.50deg) scaleX(1.000);
+  }
+
+  76% {
+    opacity: 0.000;
+    transform: translateX(calc(var(--u) * -1.20)) skewX(-0.01deg) scaleX(1.000);
+  }
+
+  78%,
+  100% {
+    opacity: 0.000;
+    transform: translateX(calc(var(--u) * -1.20)) skewX(0.46deg) scaleX(1.000);
+  }
+}
+
+@keyframes ruffle {
+  0%,
+  31% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+
+  36% {
+    opacity: 0.5;
+  }
+
+  47% {
+    transform: translateX(-62.5%);
+    animation-timing-function: cubic-bezier(0.3, 0.35, 0.6, 1);
+  }
+
+  52% {
+    opacity: 0.5;
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: translateX(-140%);
+  }
+}
+
+@media (max-aspect-ratio: 4 / 5) {
+  .scene {
+    --u: min(1svh, 1.5625vw);
+    --t: min(1svh, 0.68vw);
+  }
+
+  .orb--live {
+    --y: 58%;
+  }
+
+  .fog {
+    width: 400%;
+  }
+
+  .wind {
+    --gw: calc(var(--span) / 60);
+    --shore: 90%;
+  }
+
+  .brand {
+    font-size: max(calc(2.6 * var(--u)), 22px);
+  }
+
+  .brand__mark {
+    height: max(calc(4 * var(--u)), 34px);
+  }
+
+  .orb--library {
+    --x: 26%;
+    --y: 17%;
+  }
+
+  .orb--history {
+    --x: 74%;
+    --y: 25%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
