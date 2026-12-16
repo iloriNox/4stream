@@ -9,12 +9,12 @@ Facebook, Twitch, và một trang quản trị để vận hành toàn bộ. Nh�
 | Tính năng | Ở đâu |
 |---|---|
 | Trang chủ: kênh đang live, xem tiếp, bản ghi mới | `/` |
-| Xem live (HLS, 5 mức 144p đến 720p, tự đổi theo mạng) | `/watch.html?c=main` |
+| Xem live (HLS, tối đa 7 mức 144p đến 1440p, tự đổi theo mạng) | `/watch.html?c=main` |
 | Xem live bản MPEG-DASH | `/watch.html?c=main&p=dash` |
 | Xem VOD, nhớ chỗ đang xem | `/watch.html?v=vod-sample` |
-| Thư viện bản ghi và video tải lên | `/library.html` |
+| Thư viện bản ghi và video tải lên (nút **Upload a video** mở Studio) | `/library.html` |
 | Lịch sử xem | `/history.html` |
-| Phát từ camera hoặc màn hình của trình duyệt | `/broadcast.html` |
+| Studio của người phát, mở bằng khóa kênh: phát camera, nối OBS, ghi hình, tải video lên, restream, chat | `/studio.html` |
 | Thống kê luồng (bitrate, fps, độ phân giải, số người xem) | `/dashboard.html` |
 | Quản trị: kênh và khóa, restream, chất lượng, video, SRT, log, mật khẩu | `/admin/` |
 | VOD qua RTMP (VLC) | `rtmp://<IP>/vod/sample.mp4` |
@@ -22,7 +22,7 @@ Facebook, Twitch, và một trang quản trị để vận hành toàn bộ. Nh�
 ## Kiến trúc
 
 ```
-OBS, Larix (RTMP)  ─┐                         ┌─ HLS fMP4 5 mức ── /hls/<kênh>/master.m3u8
+OBS, Larix (RTMP)  ─┐                         ┌─ HLS fMP4 7 mức ── /hls/<kênh>/master.m3u8
 OBS, Larix (SRT)   ─┼─ nginx-rtmp :1935 ── FFmpeg (một tiến trình mỗi kênh) ─┼─ DASH ── /dash/<kênh>/manifest.mpd
 Trình duyệt (HTTP) ─┘        │                └─ ảnh thu nhỏ thumb.jpg
                              ├─ ghi FLV ── record-done.sh ── MP4 ── thư viện VOD (HLS)
@@ -88,15 +88,19 @@ dạng băm scrypt. Sai 5 lần thì khóa 5 phút. Mỗi lần đăng nhập d�
 | OBS | Settings → Stream: Server `rtmp://<IP>/live`, Stream Key lấy ở tab Channels (hoặc `bash scripts/key.sh main`) |
 | Larix trên điện thoại | Tab Channels → **Larix QR**, quét bằng camera điện thoại |
 | SRT (OBS, Larix) | `srt://<IP>:9000?mode=caller&passphrase=<passphrase>&pbkeylen=16`, passphrase ở tab SRT |
-| Trình duyệt | Mở `/broadcast.html` trên link HTTPS, dán khóa kênh `phone`, chọn camera hoặc màn hình |
+| Trình duyệt | Mở `/studio.html` trên link HTTPS, dán khóa kênh `phone`, Go live → This browser, chọn camera hoặc màn hình |
 | Không có camera | `bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 60` phát hình thử 60 giây vào kênh `test` |
 
 Sai khóa thì bị từ chối. Mỗi kênh chỉ nhận một nguồn phát cùng lúc.
 
 ## Video VOD
 
-- Tải lên ở tab **Videos** của trang quản trị. File không phải H.264/AAC được chuyển mã, video không có tiếng được
-  thêm track câm, rồi cắt thành HLS 5 mức.
+- Người phát tải lên ở **Studio** (`/studio.html`, mở bằng khóa kênh), tab **Videos**: tối đa 2 GB, mỗi kênh một
+  file một lúc. Trang Library có nút **Upload a video** mở thẳng tab này. Video thuộc về kênh: chủ kênh đổi tên và
+  xóa được ở mục **Your videos**.
+- Admin tải lên ở tab **Videos** của trang quản trị, tối đa 4 GB, đổi tên và xóa được mọi video.
+- Cả hai cách: file không phải H.264/AAC được chuyển mã, video không có tiếng được thêm track câm, rồi cắt thành HLS
+  (tối đa 7 mức, không cao hơn video gốc). Tên đoạn HLS có mã phiên, nên khi chuyển mã lại CDN không trả nhầm bản cũ.
 - Hoặc tạo video mẫu cho `rtmp://<IP>/vod/sample.mp4` và `/watch.html?v=vod-sample`:
 
 ```bash
@@ -112,7 +116,9 @@ sudo bash scripts/vod-sample.sh <video.mp4>
 3. Trong repo: `bash scripts/set-domain.sh <tên>.duckdns.org <dự-án>.vercel.app`, commit và push.
 4. Trên Vercel: import repo, Root Directory là `web`, deploy. VOD qua HLS ưu tiên CDN của Vercel khi mở web từ
    cả DuckDNS lẫn Vercel. Máy chủ gốc phục vụ live HLS/DASH, RTMP, API và trang quản trị.
-5. Giờ máy chủ hoạt động ghi ở `SERVER_HOURS` trong `web/config.js`. Ngoài giờ, trang báo "The server is resting" và
+5. Khi đã có chứng chỉ, cổng 80 của tên miền tự chuyển sang HTTPS (trừ `/.well-known/acme-challenge/` để certbot gia
+   hạn). Trên Vercel, `/admin` chuyển về `https://<tên>.duckdns.org/admin/`.
+6. Giờ máy chủ hoạt động ghi ở `SERVER_HOURS` trong `web/config.js`. Ngoài giờ, trang báo "The server is resting" và
    tự mở lại khi máy chủ bật.
 
 ## Kiểm tra

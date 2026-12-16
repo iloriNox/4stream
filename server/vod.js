@@ -47,7 +47,8 @@ async function transcodeVod(input, id, stdio = 'inherit') {
   const tmp = `${out}.tmp`;
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp, { recursive: true });
-  await run(ladderArgs(input, tmp, { live: false, list: rungs(await sourceOf(input)) }), stdio);
+  const session = Date.now().toString(36);
+  await run(ladderArgs(input, tmp, { session, live: false, list: rungs(await sourceOf(input)) }), stdio);
   fs.writeFileSync(`${tmp}/${MARK}`, '');
   if (fs.existsSync(`${out}/thumb.jpg`)) fs.copyFileSync(`${out}/thumb.jpg`, `${tmp}/thumb.jpg`);
   fs.rmSync(out, { recursive: true, force: true });

@@ -45,13 +45,13 @@ Lưu ý khi làm lại: `#chat-state` đang nằm cùng hàng với tiêu đề 
 - camera.js: cam-form, `input[name="source"]`, preview, preview-empty, preview-text, go, stop, on-air, cam-msg,
   s-bytes, s-chunks, s-net, s-time.
 - Ghi hình: rec-auto, rec-start, rec-stop, rec-state, rec-badge.
-- Video: upload-form, upload-file, upload-send, upload-bar, video-list.
+- Video: upload-form, upload-file, upload-send, upload-bar, video-list. Địa chỉ có `#videos` thì mở sẵn tab này.
 - Restream: dest-list (mỗi dòng có `data-dest`).
 - Chat chủ kênh: owner-chat, owner-text, mod-list.
 
 ## Thư viện, lịch sử, dashboard
 
-- library.js: videos, search, filter, count, empty.
+- library.js: videos, search, filter, count, empty. Nút upload-link trỏ tới `studio.html#videos` (Studio mở tab Videos).
 - history-page.js: list, empty, clear, confirm, `.card-body`.
 - dashboard.js: cpu, mem, disk, rx, tx, relays, rows, empty, updated.
 - clock.js (clock.html): t.

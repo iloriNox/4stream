@@ -13,7 +13,7 @@ g1() { ok "nginx - module RTMP" "$NGX -V 2>&1 | grep -q nginx-rtmp-module"
 g2() { ok "VOD file sample.mp4"   "test -s /srv/4stream/vod/sample.mp4"
        ok "VOD over RTMP"         "timeout 20 ffprobe -v error -show_entries format=duration -of csv=p=0 rtmp://127.0.0.1/vod/sample.mp4"
        ok "HLS playlist 200"      "curl -sfI http://localhost/hls/vod-sample/master.m3u8"
-       ok "HLS fMP4 segments"     "ls /srv/4stream/hls/vod-sample/*/ | grep -q 'seg-00000.m4s'"
+       ok "HLS fMP4 segments"     "ls /srv/4stream/hls/vod-sample/*/ | grep -q '00000.m4s'"
        ok "CORS header"           "curl -sI http://localhost/hls/vod-sample/master.m3u8 | grep -qi access-control-allow-origin"; }
 rm_test()  { sudo -n rm -f /srv/4stream/{rec,vod}/test-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*; }
 test_on()  { rm_test; bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 16 >/dev/null 2>&1 & sleep 12; }
@@ -21,7 +21,8 @@ level()    { curl -sf http://localhost/hls/test/$(curl -sf http://localhost/hls/
 low_level() { curl -sf localhost/hls/test/$(curl -sf localhost/hls/test/master.m3u8 | grep m3u8 | tail -1); }
 live_on()  { test_on; level | grep -q m4s; }
 live_off() { wait; sleep 2; level | grep -q ENDLIST; }
-netsim()   { curl -s -o /dev/null -w '%{speed_download}' "localhost/hls/vod-sample/144p/seg-00001.m4s?netsim=$1"; }
+seg144()   { curl -s localhost/hls/vod-sample/144p/index.m3u8 | grep -m2 m4s | tail -1; }
+netsim()   { curl -s -o /dev/null -w '%{speed_download}' "localhost/hls/vod-sample/144p/$(seg144)?netsim=$1"; }
 g3() { ok "Watch page 200"         "curl -sf http://localhost/watch.html | grep -q watch.js"
        ok "Player module 200"      "curl -sfI http://localhost/js/player.js"
        ok "Live HLS from RTMP"     "live_on"
@@ -53,7 +54,10 @@ g7() { [[ $DOMAIN == your-name.* ]] && { echo "SKIP g7: run scripts/set-domain.s
        ok "API CORS for Vercel"    "curl -sI https://$DOMAIN/api/health | grep -qi access-control-allow-origin"
        ok "Vercel page 200"        "curl -sf -o /dev/null https://$WEB/"
        ok "CDN serves playlist"    "curl -sf https://$WEB/cdn/hls/vod-sample/master.m3u8 | grep -q STREAM-INF"
-       ok "RTMP 1935 open"         "timeout 5 bash -c '</dev/tcp/$DOMAIN/1935'"; }
+       ok "RTMP 1935 open"         "timeout 5 bash -c '</dev/tcp/$DOMAIN/1935'"
+       ok "HTTP goes to HTTPS"     "curl -sI http://$DOMAIN/ | grep -qi 'location: https://'"
+       ok "Vercel /admin to VM"    "curl -sI https://$WEB/admin | grep -qi 'location: https://$DOMAIN/admin/'"
+       ok "Vercel 404 page"        "curl -s https://$WEB/nope | grep -q 'Page not found'"; }
 mpd()      { curl -s"$1" localhost/dash/test/manifest.mpd; }
 dash_seg() { ls /srv/4stream/dash/test | grep -m1 chunk; }
 SRT_LOG=/var/log/4stream/ffmpeg/srt-main.log
@@ -94,6 +98,7 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "RTMP client file 200"    "curl -sfI localhost/js/rtmp.js"
        ok "RTMP over WebSocket"     "node scripts/rtmp-check.mjs ws://localhost/api/rtmp vod sample.mp4"
        ok "Studio page 200"         "curl -sf localhost/studio.html | grep -q studio.js"
+       ok "Library links to upload" "curl -s localhost/library.html | grep -q studio.html#videos"
        ok "Studio wrong key 403"    "studio wrong | grep -qx 403"
        ok "Studio opens with key"   "studio \$(bash scripts/key.sh test) | grep -qx 200"
        ok "Chat name Admin refused" "chat_name | grep -qx 400"; }
@@ -118,6 +123,9 @@ g10() { ok "Services start at boot"   "systemctl is-enabled --quiet nginx 4strea
         ok "RTMP log has no keys"     "grep -q PUBLISH $RTMP_LOG && ! grep -qE '[0-9a-f]{24}' $RTMP_LOG"
         ok "No stream keys in repo"   "no_keys"
         ok "README run steps"         "grep -q 'install.sh' README.md"
+        ok "Clean URLs"               "curl -sf -o /dev/null localhost/library"
+        ok "404 page"                 "curl -s localhost/nope | grep -q 'Page not found'"
+        ok "/admin goes to /admin/"   "curl -sI localhost/admin | grep -qi 'location: .*/admin/'"
         ok "API limit per IP (429)"   "test \$(burst) -gt 0"; }
 # g2() add in G2, g3() in G3, ...
 

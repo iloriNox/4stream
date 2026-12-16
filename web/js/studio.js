@@ -92,6 +92,7 @@ async function unlock(event) {
   }
   setupChannel();
   render();
+  if (location.hash === '#videos') showTab('videos');
   clearInterval(timer);
   timer = setInterval(refresh, 3000);
 }
