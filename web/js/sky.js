@@ -3,6 +3,7 @@ export function startSky(canvas) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let stars = [];
   let comet = null;
+  let held = false;
   let visible = true;
   let width = 0;
   let height = 0;
@@ -49,6 +50,10 @@ export function startSky(canvas) {
   }
 
   function draw(time) {
+    if (document.documentElement.classList.contains('intro-hold')) {
+      if (held) return requestAnimationFrame(draw);
+      held = true;
+    }
     const t = time / 1000;
     ctx.clearRect(0, 0, width, height);
     for (const s of stars) {

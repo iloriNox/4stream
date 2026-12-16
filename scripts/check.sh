@@ -109,6 +109,9 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "Studio page 200"         "curl -sf localhost/studio.html | grep -q studio.js"
        ok "Home opening intro"      "curl -s localhost/ | grep -q js/intro.js && curl -sf -o /dev/null localhost/js/intro.js &&
                                      curl -sf -o /dev/null localhost/fonts/cinzel-600-latin.woff2"
+       ok "Web files revalidate"    "curl -sI localhost/ | grep -qi '^cache-control: no-cache' &&
+                                     curl -sI localhost/js/intro.js | grep -qi '^cache-control: no-cache' &&
+                                     curl -sI localhost/ | grep -qi '^content-security-policy'"
        ok "Library links to upload" "curl -s localhost/library.html | grep -q upload.html"
        ok "Guest upload page 200"   "curl -sf localhost/upload.html | grep -q upload.js"
        ok "Guest needs an id (400)" "curl -s -o /dev/null -w '%{http_code}' localhost/api/guest/me | grep -qx 400"

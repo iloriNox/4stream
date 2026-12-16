@@ -19,66 +19,86 @@
   try {
     sessionStorage.setItem('4s-intro', 'seen');
   } catch {}
-  document.documentElement.classList.add('intro-on');
+  const html = document.documentElement;
+  html.classList.add('intro-on', 'intro-hold', 'intro-seen');
+  root.style.opacity = '0.999';
 
-  const SKY = `#version 300 es
-precision highp float;
-uniform vec2 res;
-uniform float time, show, glow, lift;
-uniform vec3 mark;
-out vec4 color;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  const NOISE = `float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-float fbm(vec2 p) {
+float fbm(vec2 p, int n) {
   float v = 0., a = .5;
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= .5; }
+  for (int i = 0; i < n; i++) { v += a * noise(p); p *= 2.03; a *= .5; }
   return v;
-}
+}`;
+
+  const BAKE = `#version 300 es
+precision highp float;
+uniform vec2 res;
+out vec4 color;
+${NOISE}
 float crest(float t) { float w = sin(t + .35 * sin(t)); return pow(max(0., 1.1 - sqrt(w * w + .015)) / 1.1, 1.6); }
 float dune(float x, float base, float amp, float f, float s) {
   return base + amp * crest(x * f + s) + amp * .35 * crest(x * f * 2.7 + s * 1.9) + (noise(vec2(x * 3., s)) - .5) * amp * .45;
 }
-vec3 sand(float x, float y, vec4 d, vec3 dark, vec3 lite, float warm) {
+vec4 sand(float x, float y, vec4 d, vec3 dark, vec3 lite, float warm) {
   float h = dune(x, d.x, d.y, d.z, d.w);
   float slope = (dune(x + .004, d.x, d.y, d.z, d.w) - dune(x - .004, d.x, d.y, d.z, d.w)) / .008;
   float depth = clamp((h - y) / (d.y * 1.2 + .015), 0., 1.);
   float side = mix(clamp(.5 - slope * 1.2, 0., 1.), .35, smoothstep(0., .8, depth));
   vec3 c = mix(dark, lite, side * (1. - depth * .55));
   c += vec3(.09, .07, .09) * smoothstep(.006, 0., h - y) * .6;
-  c += vec3(.24, .14, .04) * warm * side * (1. - depth) * .55;
   c += (noise(vec2(x * 300., y * 500.)) - .5) * .014;
-  return c;
+  return vec4(c, warm * side * (1. - depth) * .55);
 }
+void main() {
+  vec2 p = gl_FragCoord.xy / res;
+  float x = (p.x - .5) * res.x / res.y;
+  vec3 sky = mix(vec3(.075, .036, .115), vec3(.01, .007, .02), smoothstep(.2, .95, p.y));
+  sky += vec3(.05, .018, .07) * fbm(vec2(x * 1.3, p.y * 2.2), 5) * smoothstep(.95, .3, p.y) * .7;
+  vec4 o = vec4(sky, 0.);
+  vec4 far = vec4(.226, .04, 2.1, 1.3), mid = vec4(.16, .058, 1.3, 4.1), near = vec4(.075, .08, .85, 7.7);
+  if (p.y < dune(x, far.x, far.y, far.z, far.w)) {
+    if (p.y < dune(x, near.x, near.y, near.z, near.w)) o = sand(x, p.y, near, vec3(.028, .017, .022), vec3(.1, .066, .07), 1.);
+    else if (p.y < dune(x, mid.x, mid.y, mid.z, mid.w)) o = sand(x, p.y, mid, vec3(.045, .03, .045), vec3(.115, .08, .1), .7);
+    else o = sand(x, p.y, far, vec3(.07, .05, .08), vec3(.13, .095, .13), .4);
+  }
+  o.rgb += (hash(gl_FragCoord.xy * .37) - .5) / 255.;
+  color = o;
+}`;
+
+  const SKY = `#version 300 es
+precision highp float;
+uniform sampler2D base;
+uniform vec2 res;
+uniform float time, show, glow, lift;
+uniform vec3 mark;
+out vec4 color;
+${NOISE}
 void main() {
   vec2 p = gl_FragCoord.xy / res;
   float a = res.x / res.y;
   float x = (p.x - .5) * a;
-  vec3 col = mix(vec3(.075, .036, .115), vec3(.01, .007, .02), smoothstep(.2, .95, p.y));
-  col += vec3(.05, .018, .07) * fbm(vec2(x * 1.3 + time * .01, p.y * 2.2)) * smoothstep(.95, .3, p.y) * .7;
-  vec2 g = vec2(x, p.y) * 30.;
-  vec2 id = floor(g);
-  float h = hash(id);
-  if (h > .9) {
-    vec2 o = vec2(hash(id + 3.1), hash(id + 7.7)) - .5;
-    float d = length(fract(g) - .5 - o * .7) * res.y / 30.;
-    float size = mix(.9, 2.1, pow(hash(id + 1.3), 3.));
-    float tw = .6 + .4 * sin(time * (.8 + 2. * hash(id + 5.)) + h * 60.);
-    float s = smoothstep(size, 0., d) * tw * mix(.45, 1.3, pow(hash(id + 9.), 2.));
-    col += s * mix(vec3(.75, .8, 1.), vec3(1., .9, .75), hash(id + 2.)) * smoothstep(.3, .5, p.y);
+  vec4 b = texelFetch(base, ivec2(gl_FragCoord.xy), 0);
+  vec3 col = b.rgb + vec3(.24, .14, .04) * glow * exp(-x * x * 4.) * b.a;
+  if (p.y > .3) {
+    vec2 g = vec2(x, p.y) * 30.;
+    vec2 id = floor(g);
+    float h = hash(id);
+    if (h > .9) {
+      vec2 o = vec2(hash(id + 3.1), hash(id + 7.7)) - .5;
+      float d = length(fract(g) - .5 - o * .7) * res.y / 30.;
+      float size = mix(.9, 2.1, pow(hash(id + 1.3), 3.));
+      float tw = .6 + .4 * sin(time * (.8 + 2. * hash(id + 5.)) + h * 60.);
+      float s = smoothstep(size, 0., d) * tw * mix(.45, 1.3, pow(hash(id + 9.), 2.));
+      col += s * mix(vec3(.75, .8, 1.), vec3(1., .9, .75), hash(id + 2.)) * smoothstep(.3, .5, p.y);
+    }
   }
-  float warm = glow * exp(-x * x * 4.);
-  vec4 far = vec4(.226, .04, 2.1, 1.3), mid = vec4(.16, .058, 1.3, 4.1), near = vec4(.075, .08, .85, 7.7);
-  if (p.y < dune(x, far.x, far.y, far.z, far.w)) {
-    if (p.y < dune(x, near.x, near.y, near.z, near.w)) col = sand(x, p.y, near, vec3(.028, .017, .022), vec3(.1, .066, .07), warm);
-    else if (p.y < dune(x, mid.x, mid.y, mid.z, mid.w)) col = sand(x, p.y, mid, vec3(.045, .03, .045), vec3(.115, .08, .1), warm * .7);
-    else col = sand(x, p.y, far, vec3(.07, .05, .08), vec3(.13, .095, .13), warm * .4);
-  }
-  float fog = exp(-abs(p.y - .24) * 16.) * (.6 + .4 * fbm(vec2(x * 1.8 - time * .04, p.y * 5.)));
-  col += vec3(.1, .06, .13) * fog * .4;
+  float band = exp(-abs(p.y - .24) * 16.);
+  if (band > .01) col += vec3(.1, .06, .13) * band * (.6 + .44 * fbm(vec2(x * 1.8 - time * .04, p.y * 5.), 3)) * .4;
   col += vec3(.36, .22, .07) * glow * exp(-length(vec2(x, p.y - .5 - .085 * lift)) * 3.2) * .3;
   float my = abs(p.y - mark.x);
   col += vec3(.32, .19, .07) * mark.z * exp(-my * my * 90.) * exp(-x * x * 2.5) * .28;
@@ -232,13 +252,14 @@ void main() {
       const s = gl.createShader(type);
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     return p;
   }
+  const par = gl.getExtension('KHR_parallel_shader_compile');
+  const progs = [program(FULL, BAKE), program(FULL, SKY), program(SAND_V, SAND_F), program(WORD_V, WORD_F)];
+  const [flat, sky, sand, ink] = progs;
 
   const smooth = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -305,24 +326,49 @@ void main() {
     goals.set(target(side), i * 3);
   }
 
-  const sky = program(FULL, SKY);
-  const sand = program(SAND_V, SAND_F);
-  const ink = program(WORD_V, WORD_F);
-  const vao = gl.createVertexArray();
-  gl.bindVertexArray(vao);
-  for (const [name, data, size] of [['seed', seeds, 4], ['goal', goals, 3]]) {
-    const loc = gl.getAttribLocation(sand, name);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  let vao = null;
+  let u = null;
+  let base = null;
+  function setup() {
+    vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    for (const [name, data, size] of [['seed', seeds, 4], ['goal', goals, 3]]) {
+      const loc = gl.getAttribLocation(sand, name);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    }
+    const at = (p, name) => gl.getUniformLocation(p, name);
+    u = {
+      flat: at(flat, 'res'), res: at(sky, 'res'), skyTime: at(sky, 'time'), skyShow: at(sky, 'show'),
+      glow: at(sky, 'glow'), lift: at(sky, 'lift'), mark: at(sky, 'mark'),
+      box: at(ink, 'box'), span: at(ink, 'span'), fx: at(ink, 'fx'),
+      time: at(sand, 'time'), aspect: at(sand, 'aspect'), dpr: at(sand, 'dpr'), show: at(sand, 'show'),
+    };
+    gl.useProgram(sky);
+    gl.uniform1i(at(sky, 'base'), 1);
   }
-  const at = (p, name) => gl.getUniformLocation(p, name);
-  const u = {
-    res: at(sky, 'res'), skyTime: at(sky, 'time'), skyShow: at(sky, 'show'), glow: at(sky, 'glow'),
-    lift: at(sky, 'lift'), mark: at(sky, 'mark'), box: at(ink, 'box'), span: at(ink, 'span'), fx: at(ink, 'fx'),
-    time: at(sand, 'time'), aspect: at(sand, 'aspect'), dpr: at(sand, 'dpr'), show: at(sand, 'show'),
-  };
+
+  function bake() {
+    if (base) gl.deleteTexture(base);
+    gl.activeTexture(gl.TEXTURE1);
+    base = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, base);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, canvas.width, canvas.height);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.activeTexture(gl.TEXTURE0);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, base, 0);
+    gl.disable(gl.BLEND);
+    gl.useProgram(flat);
+    gl.uniform2f(u.flat, canvas.width, canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fb);
+  }
 
   let family = 'Georgia, serif';
   let fontDone = false;
@@ -420,8 +466,6 @@ void main() {
       (left + off.width + m) / cw * 2 - 1, 1 - (top - m) / ch * 2];
     word.span = [(m + lo) / art.width, (m + hi) / art.width];
     word.n = n;
-    gl.enable(gl.BLEND);
-    drawWord(7.4, 0);
   }
 
   function drawWord(t, alpha) {
@@ -444,13 +488,14 @@ void main() {
     canvas.width = Math.round(innerWidth * dpr);
     canvas.height = Math.round(innerHeight * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    if (u) bake();
     if (word) buildWord();
   }
   fit();
   addEventListener('resize', fit);
 
-  function draw(t) {
-    const show = smooth(0, 1.2, t);
+  function draw(t, on = 1) {
+    const show = smooth(0, 1.2, t) * on;
     gl.disable(gl.BLEND);
     gl.useProgram(sky);
     gl.uniform2f(u.res, canvas.width, canvas.height);
@@ -463,13 +508,13 @@ void main() {
       lit * smooth(6.7, 7, t) * (1 - smooth(7.05, 7.8, t)), lit * smooth(6.4, 7.1, t));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND);
-    if (word?.n) drawWord(t, 1);
+    if (word?.n) drawWord(t, on);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(sand);
     gl.uniform1f(u.time, t);
     gl.uniform1f(u.aspect, canvas.width / canvas.height);
     gl.uniform1f(u.dpr, dpr);
-    gl.uniform1f(u.show, smooth(0.2, 1, t));
+    gl.uniform1f(u.show, smooth(0.2, 1, t) * on);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.POINTS, 0, count);
     if (word?.n) {
@@ -478,24 +523,45 @@ void main() {
     }
   }
 
-  draw(0);
-  gl.finish();
-  const start = performance.now();
+  const born = performance.now();
+  let start = 0;
   let now = 0;
   let skipAt = 0;
+  let calmFrames = 0;
   function finish() {
     removeEventListener('resize', fit);
     removeEventListener('keydown', skip);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     root.remove();
-    document.documentElement.classList.remove('intro-on');
+    html.classList.remove('intro-on', 'intro-hold');
   }
   function skip() {
+    if (!start) return finish();
     if (!skipAt) skipAt = Math.max(now, 0.001);
   }
+  function boot(ms) {
+    const wait = (ms - born) / 1000;
+    if (!u) {
+      if (par && !progs.every((p) => gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR))) return requestAnimationFrame(boot);
+      if (!progs.every((p) => gl.getProgramParameter(p, gl.LINK_STATUS))) return finish();
+      setup();
+      bake();
+    }
+    if (!word) {
+      if (!fontDone && wait < 1.2) return requestAnimationFrame(boot);
+      buildWord();
+      draw(7.4, 0);
+    }
+    if (document.readyState !== 'complete' && wait < 1.5) return requestAnimationFrame(boot);
+    calmFrames += 1;
+    requestAnimationFrame(calmFrames < 3 ? boot : frame);
+  }
   function frame(ms) {
+    if (!start) {
+      start = ms;
+      root.style.opacity = '1';
+    }
     now = (ms - start) / 1000;
-    if (!word && (fontDone || now > 4.6)) buildWord();
     draw(now);
     const out = skipAt ? Math.min(1, (now - skipAt) / 0.45) : smooth(8.05, END, now);
     root.style.opacity = String(1 - out);
@@ -504,5 +570,5 @@ void main() {
   }
   root.addEventListener('click', skip);
   addEventListener('keydown', skip);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(boot);
 })();

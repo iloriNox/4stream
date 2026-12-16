@@ -1,6 +1,8 @@
 @font-face { font-family: Cinzel; font-style: normal; font-weight: 600; font-display: swap;
   src: url(../fonts/cinzel-600-latin.woff2) format('woff2'); }
 .intro-on { overflow: hidden; }
+.intro-hold body > :not(#intro), .intro-hold body > :not(#intro) * { animation-play-state: paused !important; }
+.intro-seen .reveal { animation: none; }
 #intro { position: fixed; inset: 0; z-index: 1000; background: #050309; cursor: pointer; }
 #intro canvas { display: block; width: 100%; height: 100%; }
 .intro-skip { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));

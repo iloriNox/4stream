@@ -484,3 +484,30 @@ Nhóm đã duyệt ngày 16/12.
 - axe-core (bộ chấm a11y mà Lighthouse dùng): 0 lỗi lúc intro chạy và sau khi intro tắt.
 
 Phần tiếp theo: thiết kế lại phần còn lại của trang chủ, chờ nhóm gửi hướng dẫn.
+
+## Intro mượt 120 fps, DuckDNS không còn giữ trang cũ · iloriNox · 2026-12-16
+
+Nhóm báo: DuckDNS không có intro mà Vercel có; intro hơi lag, muốn ít nhất 60 fps.
+
+Nguyên nhân DuckDNS: nginx không gửi Cache-Control cho HTML, CSS, JS. Trình duyệt tự đoán thời hạn cache (10% tuổi
+của file) nên vẫn dùng index.html cũ chưa có intro. Vercel luôn gửi max-age=0, must-revalidate nên không bị.
+
+Đã làm:
+- conf/nginx.conf, conf/locations.conf: map theo Content-Type. HTML, CSS, JS, JSON, SVG gửi "Cache-Control:
+  no-cache" (trình duyệt hỏi lại, file không đổi thì nhận 304); font giữ 7 ngày. Dùng expires nên các header bảo mật
+  trong security.conf vẫn còn (add_header trong location sẽ làm mất chúng). HLS, DASH, API không đổi.
+- web/js/intro.js: thêm đoạn chuẩn bị trước giây 0. Shader biên dịch song song (KHR_parallel_shader_compile). Nền
+  trời, sương mờ và ba lớp đồi cát vẽ một lần vào texture, mỗi khung chỉ đọc lại rồi thêm sao, sương 3 tầng, ánh
+  sáng. Chữ 4Stream dựng xong trước khi chạy. Chờ trang tải xong (tối đa 1,5 giây) rồi mới bắt đầu đếm giờ.
+- Trang chủ bên dưới: lớp phủ để opacity 0.999 trong lúc chuẩn bị để trình duyệt vẽ sẵn trang (lần đầu phải biên dịch
+  shader cho blur, drop-shadow). Trong lúc intro chạy, trang đứng yên: class intro-hold dừng animation CSS, sky.js vẽ
+  sao một lần rồi chờ; khi intro có, hiệu ứng .reveal tắt (class intro-seen) vì intro đã là màn mở đầu.
+- check.sh g9: "Web files revalidate" (trang chủ và intro.js có Cache-Control: no-cache, CSP vẫn còn).
+
+Đo trên laptop (màn 120 Hz, GPU AMD Radeon tích hợp, Chrome mở toàn màn hình, trang chủ thật trên Vercel):
+- Trước: 0-3 giây khoảng 70 fps, khựng 100-570 ms lúc trang tải; lúc bắt đầu mờ (8,1 giây) khựng 84-734 ms.
+- Sau: 4 lần chạy, 0-9 giây đều 120 fps, không khung nào quá 12,5 ms. Lần đầu mở trình duyệt mới, các đợt khựng rơi
+  vào đoạn đen trước giây 0 nên không thấy. Hình intro giống bản trước (so ảnh cùng thời điểm).
+- Bỏ qua lúc đang đen, font không tải được, ?intro, giảm chuyển động, Esc: đều đúng; console không lỗi; axe 0 lỗi.
+
+Lưu ý: ai đã mở DuckDNS trước bản này cần tải lại cứng (Ctrl+F5) một lần để bỏ bản cũ trong cache.
