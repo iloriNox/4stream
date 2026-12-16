@@ -49,9 +49,15 @@ Lưu ý khi làm lại: `#chat-state` đang nằm cùng hàng với tiêu đề 
 - Restream: dest-list (mỗi dòng có `data-dest`).
 - Chat chủ kênh: owner-chat, owner-text, mod-list.
 
+## Tải lên cho khách (upload.html → upload.js, videos.js)
+
+- upload-form, upload-file, upload-send, upload-bar, upload-msg, usage, usage-bar, video-list.
+- videos.js dùng chung với Studio: `sendFile` đọc upload-file, upload-send, upload-bar, upload-msg; `videoRow` vẽ
+  một dòng trong video-list (Watch, Rename, Delete). Đổi id ở một trang thì đổi cả trang kia.
+
 ## Thư viện, lịch sử, dashboard
 
-- library.js: videos, search, filter, count, empty. Nút upload-link trỏ tới `studio.html#videos` (Studio mở tab Videos).
+- library.js: videos, search, filter, count, empty. Nút upload-link trỏ tới `upload.html` (tải lên không cần khóa).
 - history-page.js: list, empty, clear, confirm, `.card-body`.
 - dashboard.js: cpu, mem, disk, rx, tx, relays, rows, empty, updated.
 - clock.js (clock.html): t.

@@ -12,7 +12,8 @@ Facebook, Twitch, và một trang quản trị để vận hành toàn bộ. Nh�
 | Xem live (HLS, tối đa 7 mức 144p đến 1440p, tự đổi theo mạng) | `/watch.html?c=main` |
 | Xem live bản MPEG-DASH | `/watch.html?c=main&p=dash` |
 | Xem VOD, nhớ chỗ đang xem | `/watch.html?v=vod-sample` |
-| Thư viện bản ghi và video tải lên (nút **Upload a video** mở Studio) | `/library.html` |
+| Thư viện bản ghi và video tải lên (nút **Upload a video** mở trang tải lên) | `/library.html` |
+| Tải video lên không cần khóa: 200 MB một file, mỗi trình duyệt 5 video và 1 GB | `/upload.html` |
 | Lịch sử xem | `/history.html` |
 | Studio của người phát, mở bằng khóa kênh: phát camera, nối OBS, ghi hình, tải video lên, restream, chat | `/studio.html` |
 | Thống kê luồng (bitrate, fps, độ phân giải, số người xem) | `/dashboard.html` |
@@ -95,11 +96,16 @@ Sai khóa thì bị từ chối. Mỗi kênh chỉ nhận một nguồn phát c�
 
 ## Video VOD
 
+- Người xem không cần khóa: trang **`/upload.html`** (nút **Upload a video** ở Library). Mỗi file tối đa 200 MB,
+  mỗi trình duyệt giữ tối đa 5 video và 1 GB, một file một lúc; xóa bớt video thì tải thêm được. Trình duyệt tạo
+  một mã khách ngẫu nhiên (localStorage `4s-guest`) và gửi trong header `X-Guest-Id`; server chỉ lưu bản băm
+  SHA-256 của mã nên `/api/vod` không lộ ai đã tải. Video của mọi khách cộng lại tối đa 10 GB để ổ VM còn chỗ cho
+  ghi hình. Video hiện nhãn **Guest upload**; admin xóa được ở tab Videos.
 - Người phát tải lên ở **Studio** (`/studio.html`, mở bằng khóa kênh), tab **Videos**: tối đa 2 GB, mỗi kênh một
-  file một lúc. Trang Library có nút **Upload a video** mở thẳng tab này. Video thuộc về kênh: chủ kênh đổi tên và
-  xóa được ở mục **Your videos**.
+  file một lúc. Trang tải lên của khách có đường dẫn sang tab này. Video thuộc về kênh: chủ kênh đổi tên và xóa được
+  ở mục **Your videos**.
 - Admin tải lên ở tab **Videos** của trang quản trị, tối đa 4 GB, đổi tên và xóa được mọi video.
-- Cả hai cách: file không phải H.264/AAC được chuyển mã, video không có tiếng được thêm track câm, rồi cắt thành HLS
+- Cả ba cách: file không phải H.264/AAC được chuyển mã, video không có tiếng được thêm track câm, rồi cắt thành HLS
   (tối đa 7 mức, không cao hơn video gốc). Tên đoạn HLS có mã phiên, nên khi chuyển mã lại CDN không trả nhầm bản cũ.
 - Hoặc tạo video mẫu cho `rtmp://<IP>/vod/sample.mp4` và `/watch.html?v=vod-sample`:
 

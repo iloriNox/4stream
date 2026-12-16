@@ -425,3 +425,33 @@ Việc bạn cần làm trên VM Azure:
 Lưu ý:
 - Tải video vẫn cần khóa kênh; người xem ẩn danh không tải lên được, để người lạ không làm đầy ổ đĩa VM Azure (còn khoảng 25 GB).
 Việc tiếp: thử live trên Azure theo kịch bản demo, restream thật, dọn bản ghi thử trước buổi demo.
+
+## Khách tải video không cần khóa · iloriNox · 2026-12-16
+
+Yêu cầu của nhóm: người xem không có khóa kênh vẫn tải được video, giới hạn 200 MB một video, 5 lần (tổng 1 GB),
+mỗi lúc một video. Hạn mức tính theo trình duyệt; xóa video thì được tải thêm. Mục này thay cho ghi chú "tải video
+vẫn cần khóa kênh" ở mục trước.
+
+Đã làm (commit c3c18ac):
+- server/guest.js (mới): mã khách lấy từ header X-Guest-Id (32 ký tự hex do trình duyệt tạo), server chỉ giữ bản băm
+  SHA-256. Hạn mức: 200 MB một file, tối đa 5 video và 1 GB đang lưu, tổng mọi khách 10 GB (507 khi đầy).
+  Route: GET /api/guest/me, POST /api/guest/upload, /api/guest/videos/rename, /api/guest/videos/delete.
+- server/vod.js: upload nhận chủ là kênh hoặc khách, mỗi chủ một file một lúc (409); lưu guest và bytes;
+  /api/vod chỉ trả guest: true, không trả mã băm. Xóa video lúc đang chuyển định dạng không còn để lại bản mồ côi.
+- server/main.js: route /api/guest/, CORS cho phép header X-Guest-Id.
+- web/upload.html, web/js/upload.js (mới): trang tải lên cho khách, thanh hạn mức theo số video hoặc dung lượng.
+- web/js/videos.js (mới): phần tải file và dòng video dùng chung cho Studio và trang khách. studio.js gọn lại.
+- Library: nút Upload a video sang upload.html. Studio: dòng "No key? upload a video as a guest".
+- Nhãn Guest upload ở Library, trang xem và tab Videos của admin.
+- check.sh: g7 thêm "Vercel upload page"; g9 thêm 4 kiểm tra cho khách (trang 200, thiếu mã 400, quá 200 MB 413,
+  tải lên rồi xóa).
+
+Đã thử trên VM dev:
+- API: thiếu mã 400, quá 200 MB 413, tải song song 409, video thứ 6 bị từ chối 403, khách khác xóa hộ 404,
+  xóa của mình 204 rồi tải tiếp được.
+- Trình duyệt: file 210 MB bị chặn ngay; my-trip.mp4 (1080p) tới Ready, phát 1920x1080, nhãn "Guest upload";
+  đủ 5/5 thì báo "You can keep 5 videos"; xóa một video còn 4/5 và tải lại được. Studio vẫn tải và xóa bình thường.
+- check.sh g10: 84 OK, 1 ERROR (HTTP goes to HTTPS, chờ VM Azure cập nhật).
+- Ảnh minh chứng: Captures/Upload-khach/ (21 ảnh). Video thử đã xóa hết.
+
+Việc cho người làm tiếp trên VM Azure: git pull && sudo bash scripts/install.sh && bash scripts/check.sh g10.
