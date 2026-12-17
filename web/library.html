@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Recorded live streams and uploaded videos, with adaptive quality.">
+  <meta name="description" content="Recorded live streams and uploaded videos. Upload your own, no sign-up.">
   <meta name="theme-color" content="#05030b">
   <title>4Stream · Library</title>
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
@@ -48,15 +48,44 @@
           <span class="sr-only">Search videos</span>
           <input id="search" type="search" placeholder="Search" autocomplete="off">
         </label>
-        <a class="btn btn-gold" id="upload-link" href="upload.html">
-          <svg class="i" aria-hidden="true"><use href="img/icons.svg#upload"/></svg>Upload a video
-        </a>
       </div>
     </div>
+
+    <section class="panel uploads" id="upload-panel" aria-labelledby="uploads-title" hidden>
+      <div class="uploads-head">
+        <div>
+          <h2 id="uploads-title" tabindex="-1">Your uploads</h2>
+          <p class="hint-line">MP4, MOV, MKV or WebM up to 200 MB. No account needed: your videos stay linked to
+            this browser.</p>
+        </div>
+        <button class="btn btn-gold" type="button" id="upload-pick" disabled>
+          <svg class="i" aria-hidden="true"><use href="img/icons.svg#upload"/></svg>Upload a video
+        </button>
+        <input class="sr-only" id="upload-file" type="file" accept="video/*" tabindex="-1" aria-hidden="true">
+      </div>
+      <div class="meters">
+        <div class="meter">
+          <p><span>Videos</span><strong id="use-count">0 of 5</strong></p>
+          <div class="bar-track" id="count-bar" aria-hidden="true"><i></i></div>
+        </div>
+        <div class="meter">
+          <p><span>Storage</span><strong id="use-bytes">0 MB of 1 GB</strong></p>
+          <div class="bar-track" id="bytes-bar" aria-hidden="true"><i></i></div>
+        </div>
+      </div>
+      <p class="hint-line" id="upload-lock" hidden></p>
+      <p class="msg" id="upload-msg" role="status"></p>
+      <ul class="grid" id="mine"></ul>
+      <p class="hint-line" id="mine-empty" hidden>Nothing uploaded from this browser yet. Your videos show up here,
+        even while they convert.</p>
+      <p class="hint-line">Have a channel key? <a href="studio.html#videos">Open Studio</a> to upload files up to
+        2 GB.</p>
+    </section>
+
+    <h2 class="grid-title" id="others" hidden>Other uploads</h2>
     <ul class="grid" id="videos"></ul>
-    <p class="empty" id="empty" hidden><strong>Nothing here yet.</strong>
-      When a live stream ends, its recording appears here within about a minute. Uploaded videos appear after
-      processing.</p>
+    <p class="empty" id="empty" hidden><strong id="empty-title">Nothing here yet.</strong>
+      <span id="empty-text">When a live stream ends, its recording appears here within about a minute.</span></p>
   </main>
 
   <footer class="foot">

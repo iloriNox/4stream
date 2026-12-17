@@ -61,13 +61,13 @@ export function setIcon(target, name) {
   target.querySelector('use').setAttribute('href', `img/icons.svg#${name}`);
 }
 
-export function card({ href, title, meta, image, badge, live, progress }) {
-  const link = el('a', 'card');
-  link.href = href;
+export function card({ href, title, meta, image, badge, live, progress, mark }) {
+  const link = el(href ? 'a' : 'div', 'card');
+  if (href) link.href = href;
   const thumb = el('div', 'thumb');
   const frame = el('div', 'thumb-frame');
   const fallback = el('div', 'thumb-icon');
-  fallback.append(icon(live ? 'radio' : 'film'));
+  fallback.append(icon(mark || (live ? 'radio' : 'film')));
   frame.append(fallback);
   if (image) {
     const img = el('img');

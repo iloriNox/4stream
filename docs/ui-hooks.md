@@ -15,8 +15,8 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 | health.js | main |
 | fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`, class `is-fading` trên `<html>`, sessionStorage `fade` |
 
-Hiệu ứng chuyển trang (css/fade.css, js/fade.js) có ở index, library, history, watch, studio, upload, dashboard,
-404 và admin; không có ở broadcast.html và clock.html (trang cho OBS).
+Hiệu ứng chuyển trang (css/fade.css, js/fade.js) có ở index, library, history, watch, studio, dashboard, 404 và
+admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html (chỉ chuyển về Library).
 
 - Hai dòng nằm trong `<head>`, ngay sau file CSS chính của trang. fade.js là script thường (không `defer`, không
   `async`) để phủ màn đen trước khi trang mới vẽ khung đầu; đừng chuyển nó xuống cuối body.
@@ -81,15 +81,23 @@ Lưu ý khi làm lại: `#chat-state` đang nằm cùng hàng với tiêu đề 
 - Restream: dest-list (mỗi dòng có `data-dest`).
 - Chat chủ kênh: owner-chat, owner-text, mod-list.
 
-## Tải lên cho khách (upload.html → upload.js, videos.js)
+## Tải lên cho khách (library.html, mục Uploads → library.js, guest.js, videos.js)
 
-- upload-form, upload-file, upload-send, upload-bar, upload-msg, usage, usage-bar, video-list.
-- videos.js dùng chung với Studio: `sendFile` đọc upload-file, upload-send, upload-bar, upload-msg; `videoRow` vẽ
-  một dòng trong video-list (Watch, Rename, Delete). Đổi id ở một trang thì đổi cả trang kia.
+- upload-panel (chỉ hiện ở mục Uploads), uploads-title, upload-pick (nút mở hộp chọn file), upload-file (ô file ẩn,
+  chọn xong là gửi), use-count, count-bar, use-bytes, bytes-bar (hai thanh hạn mức; `data-full` khi đầy),
+  upload-lock (lý do nút đang khóa), upload-msg, mine (thẻ video của trình duyệt này ở mọi trạng thái; mỗi `li` có
+  `data-id`, thẻ đang gửi có `data-id=""`), mine-empty, others (tiêu đề Other uploads).
+- Địa chỉ `#uploads` mở sẵn mục Uploads, `#live` mở Live recordings; bấm chip thì địa chỉ đổi theo. upload.html chỉ
+  còn chuyển về `library.html#uploads` cho link cũ.
+- guest.js: `guest` (mã khách trong localStorage `4s-guest`) và `api(path)` gọi `/api/guest/*` kèm `X-Guest-Id`.
+- videos.js dùng chung với Studio: `postFile` (gửi file bằng XHR, báo phần trăm, hủy bằng `xhr.abort()`), `sendFile`
+  (form của Studio: upload-file, upload-send, upload-bar, upload-msg), `renameVideo`, `removeVideo`, `videoRow` (một
+  dòng trong video-list của Studio). Đổi id ở form Studio thì sửa cả sendFile.
 
 ## Thư viện, lịch sử, dashboard
 
-- library.js: videos, search, filter, count, empty. Nút upload-link trỏ tới `upload.html` (tải lên không cần khóa).
+- library.js: videos, search, filter (chip có `data-value`: rỗng, live, upload), count, empty, empty-title,
+  empty-text, cùng các id tải lên ở trên.
 - history-page.js: list, empty, clear, confirm, `.card-body`.
 - dashboard.js: cpu, mem, disk, rx, tx, relays, rows, empty, updated.
 - clock.js (clock.html): t.

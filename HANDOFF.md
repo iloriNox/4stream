@@ -652,3 +652,37 @@ Nhóm xem hiệu ứng chuyển trang và muốn thêm hạt có màu gradient l
   60 hạt 30-58 ms, 72 hạt 25-40 ms, tức là như nhau. Khung chậm đến từ worker mặt nước vẽ khung đầu cùng lúc GPU vẽ
   trang chủ, không phải từ hạt.
 - Sau khi màn tan: 0-2 khung 13-15 ms. fade-check và fade-edge đều đạt; console không lỗi.
+
+## Gộp trang tải lên vào Library · iloriNox · 2026-12-17
+
+Nhóm thử tải video từ điện thoại: vào Library, mục Uploads không thấy video vừa tải; phải bấm Upload a video sang
+một trang khác mới thấy. Hai trang tách rời như vậy khó hiểu, nên gộp mọi thứ về tải lên vào mục Uploads của
+Library.
+
+- Vì sao không thấy: Library chỉ hiện video đã Ready và chỉ tải danh sách một lần khi mở trang. Video vừa tải còn
+  Converting rồi Processing vài phút nên không có trong lưới. Server không lỗi.
+- Mục Uploads giờ có khung Your uploads:
+  - nút Upload a video: bấm là mở hộp chọn file, chọn xong là gửi luôn;
+  - hai thanh hạn mức Videos (số video trên 5) và Storage (dung lượng trên 1 GB), thanh chuyển đỏ khi đầy;
+  - dòng báo lý do khi nút bị khóa (video trước còn Converting, đủ 5 video, hết 1 GB);
+  - thẻ video của trình duyệt này ở mọi trạng thái: Uploading N% có nút Cancel, Converting và Processing có thanh
+    chạy, Failed chữ đỏ, Ready bấm để xem. Thẻ nào cũng có Rename và Delete (trừ lúc đang gửi).
+- Bên dưới khung là Other uploads: video tải lên của người khác. Mục All vẫn là toàn bộ video đã Ready.
+- Khi còn video chưa xong, trang hỏi server mỗi 3 giây; video xong thì báo "... is ready to watch." và video vào
+  luôn mục All, không cần tải lại trang.
+- Địa chỉ library.html#uploads mở thẳng mục Uploads; bấm chip thì địa chỉ đổi theo (#live, #uploads). upload.html
+  chỉ còn chuyển về library.html#uploads cho link cũ; bỏ js/upload.js. Studio trỏ link "upload a video as a guest"
+  về đây.
+- Code: guest.js (mới) giữ mã khách và hàm gọi /api/guest/*. videos.js thêm postFile (XHR, báo phần trăm, hủy được),
+  renameVideo, removeVideo; sendFile của Studio dùng lại postFile và chạy như cũ. ui.js: card() nhận thẻ không có
+  link và icon riêng.
+- Sửa thêm: trên điện thoại, quầng sáng quanh ảnh thu nhỏ rộng hơn thẻ 8% mỗi bên nên trang Library rộng 404 px thay
+  vì 390 px: thanh điều hướng dưới bị lệch, nút Go live bị cắt. Thêm `overflow-x: clip` cho `.page`.
+- check.sh: ba mục về trang upload cũ đổi thành "Vercel /upload redirect", "Library upload panel", "Upload page to
+  Library". Tổng vẫn 86 mục.
+
+Kiểm tra bằng Playwright trên server giả lập có CSP như thật, tốc độ gửi giới hạn 4 MB/s:
+- 63 mục đạt, chạy 3 lần liền: tải lên, phần trăm tăng, Cancel, Converting khóa nút, Processing mở nút, Ready, đổi
+  tên, xóa (focus về nút tải lên), file quá giới hạn, đủ 5 video, tìm kiếm, link #uploads, link cũ upload.html,
+  sendFile của Studio.
+- axe (WCAG 2 A/AA và best practice): 0 lỗi. Console sạch. Màn 1440 và 390 cảm ứng: không tràn ngang.

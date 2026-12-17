@@ -58,7 +58,7 @@ g7() { [[ $DOMAIN == your-name.* ]] && { echo "SKIP g7: run scripts/set-domain.s
        ok "HTTP goes to HTTPS"     "curl -sI http://$DOMAIN/ | grep -qi 'location: https://'"
        ok "Vercel /admin to VM"    "curl -sI https://$WEB/admin | grep -qi 'location: https://$DOMAIN/admin/'"
        ok "Vercel 404 page"        "curl -s https://$WEB/nope | grep -q 'Page not found'"
-       ok "Vercel upload page"     "curl -s https://$WEB/upload | grep -q upload.js"; }
+       ok "Vercel /upload redirect" "curl -s https://$WEB/upload | grep -q library.html#uploads"; }
 mpd()      { curl -s"$1" localhost/dash/test/manifest.mpd; }
 dash_seg() { ls /srv/4stream/dash/test | grep -m1 chunk; }
 SRT_LOG=/var/log/4stream/ffmpeg/srt-main.log
@@ -109,8 +109,8 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "Web files revalidate"    "curl -sI localhost/ | grep -qi '^cache-control: no-cache' &&
                                      curl -sI localhost/js/home.js | grep -qi '^cache-control: no-cache' &&
                                      curl -sI localhost/ | grep -qi '^content-security-policy'"
-       ok "Library links to upload" "curl -s localhost/library.html | grep -q upload.html"
-       ok "Guest upload page 200"   "curl -sf localhost/upload.html | grep -q upload.js"
+       ok "Library upload panel"    "curl -s localhost/library.html | grep -q upload-pick"
+       ok "Upload page to Library"  "curl -sf localhost/upload.html | grep -q library.html#uploads"
        ok "Guest needs an id (400)" "curl -s -o /dev/null -w '%{http_code}' localhost/api/guest/me | grep -qx 400"
        ok "Guest file 200 MB max"   "guest_big | grep -qx 413"
        ok "Guest upload and delete" "guest_flow"
