@@ -25,14 +25,17 @@
     const rand = seeded(p.seed);
     const span = Math.max(p.w, p.h);
     const unit = Math.min(Math.max(Math.min(p.w, p.h) / 900, 0.7), 1.3);
+    const n = 72;
     let end = 1800;
     box.className = 'fade';
     box.setAttribute('aria-hidden', 'true');
     box.innerHTML = '<i class="fade__veil"></i><i class="fade__bloom"></i>';
     set(box, { ox: p.x + 'px', oy: p.y + 'px', r: Math.round(Math.min(p.w, p.h) * 0.5) + 'px' });
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < n; i++) {
       const spark = document.createElement('i');
-      const a = (i + rand() * 0.9) / 60 * Math.PI * 2;
+      const big = i % 5 < 3;
+      const tone = rand();
+      const a = (i + rand() * 0.9) / n * Math.PI * 2;
       const r = span * (0.08 + 0.44 * Math.pow(rand(), 0.75));
       const d = 1.5 + rand() * 0.8;
       const w = i % 3 ? rand() * 0.12 : 0.18 + rand() * 0.42;
@@ -42,16 +45,17 @@
       if (p.y + y < 0 || p.y + y > p.h) y = -y;
       const k = Math.min(1, 0.96 * (x ? (x > 0 ? p.w - p.x : -p.x) / x : 1), 0.96 * (y ? (y > 0 ? p.h - p.y : -p.y) / y : 1));
       end = Math.max(end, (d + w) * 1000);
-      spark.className = rand() < 0.4 ? 'fade__spark fade__spark--violet' : 'fade__spark';
+      spark.className = 'fade__spark' + (tone < 0.27 ? ' fade__spark--violet' : big && tone < 0.67 ? ' fade__spark--split' : '');
       set(spark, {
         x: (x * k).toFixed(1) + 'px',
         y: (y * k).toFixed(1) + 'px',
-        s: ((i % 5 > 2 ? 4 + rand() * 4 : 12 + rand() * 18) * unit).toFixed(1) + 'px',
+        s: ((big ? 12 + rand() * 18 : 4 + rand() * 4) * unit).toFixed(1) + 'px',
         d: d.toFixed(2) + 's',
         w: w.toFixed(2) + 's',
         t: (0.6 + rand() * 0.7).toFixed(2) + 's',
         p: (-rand() * 1.3).toFixed(2) + 's',
-        a: ((rand() - 0.5) * 140).toFixed(0) + 'deg'
+        a: ((rand() - 0.5) * 140).toFixed(0) + 'deg',
+        q: Math.floor(rand() * 4) * 90 + 'deg'
       });
       box.append(spark);
     }

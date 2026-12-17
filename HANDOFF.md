@@ -631,3 +631,24 @@ vàng Glamour Gold tỏa nhẹ, khoảng 2 giây, chỉ khi bấm chuyển trang
   mới, bàn phím, bấm hai lần, giảm chuyển động (không hiệu ứng, đổi trang trong khoảng 100 ms), dữ liệu cũ hoặc hỏng
   trong sessionStorage bị bỏ, đổi trang bị hủy, bfcache, thanh cuộn; màn 390x844 cảm ứng chạy được; console không lỗi.
 - Chưa thử: điện thoại thật, Firefox, Safari.
+
+## Hạt lấp lánh hai màu · iloriNox · 2026-12-17
+
+Nhóm xem hiệu ứng chuyển trang và muốn thêm hạt có màu gradient lai giữa tím và vàng để đẹp và lấp lánh hơn.
+
+- Thêm loại hạt thứ ba: ngôi sao bốn cánh nửa tím (#A98BFF) nửa vàng (#FFD98A), chia theo đường chéo và hòa vào nhau
+  qua lõi trắng ở giữa. Mỗi hạt loại này xoay sẵn 0, 90, 180 hoặc 270 độ (`rotate: var(--q)`), nên hướng tím và vàng
+  mỗi hạt một khác mà ngôi sao vẫn đứng thẳng.
+- Bản thử đầu dùng gradient tròn (lõi vàng ra đầu cánh tím, và ngược lại). Ở cỡ thật 10-27 px lõi trắng át màu, hạt
+  trông trắng ngà hoặc tím nhạt nên bỏ. Kiểu chia chéo giữ được cả hai màu ngay ở cỡ 20 px.
+- Số hạt từ 60 lên 72. Hạt lớn: 33% vàng, 27% tím, 40% hai màu; hạt bụi nhỏ chỉ có vàng hoặc tím (hạt hai màu nhỏ quá
+  thì không thấy màu). Cả bộ: 49% vàng, 27% tím, 24% hai màu (đếm qua 20 lượt chuyển trang).
+- Sprite mới: nguồn là Design/2-Trang-chu/_src/svg/glint-split.svg (build.py, hàm glints()), nhúng base64 trong
+  fade.css như hai sprite cũ. fade.css từ 8,3 KB lên 10,4 KB.
+
+Đo lại (Chrome, màn 120 Hz):
+- Lúc mờ dần: 0-1 khung trễ (13-17 ms) ở cả ba lượt; khung đổi trang 32-47 ms như trước.
+- Về trang chủ: lúc trang chủ khởi động dưới màn đen có 1-2 khung 25-72 ms. Đo xen kẽ 60 và 72 hạt, mỗi bên 4 lượt:
+  60 hạt 30-58 ms, 72 hạt 25-40 ms, tức là như nhau. Khung chậm đến từ worker mặt nước vẽ khung đầu cùng lúc GPU vẽ
+  trang chủ, không phải từ hạt.
+- Sau khi màn tan: 0-2 khung 13-15 ms. fade-check và fade-edge đều đạt; console không lỗi.
