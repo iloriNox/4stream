@@ -13,6 +13,20 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 | night.js | không dùng id; chèn `div.night` (các đốm sáng lấp lánh) vào đầu body |
 | ui.js | .toast, use (icon SVG dạng `<use>`) |
 | health.js | main |
+| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`, class `is-fading` trên `<html>`, sessionStorage `fade` |
+
+Hiệu ứng chuyển trang (css/fade.css, js/fade.js) có ở index, library, history, watch, studio, upload, dashboard,
+404 và admin; không có ở broadcast.html và clock.html (trang cho OBS).
+
+- Hai dòng nằm trong `<head>`, ngay sau file CSS chính của trang. fade.js là script thường (không `defer`, không
+  `async`) để phủ màn đen trước khi trang mới vẽ khung đầu; đừng chuyển nó xuống cuối body.
+- Click vào link sang trang khác cùng web: thêm `div.fade.is-out` (màn đen và hạt lấp lánh), lưu vị trí bấm vào
+  sessionStorage `fade`, 0,56 giây sau mới đổi trang. Trang mới đọc khóa đó, dựng lại đúng các hạt, rồi thêm
+  class `is-open` cho màn đen tan và xóa `div.fade` khi hạt tắt hết.
+- Bỏ qua: link `target` khác `_self`, link có `download`, Ctrl/Shift/Alt/Cmd-click, link ra ngoài web, link file
+  (tên có đuôi khác `.html`), link về chính trang đang xem, máy bật giảm chuyển động. Click đã bị
+  `preventDefault()` cũng bị bỏ qua, nên JS nào tự xử lý click trên link thì gọi `preventDefault()` là đủ.
+- `is-fading` (chỉ gắn khi trang có thanh cuộn) làm thanh cuộn trong suốt lúc đang chuyển.
 
 ## Trang chủ (index.html → home.js, css/home.css)
 
@@ -29,6 +43,8 @@ bên trong), `.orb__label`, `.brand`, `.motion` (nút Pause animation).
 - Mặt nước động vẽ bằng WebGL2 trong worker `js/water.js` (canvas `.water` chuyển sang OffscreenCanvas, không
   chiếm luồng chính). home.js gửi cho worker kích thước canvas và thời điểm của đồng hồ 10 giây (chạy, dừng, tab
   ẩn). Khi worker vẽ xong khung đầu, `.lake` nhận class `is-live` và canvas hiện lên thay cho `.tide`.
+- Khi tab ẩn (kể cả lúc đang rời trang), home.js không đọc `getAnimations()` mà gửi thời điểm gió đã lưu: đọc lúc
+  đó ép trình duyệt tính lại style khoảng 80 ms và làm chậm chuyển trang.
 - `.tide` (ảnh tĩnh `img/home/tide.svg`) là mặt nước dự phòng: hiện khi máy bật giảm chuyển động hoặc trình duyệt
   không có OffscreenCanvas và WebGL2 (ví dụ Safari cũ). Sửa mặt nước động thì giữ đủ hai lớp này.
 - Mọi chuyển động khác là CSS (opacity, transform) chạy trên compositor; có nhịp 10 giây chung cho gió, sao và
@@ -91,6 +107,7 @@ pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
 
 - Không thêm `<script>` nội tuyến hay thuộc tính `style=""` trong HTML: CSP chỉ cho
   `script-src 'self'` và `style-src 'self'`.
+- Trang mới: thêm `css/fade.css` và `js/fade.js` vào `<head>` như các trang khác để có hiệu ứng chuyển trang.
 - Text hiển thị vẫn bằng tiếng Anh; nút chỉ có icon phải có `aria-label`.
 - Chỉ còn giao diện tối (đêm sa mạc, vàng kim). Màu lấy từ biến trong `css/app.css` (`--gold`, `--surface`,
   `--line`...), không viết mã màu trực tiếp trong trang con.

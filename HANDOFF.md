@@ -588,3 +588,46 @@ lại thành một mặt nước duy nhất có phản chiếu.
   khung 14 ms; F11 2 khung (25 ms lúc bắt đầu rê Library, có từ trước). Bản cũ đo cùng ngày: khựng 178-189 ms lúc mở.
 - Mỗi 10 ms mặt nước đổi trung bình 0,15 mức sáng khi lặng và 0,3 khi có gió, không có điểm nhảy.
 - 10 cỡ màn hình không cuộn; ở 13 cỡ, mọi chỗ thấy mặt nước đều nằm trong canvas; axe 0 lỗi; console không lỗi.
+
+## Hiệu ứng chuyển trang · iloriNox · 2026-12-17
+
+Nhóm muốn thay kiểu chuyển trang tức thì bằng hiệu ứng mờ dần sang nền đen, có hạt lấp lánh tím Violet Indigo và
+vàng Glamour Gold tỏa nhẹ, khoảng 2 giây, chỉ khi bấm chuyển trang.
+
+- css/fade.css và js/fade.js, nạp trong `<head>` của index, library, history, watch, studio, upload, dashboard, 404
+  và admin (không có ở broadcast.html, clock.html vì là trang cho OBS). Cách nối và các trường hợp bỏ qua ghi ở
+  docs/ui-hooks.md, mục "Mọi trang".
+- Bấm link sang trang khác cùng web: màn đen (#05030b, màu nền trời) phủ dần trong 0,56 giây; 60 hạt lấp lánh (40%
+  tím, 60% vàng) và một quầng sáng nhỏ tỏa ra từ chỗ bấm (bấm Enter thì từ giữa link). Hết 0,56 giây mới đổi trang.
+- Trang mới mở ra dưới màn đen với đúng các hạt đó ở đúng chỗ (vị trí bấm, hạt giống ngẫu nhiên và thời điểm bấm
+  gửi qua sessionStorage), nên hạt bay liền mạch qua lúc đổi trang. Màn đen tan trong 0,8 giây khi trang mới đã có
+  font và chạy đều 6 khung liền, sớm nhất 0,95 giây và muộn nhất 2 giây sau lúc bấm. Trên laptop màn đen bắt đầu
+  tan ở khoảng 1 giây cho cả trang con lẫn trang chủ, trang hiện rõ ở khoảng 1,8 giây, hạt tắt hết trước 3 giây.
+- Không có hiệu ứng khi: mở tab mới, Ctrl/Shift/Alt/Cmd-click, link tải file, link ra ngoài web, link về chính trang
+  đang xem, link #main, nút Back/Forward, gõ địa chỉ hay tải lại trang, máy bật giảm chuyển động. Bấm thêm lần nữa
+  trong lúc đang chuyển thì bỏ qua. Đổi HLS/DASH/RTMP ở trang xem là tải lại trang nên cũng có hiệu ứng.
+- An toàn: nếu việc đổi trang bị hủy (ví dụ server trả 204), sau 5 giây màn đen tự tan và trang cũ dùng tiếp được.
+  Quay lại trang cũ bằng bfcache thì màn đen tan ngay.
+- Hai sprite hạt (vàng, tím) và quầng sáng là ảnh WEBP nhúng base64 trong fade.css, để trang mới có ngay ở khung
+  đầu (bản thử đầu tải ảnh riêng nên trang mới thiếu hạt khoảng 0,4 giây). Ảnh nguồn và script tạo nằm ở
+  Design/2-Trang-chu/_src/. Hạt tím dùng #B591FF và #6A44D8, sáng hơn Violet Indigo gốc vì màu gốc chìm trên nền đen.
+- Màn đen để opacity 0,999 chứ không phải 1, để Chrome vẫn vẽ trang bên dưới và trang sẵn sàng khi màn tan.
+- Quầng sáng dùng ảnh thay cho radial-gradient bo tròn: gradient bắt GPU biên dịch shader mới, khựng 132-150 ms ngay
+  lúc bấm ở trang chủ.
+- Class `is-fading` trên `<html>` làm thanh cuộn vàng trong suốt lúc chuyển, và chỉ gắn khi trang có thanh cuộn.
+  Trang chủ không cuộn; gắn class ở đó làm trình duyệt tính lại style cả trang và khựng khoảng 30 ms.
+- js/home.js: khi tab ẩn, flow() không đọc getAnimations() nữa. Lúc rời trang chủ, lệnh đó ép tính lại style 80 ms
+  và làm chậm việc đổi trang. Nút Pause animation vẫn dừng đúng khung (đã kiểm: chênh lệch 0).
+- Tắt hiệu ứng: bỏ hai dòng fade.css và fade.js trong `<head>` của các trang.
+
+Đo trên laptop (Chrome, màn 120 Hz, profile đã mở web một lần):
+- Lúc mờ dần (0-0,56 giây): 0 khung trễ ở cả ba lượt home → library, library → history, history → home. Trước khi
+  sửa class `is-fading`, lượt từ trang chủ có 1 khung 29-34 ms.
+- Khung đổi trang (dưới màn đen): 29-45 ms. Khi về trang chủ, trang chủ tải dưới màn đen có vài khung 20-41 ms.
+- Từ lúc màn tan đến hết hiệu ứng: 0-2 khung 13-14 ms.
+- Profile mới tinh (lần đầu mở web trên máy): trang đích còn biên dịch shader GPU lần đầu, hạt có thể đứng 0,2 giây
+  (trang con) đến khoảng 1 giây (trang chủ) dưới màn đen; từ lần thứ hai thì hết.
+- Kiểm tra logic bằng Playwright: 9 kiểu link bị bỏ qua đúng, thời điểm đổi trang và lúc màn tan, màn đen ở trang
+  mới, bàn phím, bấm hai lần, giảm chuyển động (không hiệu ứng, đổi trang trong khoảng 100 ms), dữ liệu cũ hoặc hỏng
+  trong sessionStorage bị bỏ, đổi trang bị hủy, bfcache, thanh cuộn; màn 390x844 cảm ứng chạy được; console không lỗi.
+- Chưa thử: điện thoại thật, Firefox, Safari.

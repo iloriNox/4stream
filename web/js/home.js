@@ -211,6 +211,7 @@
   let steady = 0;
   let stage = 0;
   let last = 0;
+  let beat = 0;
 
   function begin() {
     if (ready) return;
@@ -229,11 +230,12 @@
 
   function flow() {
     if (!pond) return;
-    const lead = document.querySelector('.gale');
+    const lead = !document.hidden && document.querySelector('.gale');
     const clock = lead && lead.getAnimations()[0];
+    if (lead) beat = clock && clock.currentTime ? clock.currentTime / 1000 : 0;
     pond.postMessage({
       run: ready && !document.hidden && !root.classList.contains('is-paused'),
-      t: clock && clock.currentTime ? clock.currentTime / 1000 : 0,
+      t: beat,
       at: performance.timeOrigin + performance.now()
     });
   }
