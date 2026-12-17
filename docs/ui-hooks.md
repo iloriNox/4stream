@@ -13,7 +13,7 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 | night.js | không dùng id; chèn `div.night` (các đốm sáng lấp lánh) vào đầu body |
 | ui.js | .toast, use (icon SVG dạng `<use>`) |
 | health.js | main |
-| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`, class `is-fading` trên `<html>`, sessionStorage `fade` |
+| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` (chuyển trang) hoặc `div.fade.fade--dawn` (mở trang) vào `<html>`, class `is-lit`, `is-open` trên div đó, class `is-fading` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
 
 Hiệu ứng chuyển trang (css/fade.css, js/fade.js) có ở index, library, history, watch, studio, dashboard, 404 và
 admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html (chỉ chuyển về Library).
@@ -27,6 +27,12 @@ admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html
   (tên có đuôi khác `.html`), link về chính trang đang xem, máy bật giảm chuyển động. Click đã bị
   `preventDefault()` cũng bị bỏ qua, nên JS nào tự xử lý click trên link thì gọi `preventDefault()` là đủ.
 - `is-fading` (chỉ gắn khi trang có thanh cuộn) làm thanh cuộn trong suốt lúc đang chuyển.
+- Mở trang (tải mới, gõ địa chỉ, F5): không có khóa `fade` thì fade.js chèn `div.fade.fade--dawn` (màn đêm, quầng
+  sáng `.fade__aura`, hạt lấp lánh). Khi trang có font, chạy đều 6 khung liền và `<html>` không còn class
+  `is-warming` (muộn nhất 2 giây sau khung đầu), div nhận `is-lit` (quầng sáng và hạt bắt đầu), 0,45 giây sau nhận
+  `is-open` (màn đêm tan trong 1,4 giây). Không chạy khi quay lại bằng Back, khi tab đang ẩn và khi máy bật giảm
+  chuyển động. Trang mới nào có bước khởi động nặng thì gắn `is-warming` lên `<html>` trong lúc đó (như home.js) để
+  hiệu ứng chờ.
 
 ## Trang chủ (index.html → home.js, css/home.css)
 

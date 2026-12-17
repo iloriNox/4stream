@@ -781,3 +781,59 @@ Nhóm thử trên iPhone XS (Safari) và máy tính, thấy các lỗi sau:
   - F5 không hỏi, phát tiếp 16,0 → 20,2.
 - Chưa thử trên máy thật (iPhone, Android). WebKit trên Windows không có MediaSource nên chỉ thử giao diện menu,
   không thử phát.
+
+## Hiệu ứng mở trang: fade in từ bóng đêm · iloriNox · 2026-12-17
+
+Nhóm muốn thêm hiệu ứng khi mở trang web: fade in nhẹ nhàng từ bóng đêm, có quầng sáng (aura) mờ ảo tỏa ra mang
+khí chất hoàng gia, cổ xưa kiểu Ả Rập, và vài hạt lấp lánh thưa thớt.
+
+### Khi nào chạy
+
+- Mỗi lần tải trang mới (mở tab mới, gõ địa chỉ, F5) ở các trang có fade.js: index, library, history, watch,
+  studio, dashboard, 404 và admin.
+- Không chạy khi:
+  - tới bằng link trong web (đã có hiệu ứng chuyển trang);
+  - quay lại bằng nút Back (navigation type back_forward);
+  - tab đang ẩn;
+  - máy bật giảm chuyển động.
+
+### Diễn biến
+
+1. Khung đầu tiên đã là màn đêm (#05030b), trang không chớp sáng.
+2. Màn đêm giữ nguyên tới khi trang sẵn sàng: có font, chạy đều 6 khung liền, và trang chủ đã làm nóng xong (không
+   còn class `is-warming`). Muộn nhất 2 giây sau khung đầu.
+3. Quầng sáng nở ra ở giữa màn hình: lõi vàng nhạt, vòng vàng, quầng tím Violet Indigo loang rộng.
+   - Phóng từ 0,3 lên 1,1 lần đường chéo màn hình trong 2,2 giây, sáng nhất ở khoảng 0,7 giây rồi tan dần.
+   - Cùng lúc, 12 đến 28 hạt lấp lánh tùy diện tích màn hình (25 hạt ở 1440x900, 12 hạt trên điện thoại) rải đều
+     khắp màn hình, bay lên nhẹ 16-56 px, lấp lánh rồi tắt.
+4. 0,45 giây sau khi quầng sáng bắt đầu, màn đêm tan trong 1,4 giây. Trang bấm được ngay khi màn đêm bắt đầu tan.
+5. Lớp phủ bị xóa khi hạt cuối cùng tắt, khoảng 3,5 giây sau lúc quầng sáng bắt đầu.
+
+### Code và ảnh
+
+- fade.js thêm dawn() và whenReady(); whenReady dùng chung với lúc tới trang bằng link, nên hiệu ứng chuyển trang
+  chạy như cũ. Khóa chuyển trang cũ quá 4 giây hoặc hỏng thì chạy hiệu ứng mở trang.
+- Ảnh quầng sáng: WEBP 160x160 (4,5 KB), nhúng base64 trong fade.css như các sprite cũ. Nguồn là
+  Design/2-Trang-chu/_src/fade/aura.py. fade.css từ 10,4 KB lên 16,7 KB.
+- Hạt dùng lại ba sprite cũ (vàng, tím, hai màu). Hạt hai màu chỉ dùng cho hạt lớn.
+
+### Vì sao chờ is-warming
+
+- Khi mới mở, trang chủ làm nóng video và mặt nước, có 1-2 khung dài 150-320 ms.
+- Bản đầu thắp quầng sáng đúng lúc đó nên quầng sáng bị khựng. Giờ quầng sáng chờ trang chủ làm nóng xong.
+
+### Đo bằng Chrome có GPU, màn 120 Hz, 1440x900
+
+- Library và watch: 120 khung/giây suốt hiệu ứng, khung chậm nhất 8,7-11,7 ms, không khung nào trễ.
+- Trang chủ: trung vị 120 khung/giây, khung chậm nhất 16,8 ms (trễ một nhịp, vẫn trên 60 khung/giây).
+- Lần mở nguội đầu tiên của trang chủ còn một khung khoảng 170-200 ms, vì trang chủ làm nóng lâu hơn 2 giây.
+
+### Kiểm tra bằng Playwright
+
+- dawn-check, 21 mục đạt:
+  - tối từ khung đầu, số hạt đúng;
+  - thời điểm sáng và tan, lớp phủ được xóa;
+  - F5 chạy lại; tới bằng link hay Back thì không chạy; giảm chuyển động thì không chạy;
+  - không tràn ngang, console sạch.
+- Chrome, Edge, Brave và WebKit, màn 1280x800 và 375x635: đúng thứ tự thêm lớp phủ → is-lit → is-open → xóa.
+- fade-check (hiệu ứng chuyển trang) và fade-edge vẫn đạt.

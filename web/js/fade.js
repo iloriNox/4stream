@@ -69,7 +69,28 @@
     setTimeout(function () {
       box.remove();
       root.classList.remove('is-fading');
-    }, Math.max(900, box.until - now() + 400));
+    }, Math.max(box.hold || 900, box.until - now() + 400));
+  }
+
+  function whenReady(show, from, soon, late, busy) {
+    const settle = function () {
+      let last = 0;
+      let steady = 0;
+      const tick = function (t) {
+        steady = last && t - last < 24 && !(busy && busy()) ? steady + 1 : 0;
+        last = t;
+        if (steady < 6) return requestAnimationFrame(tick);
+        setTimeout(show, Math.max(0, from + soon - now()));
+      };
+      requestAnimationFrame(tick);
+    };
+    const start = function () {
+      if (document.fonts) document.fonts.ready.then(settle);
+      else settle();
+    };
+    setTimeout(show, Math.max(0, from + late - now()));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
   }
 
   function page(u) {
@@ -108,7 +129,8 @@
       p = JSON.parse(sessionStorage.getItem(key));
       sessionStorage.removeItem(key);
     } catch (e) {}
-    if (!p || calm.matches || !(now() - p.at < 4000)) return;
+    if (!p || !(now() - p.at < 4000)) return dawn();
+    if (calm.matches) return;
     const box = veil(p);
     const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     const late = Math.max(0, performance.timeOrigin + (nav ? nav.responseStart : 0) - p.at);
@@ -123,24 +145,77 @@
         run.currentTime = late;
       });
     }
-    setTimeout(show, Math.max(0, p.at + 2000 - now()));
-    const settle = function () {
-      let last = 0;
-      let steady = 0;
-      const tick = function (t) {
-        steady = last && t - last < 24 ? steady + 1 : 0;
-        last = t;
-        if (steady < 6) return requestAnimationFrame(tick);
-        setTimeout(show, Math.max(0, p.at + 950 - now()));
-      };
-      requestAnimationFrame(tick);
-    };
-    const start = function () {
-      if (document.fonts) document.fonts.ready.then(settle);
-      else settle();
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-    else start();
+    whenReady(show, p.at, 950, 2000);
+  }
+
+  function dawn() {
+    const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    if (calm.matches || document.visibilityState === 'hidden' || (nav && nav.type === 'back_forward')) return;
+    const w = innerWidth;
+    const h = innerHeight;
+    const rand = seeded(1 + Math.floor(Math.random() * 2147483645));
+    const unit = Math.min(Math.max(Math.min(w, h) / 900, 0.7), 1.3);
+    const n = Math.round(Math.min(Math.max((w * h) / 52000, 12), 28));
+    const spots = [];
+    const box = document.createElement('div');
+    let end = 2200;
+    box.className = 'fade fade--dawn';
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<i class="fade__veil"></i><i class="fade__aura"></i>';
+    set(box, { ox: Math.round(w / 2) + 'px', oy: Math.round(h / 2) + 'px', r: Math.round(Math.hypot(w, h)) + 'px' });
+    for (let i = 0; i < n; i++) {
+      const spark = document.createElement('i');
+      const big = rand() < 0.6;
+      const tone = rand();
+      const d = 1.4 + rand() * 0.8;
+      const wait = 0.1 + rand() * 0.8;
+      let spot = null;
+      let room = -1;
+      for (let k = 0; k < 8; k++) {
+        const x = (0.04 + rand() * 0.92) * w;
+        const y = (0.08 + rand() * 0.86) * h;
+        const near = spots.reduce(function (m, s) {
+          return Math.min(m, Math.hypot(s[0] - x, s[1] - y));
+        }, Infinity);
+        if (near > room) {
+          room = near;
+          spot = [x, y];
+        }
+      }
+      spots.push(spot);
+      end = Math.max(end, (d + wait) * 1000);
+      spark.className = 'fade__spark' + (tone < 0.3 ? ' fade__spark--violet' : big && tone < 0.62 ? ' fade__spark--split' : '');
+      set(spark, {
+        ox: spot[0].toFixed(1) + 'px',
+        oy: spot[1].toFixed(1) + 'px',
+        x: ((rand() - 0.5) * 24 * unit).toFixed(1) + 'px',
+        y: (-(16 + rand() * 40) * unit).toFixed(1) + 'px',
+        s: ((big ? 13 + rand() * 11 : 5 + rand() * 4) * unit).toFixed(1) + 'px',
+        d: d.toFixed(2) + 's',
+        w: wait.toFixed(2) + 's',
+        t: (0.6 + rand() * 0.7).toFixed(2) + 's',
+        p: (-rand() * 1.3).toFixed(2) + 's',
+        a: ((rand() - 0.5) * 50).toFixed(0) + 'deg',
+        q: Math.floor(rand() * 4) * 90 + 'deg'
+      });
+      box.append(spark);
+    }
+    box.until = now() + 6000;
+    box.hold = 1500;
+    if (getComputedStyle(root).overflowY !== 'hidden') root.classList.add('is-fading');
+    root.append(box);
+    requestAnimationFrame(function () {
+      whenReady(function () {
+        if (box.classList.contains('is-lit')) return;
+        box.classList.add('is-lit');
+        box.until = now() + end;
+        setTimeout(function () {
+          open(box);
+        }, 450);
+      }, now(), 0, 2000, function () {
+        return root.classList.contains('is-warming');
+      });
+    });
   }
 
   addEventListener('click', function (event) {
