@@ -87,7 +87,7 @@ async function waitThenStart(channel) {
     const s = (await getStreams()).find((x) => x.name === channel);
     if (!s || (!s.height && i < 30)) continue;
     applyRecord(channel);
-    return startLadder(channel, { height: s.height, fps: s.fps, codec: s.codec });
+    return startLadder(channel, { width: s.width, height: s.height, fps: s.fps, codec: s.codec });
   }
   live.delete(channel);
 }

@@ -1,4 +1,4 @@
-import { parseM3u8 } from './hls.js';
+import { parseM3u8, tierOf } from './hls.js';
 import { parseMpd } from './dash.js';
 import { MSE, attach } from './mse.js';
 
@@ -44,6 +44,7 @@ export function codecsOf(init) {
 
 const typeOf = (init) => `video/mp4; codecs="${codecsOf(init)}"`;
 const lastEnd = (ranges) => (ranges.length ? ranges.end(ranges.length - 1) : 0);
+const bigger = (a, b) => b.tier - a.tier || b.width * b.height - a.width * a.height || b.bandwidth - a.bandwidth;
 
 export class Player extends EventTarget {
   constructor(video) {
@@ -81,8 +82,9 @@ export class Player extends EventTarget {
     }
 
     const main = await this.getPlaylist(url);
-    const single = { url, height: main.height || 0, bandwidth: main.bandwidth || 0 };
-    this.levels = main.variants.length ? main.variants : [single];
+    const single = { url, width: main.width || 0, height: main.height || 0, bandwidth: main.bandwidth || 0 };
+    this.levels = (main.variants.length ? main.variants : [single])
+      .map((l) => ({ ...l, tier: tierOf(l.width, l.height) })).sort(bigger);
     if (this.auto) this.want = this.startLevel();
     this.want = Math.min(this.want, this.levels.length - 1);
     const playlist = main.variants.length ? await this.getPlaylist(this.levels[this.want].url) : main;
@@ -130,7 +132,7 @@ export class Player extends EventTarget {
   }
 
   startLevel() {
-    const index = this.levels.findIndex((l) => l.height && l.height <= 480);
+    const index = this.levels.findIndex((l) => l.tier && l.tier <= 480);
     return index < 0 ? this.levels.length - 1 : index;
   }
 
@@ -151,7 +153,6 @@ export class Player extends EventTarget {
     this.auto = index < 0;
     if (this.auto || index === this.want) return;
     this.want = index;
-    this.flush = true;
     this.abort();
   }
 
@@ -162,7 +163,7 @@ export class Player extends EventTarget {
       if (type !== this.tracks[i].type) this.tracks[i].buffer.changeType(type);
       this.tracks[i].type = type;
     });
-    const resume = this.flush ? await this.dropAhead() : lastEnd(this.tracks[0].buffer.buffered);
+    const resume = await this.dropAhead();
     await Promise.all(inits.map(({ data }, i) => this.append(this.tracks[i], data)));
     this.setPlaylist(playlist);
     if (resume > 0) this.seekTracks(resume);
@@ -171,14 +172,14 @@ export class Player extends EventTarget {
   }
 
   async dropAhead() {
-    this.flush = false;
     const track = this.tracks[0];
-    const time = this.video.currentTime + 1;
+    const have = this.video.currentTime + this.ahead();
+    const time = this.video.currentTime + (this.playlist.live ? 1 : 2);
     const current = this.playlist.live
       ? this.appended.find((a) => a.end > time)
       : track.segments.find((s) => s.start + s.duration > time);
-    if (!current) return lastEnd(track.buffer.buffered);
-    const end = current.end ?? current.start + current.duration;
+    const end = current ? current.end ?? current.start + current.duration : have;
+    if (end >= have) return have;
     await this.update(track, () => track.buffer.remove(end, Infinity));
     this.appended = this.appended.filter((a) => a.end <= end + 0.05);
     return end;
@@ -244,6 +245,7 @@ export class Player extends EventTarget {
         if (session !== this.session) return;
         const before = lastEnd(track.buffer.buffered);
         await this.append(track, data);
+        this.skipGap();
         if (main) {
           this.appended.push({ sn: segment.sn, start: before, end: lastEnd(track.buffer.buffered) });
           if (this.appended.length > 30) this.appended.shift();
@@ -284,6 +286,7 @@ export class Player extends EventTarget {
     const time = this.video.currentTime;
     for (let i = 0; i < ranges.length; i++) {
       const start = ranges.start(i);
+      if (start <= time && time < ranges.end(i) - 0.2) return;
       if (start > time && start - time < 1) this.video.currentTime = start + 0.01;
     }
   }
@@ -296,10 +299,11 @@ export class Player extends EventTarget {
   ahead() {
     const ranges = this.video.buffered;
     const time = this.video.currentTime;
+    let end = time;
     for (let i = 0; i < ranges.length; i++) {
-      if (ranges.start(i) <= time + 0.3 && time <= ranges.end(i)) return ranges.end(i) - time;
+      if (ranges.start(i) <= end + 0.5 && ranges.end(i) > end) end = ranges.end(i);
     }
-    return 0;
+    return end - time;
   }
 
   async trim() {
@@ -373,7 +377,7 @@ export class Player extends EventTarget {
       for (let part = await reader.read(); !part.done; part = await reader.read()) {
         data.set(part.value, bytes);
         bytes += part.value.length;
-        if (bytes < total && this.abandon?.(bytes, total, elapsed())) {
+        if (bytes < total && this.abandon?.(bytes, total, elapsed(), duration)) {
           controller.abort();
           throw new DOMException('Segment too slow', 'AbortError');
         }

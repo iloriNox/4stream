@@ -103,6 +103,10 @@ async function askResume() {
   const pos = startAt ? 0 : resumePos(vod, dur);
   track(video, vod, title);
   if (!pos) return;
+  if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload') {
+    video.currentTime = pos;
+    return;
+  }
   $('resume-title').textContent = `Resume from ${clock(pos)}?`;
   $('resume').showModal();
   $('resume').addEventListener('close', () => {
@@ -150,7 +154,7 @@ const mbps = (bps) => `${(bps / 1e6).toFixed(2)} Mbps`;
 const name = (i) => {
   const level = player.levels[i];
   if (!level) return '-';
-  return level.height ? `${level.height}p` : 'source';
+  return level.tier ? `${level.tier}p` : 'source';
 };
 
 const chip = (text, value, pick) => {
@@ -176,9 +180,16 @@ const pickLevel = (value) => {
   markLevel();
 };
 player.addEventListener('levels', () => {
-  const list = player.levels.length > 1 ? player.levels.map((l, i) => chip(`${l.height}p`, i, pickLevel)) : [];
-  quality.replaceChildren(...(list.length ? [chip('Auto', -1, pickLevel), ...list] : []));
-  $('quality-btn').parentElement.hidden = list.length === 0;
+  const tiers = new Set();
+  const list = [];
+  player.levels.forEach((l, i) => {
+    if (!l.tier || tiers.has(l.tier)) return;
+    tiers.add(l.tier);
+    list.push(chip(`${l.tier}p`, i, pickLevel));
+  });
+  const show = list.length > 1;
+  quality.replaceChildren(...(show ? [chip('Auto', -1, pickLevel), ...list] : []));
+  $('quality-btn').parentElement.hidden = !show;
   markLevel();
 });
 player.addEventListener('level', () => {
@@ -233,8 +244,8 @@ player.addEventListener('segment', (event) => {
   abr.sample(bytes, seconds, duration);
   sample = bandwidth;
 });
-player.abandon = (bytes, total, seconds) =>
-  player.auto && player.level < player.levels.length - 1 && abr.abandon(bytes, total, seconds, player.ahead());
+player.abandon = (bytes, total, seconds, duration) =>
+  player.auto && player.level < player.levels.length - 1 && abr.abandon(bytes, total, seconds, player.ahead(), duration);
 player.chooseLevel = () => {
   const live = player.playlist?.live;
   const [low, upAt] = live ? [0.5, player.delay - 2] : [2, 0];

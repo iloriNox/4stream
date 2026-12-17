@@ -11,7 +11,7 @@ const UPLOADS = '/srv/4stream/uploads';
 const HLS = '/srv/4stream/hls';
 const INDEX = `${DIR}/index.json`;
 const LOG = '/var/log/4stream/ffmpeg/vod.log';
-const MARK = 'ladder-v2';
+const MARK = 'ladder-v3';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const queue = [];
 const settling = new Set();
@@ -29,13 +29,15 @@ function run(args, stdio) {
 }
 
 const sourceOf = (file) => new Promise((resolve) => {
-  const args = ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,height,r_frame_rate',
-    '-of', 'json', file];
+  const args = ['-v', 'error', '-select_streams', 'v:0', '-show_streams', '-of', 'json', file];
   execFile('ffprobe', args, (err, out) => {
     try {
       const s = JSON.parse(out).streams[0];
       const [n, d] = s.r_frame_rate.split('/').map(Number);
-      resolve({ codec: s.codec_name, height: s.height, fps: d ? n / d : 0 });
+      const turn = s.side_data_list?.find((x) => 'rotation' in x)?.rotation ?? s.tags?.rotate ?? 0;
+      const rotate = ((Math.round(Number(turn) / 90) % 4) + 4) % 4;
+      const [width, height] = rotate % 2 ? [s.height, s.width] : [s.width, s.height];
+      resolve({ codec: s.codec_name, width, height, fps: d ? n / d : 0, rotate });
     } catch {
       resolve({});
     }

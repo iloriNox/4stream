@@ -3,6 +3,7 @@ import { $, clock, setIcon } from './ui.js';
 export function setupControls(video, live) {
   const root = $('player');
   const menu = $('quality-menu');
+  const menuBtn = $('quality-btn');
   let hideTimer = 0;
   let dragging = false;
 
@@ -17,15 +18,38 @@ export function setupControls(video, live) {
     if (root.requestFullscreen) return root.requestFullscreen().catch(() => {});
     return video.webkitEnterFullscreen?.();
   };
+  const shut = (inside) => {
+    menuBtn.setAttribute('aria-expanded', 'false');
+    if (inside || document.activeElement === document.body) menuBtn.focus({ preventScroll: true });
+    wake();
+  };
   const closeMenu = () => {
-    menu.hidden = true;
-    $('quality-btn').setAttribute('aria-expanded', 'false');
+    if (!menu.open) return;
+    const inside = menu.contains(document.activeElement);
+    menu.close();
+    shut(inside);
+  };
+  const openMenu = () => {
+    menu.classList.remove('sheet');
+    menu.show();
+    const room = menuBtn.getBoundingClientRect().top - root.getBoundingClientRect().top - 16;
+    if (menu.offsetHeight > room) {
+      menu.close();
+      menu.classList.add('sheet');
+      menu.showModal();
+    }
+    menuBtn.setAttribute('aria-expanded', 'true');
+    (menu.querySelector('[aria-pressed="true"]') || menu.querySelector('.chip'))?.focus();
+  };
+  const stepMenu = (by) => {
+    const items = [...menu.querySelectorAll('.chip')];
+    items[(items.indexOf(document.activeElement) + by + items.length) % items.length]?.focus();
   };
 
   function wake() {
     root.classList.remove('idle');
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => !video.paused && menu.hidden && root.classList.add('idle'), 2800);
+    hideTimer = setTimeout(() => !video.paused && !menu.open && root.classList.add('idle'), 2800);
   }
 
   function paint() {
@@ -77,10 +101,11 @@ export function setupControls(video, live) {
     dragging = false;
     video.currentTime = ($('seek').value / 1000) * video.duration;
   });
-  $('quality-btn').addEventListener('click', () => {
-    menu.hidden = !menu.hidden;
-    $('quality-btn').setAttribute('aria-expanded', String(!menu.hidden));
+  menuBtn.addEventListener('click', () => (menu.open ? closeMenu() : openMenu()));
+  menu.addEventListener('click', (event) => {
+    if (event.target === menu || event.target.closest('.chip, .menu-close')) closeMenu();
   });
+  menu.addEventListener('close', () => !menu.open && menuBtn.getAttribute('aria-expanded') === 'true' && shut(true));
   document.addEventListener('click', (event) => !event.target.closest('.menu-wrap') && closeMenu());
   document.addEventListener('fullscreenchange', () => {
     setIcon($('full'), document.fullscreenElement ? 'minimize' : 'maximize');
@@ -94,6 +119,8 @@ export function setupControls(video, live) {
     else if (key === 'f') full();
     else if (key === 'm') mute();
     else if (key === 'escape') closeMenu();
+    else if (menu.open && key === 'arrowdown') stepMenu(1);
+    else if (menu.open && key === 'arrowup') stepMenu(-1);
     else if (!live && key === 'arrowright') video.currentTime += 5;
     else if (!live && key === 'arrowleft') video.currentTime -= 5;
     else return;

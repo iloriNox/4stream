@@ -23,19 +23,24 @@ const levels = () => (readConfig().ladder || DEFAULT).filter((l) => l.enabled !=
   .sort((a, b) => b.height - a.height);
 const video = () => ({ codec: 'h264', preset: 'veryfast', ...readConfig().video });
 const even = (n) => Math.max(2, Math.round(n / 2) * 2);
+const TIERS = [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320];
+const box = (t, tall) => (tall ? [t, even((t * 16) / 9)] : [even((t * 16) / 9), t]);
+const fits = (w, h, t) => box(t, h > w).every((b, i) => [w, h][i] <= b * 1.02);
+const tierOf = (w, h) => TIERS.find((t) => fits(w, h, t)) || Math.min(w, h);
 
 function rungs(source = {}, list = levels(), codec = video()) {
   const height = even(source.height || 720);
-  const fps = Number(source.fps) || 0;
-  const copy = /^h264$/i.test(source.codec || '') && codec.codec === 'h264' && height <= list[0].height;
-  const out = list.filter((l) => l.height < height || (!copy && l.height === height))
-    .map((l) => ({ ...l, fps: fps > 30 ? 30 : 0 }));
-  out.sort((a, b) => b.height - a.height);
-  if (copy) {
-    const near = list.find((l) => l.height <= height) || list[list.length - 1];
-    out.unshift({ name: `${height}p`, height, video: near.video, audio: near.audio, copy: true });
+  const width = even(source.width || (height * 16) / 9);
+  const tier = tierOf(width, height);
+  const fps = Number(source.fps) > 30 ? 30 : 0;
+  const native = tier <= list[0].height;
+  const copy = native && !source.rotate && /^h264$/i.test(source.codec || '') && codec.codec === 'h264';
+  const out = list.filter((l) => !fits(width, height, l.height))
+    .map((l) => ({ ...l, box: box(l.height, height > width), fps }));
+  if (native || !out.length) {
+    const near = list.find((l) => l.height <= tier) || list[list.length - 1];
+    out.unshift({ name: `${tier}p`, height, video: near.video, audio: near.audio, fps: copy ? 0 : fps, copy });
   }
-  if (!out.length) out.push({ ...list[list.length - 1], name: `${height}p`, height, fps: 0 });
   return out;
 }
 
@@ -53,7 +58,9 @@ function ladderArgs(input, out, { session = '', live = true, list = rungs(), cod
     const steps = coded.map((l, i) => {
       const from = i ? `[c${i - 1}]` : `[0:v]${l.fps ? `fps=${l.fps},` : ''}`;
       const to = i < coded.length - 1 ? `split=2[v${i}][c${i}]` : `null[v${i}]`;
-      return `${from}scale=-2:${l.height}:out_range=full,${to}`;
+      const size = l.box ? `${l.box.join(':')}:force_original_aspect_ratio=decrease:force_divisible_by=2`
+        : 'trunc(iw/2)*2:trunc(ih/2)*2';
+      return `${from}scale=${size}:out_range=full,${to}`;
     });
     args.push('-filter_complex', steps.join(';'));
   }

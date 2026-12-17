@@ -1,3 +1,12 @@
+const TIERS = [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320];
+
+export function tierOf(width, height) {
+  if (!height) return 0;
+  const w = width || (height * 16) / 9;
+  const box = (t) => (height > w ? [t, (t * 16) / 9] : [(t * 16) / 9, t]);
+  return TIERS.find((t) => w <= box(t)[0] * 1.02 && height <= box(t)[1] * 1.02) || Math.min(w, height);
+}
+
 export function parseM3u8(text, baseUrl) {
   const playlist = { variants: [], target: 4, live: true };
   const track = { init: null, segments: [] };
@@ -30,7 +39,7 @@ export function parseM3u8(text, baseUrl) {
         playlist.variants.push({
           url,
           bandwidth: Number(variant.BANDWIDTH),
-          resolution: variant.RESOLUTION || '',
+          width: Number((variant.RESOLUTION || '0x0').split('x')[0]),
           height: Number((variant.RESOLUTION || 'x0').split('x')[1]),
         });
         variant = null;
@@ -46,7 +55,6 @@ export function parseM3u8(text, baseUrl) {
     segment.start = start;
     start += segment.duration;
   }
-  playlist.variants.sort((a, b) => b.bandwidth - a.bandwidth);
   playlist.tracks = [track];
   return playlist;
 }

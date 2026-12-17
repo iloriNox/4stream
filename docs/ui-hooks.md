@@ -58,7 +58,8 @@ bên trong), `.orb__label`, `.brand`, `.motion` (nút Pause animation).
   log, csv, side, switch-side, theater, next, upnext, resume, resume-title, main; bộ chọn `.panel-switch .chip`,
   `[data-value="-1"]` (mục Auto trong menu chất lượng).
 - controls.js: big-play, play, seek, time, mute, unmute, volume, quality-btn, quality-menu, pip, full, spinner,
-  notice, notice-text.
+  notice, notice-text. quality-menu là thẻ `<dialog>` (tiêu đề quality-title, nút đóng `.menu-close`); khi không đủ
+  chỗ phía trên nút, menu có class `sheet` và mở bằng showModal.
 - chat.js: chat, chat-form, chat-name, chat-text, chat-state, messages; mỗi tin là `li[data-id]`, tên chủ kênh
   là `strong.owner`.
 - share.js: share, share-dialog, share-url, copy-url, native-share, qr, qr-btn, rtmp-url, copy-rtmp.

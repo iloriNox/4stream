@@ -97,7 +97,7 @@ Việc tiếp: G6a.
 - Player: đọc master.m3u8, menu Auto/720p/…/144p, chọn tay thì xoá đệm phía trước và đổi ngay; độ trễ live tính từ PROGRAM-DATE-TIME, có bù lệch đồng hồ máy xem theo header Date (nginx expose header Date).
 - main.js: hook nằm trong try/catch, lỗi đọc config trả 500 chứ không treo nginx.
 Đã làm (G6b):
-- web/js/abr.js: hai EWMA (3 giây, 9 giây), ước lượng = min; chọn mức cao nhất có BANDWIDTH ≤ 0,8 × ước lượng; giảm ngay, đệm dưới 2 giây xuống thấp nhất; tăng mỗi lần một bậc, chỉ khi đệm ≥ 4 giây, đã qua 10 giây từ lần giảm và đã đo được ít nhất một segment ở mức hiện tại.
+- web/js/abr.js: hai EWMA (3 giây, 9 giây), ước lượng = min; chọn mức cao nhất có BANDWIDTH ≤ 0,8 × ước lượng; giảm ngay, đệm dưới 2 giây xuống thấp nhất; tăng mỗi lần một bậc, chỉ khi đệm ≥ 4 giây, đã qua 10 giây từ lần giảm và đã đo được ít nhất một segment ở mức hiện tại. (Đã đổi ngày 2026-12-17: lên thẳng mức vừa với mạng, xem mục "Menu chất lượng, ABR nhảy thẳng mức, thang cho video dọc".)
 - Bỏ segment giữa chừng: player đọc segment theo từng phần, nếu thời gian còn lại dự tính lớn hơn đệm trừ 1 giây thì huỷ, đặt lại ước lượng bằng tốc độ vừa đo và xuống mức vừa sức.
 - Trang xem: bảng số liệu (độ phân giải, mức, ước lượng, mẫu gần nhất, đệm, độ trễ, frame rơi, số lần giật), đồ thị canvas tự viết (bitrate thang log và đệm tách hai khung, rê chuột xem số), nhật ký chuyển mức kèm lý do, nút Download CSV, nút Network: Off / 400 kbps / 1.5 Mbps / 3 Mbps.
 - Giả lập mạng: request có ?netsim= được nginx chuyển cho server/netsim.js, Node gửi file theo nhịp 100 ms (chờ 100 ms trước byte đầu).
@@ -686,3 +686,98 @@ Kiểm tra bằng Playwright trên server giả lập có CSP như thật, tốc
   tên, xóa (focus về nút tải lên), file quá giới hạn, đủ 5 video, tìm kiếm, link #uploads, link cũ upload.html,
   sendFile của Studio.
 - axe (WCAG 2 A/AA và best practice): 0 lỗi. Console sạch. Màn 1440 và 390 cảm ứng: không tràn ngang.
+
+## Menu chất lượng, ABR nhảy thẳng mức, thang cho video dọc · iloriNox · 2026-12-17
+
+Nhóm thử trên iPhone XS (Safari) và máy tính, thấy các lỗi sau:
+- Menu chất lượng bị thanh địa chỉ của Safari che, chỉ bấm được tới 480p.
+- Chữ trong menu chìm vào nền.
+- Có nhãn 1024p, trong khi YouTube ghi 1080p.
+- Thứ tự chưa đúng: phải là Auto rồi từ cao xuống thấp.
+- ABR leo từng bậc 144p → 240p → 360p → 480p thay vì nhảy thẳng.
+- Đổi mức (tự động hay chọn tay) phải F5 mới thấy hình đổi.
+- Hộp Resume / Start over hiện cả khi F5 ngay tại trang xem.
+
+### Nhãn mức theo kiểu YouTube
+
+- Mỗi bản được gắn nhãn là bậc nhỏ nhất trong 144, 240, 360, 480, 720, 1080, 1440, 2160, 4320 mà khung T·16/9 × T
+  chứa được nó, sai số 2%. Video dọc dùng khung T × T·16/9.
+- Ví dụ:
+  - 1920x800 và 1440x1080 → 1080p;
+  - 576x1024 (video dọc cỡ TikTok) → 720p;
+  - 406x720 → 480p.
+- Code: hàm tierOf trong web/js/hls.js. Player đọc cả chiều rộng (RESOLUTION của HLS, width của DASH, metadata của
+  RTMP).
+- player.js sắp mức theo bậc, rồi diện tích, rồi bitrate. Các bản cùng bậc chỉ hiện một (bản lớn nhất). Chỉ có một
+  bậc thì ẩn nút chất lượng.
+
+### Menu
+
+- Thứ tự từ trên xuống: Auto (kèm mức đang chạy), rồi từ cao xuống thấp.
+- Menu là thẻ `<dialog>` và mở theo chỗ trống:
+  - đủ chỗ phía trên nút thì mở kiểu popover trong khung xem;
+  - không đủ chỗ (điện thoại, xoay ngang) thì mở bottom sheet trên top layer (showModal): cao tối đa 78dvh, cuộn
+    được, chừa safe-area phía dưới, có nút Close và nền tối phía sau.
+- Mục đang chọn có nền vàng, chữ tối. Mỗi mục cao 44 px (bottom sheet 48 px).
+- Phím: Esc đóng menu, mũi tên lên/xuống đi giữa các mục. Đóng menu thì focus về lại nút.
+- Điện thoại xoay ngang: khung xem nằm trên header (z-index 50).
+
+### Thang chất lượng trên server
+
+- server/ladder.js làm theo hướng và tỉ lệ của nguồn:
+  - Mỗi mức là khung T·16/9 × T (video dọc thì đảo chiều). Scale giữ tỉ lệ (force_original_aspect_ratio=decrease),
+    cạnh là số chẵn.
+  - Mức gốc mang nhãn bậc của nguồn. Nguồn H.264 không có cờ xoay thì chép (copy); còn lại mã hoá lại.
+- server/vod.js đọc cờ xoay bằng ffprobe -show_streams (side_data rotation hoặc tag rotate). Xoay 90/270 thì đổi
+  rộng và cao.
+- Ví dụ thang:
+  - 576x1024 H.264 → 720p (copy 576x1024), 480p 480x854, 360p 360x640, 240p 240x426, 144p 144x256.
+  - 1280x720 có cờ xoay 90 → 720p 720x1280 mã hoá lại, đứng đúng chiều, không còn cờ xoay.
+- server/live.js truyền rộng, cao, fps và codec của luồng live vào thang.
+- MARK đổi thành ladder-v3, nên mọi VOD được chuyển mã lại một lần sau khi cài. Job chạy nice 19; bản cũ vẫn phát
+  cho tới khi bản mới xong.
+
+### ABR (web/js/abr.js)
+
+- Lên mức: nhảy thẳng tới mức cao nhất vừa với mạng, không leo từng bậc.
+  - Ước lượng tự chốt về số đo mới khi mạng đổi rõ: 3 segment gần nhất đều lớn hơn 1,3 lần ước lượng cũ (lấy số
+    nhỏ nhất trong 3), hoặc 2 segment gần nhất đều nhỏ hơn 0,7 lần, hoặc một segment tải lâu hơn thời lượng của nó.
+  - Vẫn cần đệm ≥ 4 giây và đã qua 10 giây từ lần xuống gần nhất.
+- Xuống mức: thẳng tới mức vừa với ước lượng, ví dụ 480p → 144p một bước.
+- Đệm dưới 2 giây thì xuống thấp nhất, nhưng chỉ khi segment vừa rồi tải lâu hơn thời lượng của nó (hoặc vừa bỏ
+  segment). Trước đây luật này bắn ngay sau mỗi lần lên mức, vì đệm vừa bị cắt chỉ còn 2-4 giây.
+- Bỏ segment giữa chừng: chỉ xét khi đã tải quá nửa thời lượng segment, và chỉ bỏ khi phần còn lại không kịp tải
+  trước khi hết đệm.
+
+### Đổi mức thấy ngay
+
+- Mỗi lần đổi mức (tự động hay chọn tay), player.js (dropAhead) xoá phần đệm phía sau segment chứa currentTime + 2
+  giây (live: + 1 giây) rồi tải tiếp ở mức mới. Hình đổi sau khoảng 2-4 giây, không giật, không tải lại trang.
+- ahead() gộp các khe dưới 0,5 giây giữa hai range, vì tiếng của hai mức lệch nhau khoảng 0,07 giây.
+- skipGap chạy sau mỗi lần append và nhảy qua khe khi đầu phát cách cuối range dưới 0,2 giây.
+- Lỗi cũ có từ trước cũng được sửa: resume tới giây chẵn (ví dụ 16,00) mà đệm bắt đầu ở 16,07 thì video đứng mãi
+  (seeking, readyState 1).
+
+### Hộp Resume / Start over
+
+- Hộp chỉ hiện khi vào trang xem từ trang khác (Library, trang chủ...).
+- F5 ngay tại trang xem thì phát tiếp tại chỗ cũ, không hỏi (performance navigation type là reload).
+
+### Kiểm tra bằng Playwright
+
+- Menu: Chrome, Edge, Brave và WebKit, mỗi trình duyệt 5 khung (1440x900, 1024x640, 375x635, 360x680, 812x340 xoay
+  ngang cảm ứng), tổng 274 mục đạt:
+  - mọi mục nằm trong màn và bấm được;
+  - thứ tự đúng, chữ đủ tương phản;
+  - phím Esc và mũi tên chạy đúng, focus quay về nút;
+  - không tràn ngang.
+- ABR: video 2 phút 5 mức, giới hạn mạng bằng CDP 0,5 → 3 → 0,5 Mbps:
+  - 144p → 480p một bước, hình đổi sau 2,6 giây;
+  - 480p → 144p một bước;
+  - chọn tay 720p hiện sau 0,5-2,4 giây và giữ nguyên;
+  - 0 lần giật.
+- Resume:
+  - từ Library hiện "Resume from 0:40?", Start over phát từ 0;
+  - F5 không hỏi, phát tiếp 16,0 → 20,2.
+- Chưa thử trên máy thật (iPhone, Android). WebKit trên Windows không có MediaSource nên chỉ thử giao diện menu,
+  không thử phát.

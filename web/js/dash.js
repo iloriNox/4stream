@@ -32,6 +32,7 @@ function parseTrack(set, baseUrl, origin) {
   return {
     init: fill('initialization', 0),
     type: `${mime}; codecs="${rep.getAttribute('codecs')}"`,
+    width: Number(rep.getAttribute('width') || 0),
     height: Number(rep.getAttribute('height') || 0),
     bandwidth: Number(rep.getAttribute('bandwidth') || 0),
     segments,
@@ -48,6 +49,7 @@ export function parseMpd(text, baseUrl) {
     variants: [],
     live: mpd.getAttribute('type') === 'dynamic',
     target: seconds(mpd.getAttribute('minimumUpdatePeriod')) || 2,
+    width: tracks[0].width,
     height: tracks[0].height,
     bandwidth: tracks.reduce((sum, track) => sum + track.bandwidth, 0),
     tracks,

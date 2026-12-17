@@ -64,15 +64,23 @@
             <span class="time" id="time">0:00</span>
             <button class="live-pill" id="edge" type="button" hidden>Live</button>
             <span class="grow"></span>
-            <div class="menu-wrap">
-              <button class="icon-btn" id="quality-btn" type="button" aria-expanded="false"
+            <div class="menu-wrap" hidden>
+              <button class="icon-btn" id="quality-btn" type="button" aria-haspopup="dialog" aria-expanded="false"
                 aria-controls="quality-menu">
                 <svg class="i" aria-hidden="true"><use href="img/icons.svg#settings-2"/></svg>
                 <span class="sr-only">Quality</span> <span class="q-label" id="q-label">Auto</span>
               </button>
-              <div class="menu" id="quality-menu" hidden>
-                <div id="quality" class="quality" role="group" aria-label="Quality"></div>
-              </div>
+              <dialog class="menu" id="quality-menu" aria-labelledby="quality-title">
+                <div class="menu-box">
+                  <div class="menu-head">
+                    <p class="menu-title" id="quality-title">Quality</p>
+                    <button class="icon-btn menu-close" type="button" aria-label="Close">
+                      <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>
+                    </button>
+                  </div>
+                  <div id="quality" class="quality" role="group" aria-label="Quality"></div>
+                </div>
+              </dialog>
             </div>
             <button class="icon-btn" id="qr-btn" type="button" aria-label="Share with QR code">
               <svg class="i" aria-hidden="true"><use href="img/icons.svg#qr-code"/></svg>

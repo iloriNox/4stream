@@ -1,6 +1,7 @@
 import { Rtmp } from './rtmp.js';
 import { initSegment, mediaSegment } from './fmp4.js';
 import { MSE, attach } from './mse.js';
+import { tierOf } from './hls.js';
 
 const RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
 const hex = (n) => n.toString(16).padStart(2, '0');
@@ -85,7 +86,8 @@ export class RtmpPlayer extends EventTarget {
   onMeta(info) {
     this.meta = info || {};
     const rate = this.meta.videodatarate ? (this.meta.videodatarate + (this.meta.audiodatarate || 0)) * 1000 : 0;
-    this.levels = [{ height: this.meta.height || 0, bandwidth: rate || this.bandwidth }];
+    const { width = 0, height = 0 } = this.meta;
+    this.levels = [{ width, height, tier: tierOf(width, height), bandwidth: rate || this.bandwidth }];
     this.fixed = Boolean(rate);
     if (this.source && !this.live && this.meta.duration) this.source.duration = this.meta.duration;
     this.emit('levels');
