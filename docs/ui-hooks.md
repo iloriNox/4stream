@@ -17,16 +17,23 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 ## Trang chủ (index.html → home.js, css/home.css)
 
 Trang chủ một màn hình, không cuộn: ba nút tròn LIVE (`watch.html?c=main`), Library, History và logo 4Stream.
-home.js không dùng id, chỉ dùng class: `.orb__sparks`, `.palace`, `.sky`, `.sky__field`, `.shimmer`, `.wind`,
-`.orb--live` (và `video` bên trong), `.orb__label`, `.brand`, `.motion` (nút Pause animation).
+home.js không dùng id, chỉ dùng class: `.orb__sparks`, `.palace`, `.sky`, `.sky__field`, `.wind`, `.gale`
+(animation đầu tiên của nó là đồng hồ 10 giây), `.lake` và `canvas.water` bên trong, `.orb--live` (và `video`
+bên trong), `.orb__label`, `.brand`, `.motion` (nút Pause animation).
 
 - Hình nền (cung điện, đồi cát, mặt nước, sương) là SVG/WebP trong `img/home/`, tạo bằng script `build.py` trong
   thư mục thiết kế của nhóm (`Design/2-Trang-chu/_src/`, ngoài repo); muốn sửa hình thì sửa script đó rồi chép
   lại, đừng sửa tay file SVG.
 - Clip trong nút LIVE: `media/live-preview.mp4` (vuông, khoảng 10 giây, không tiếng). Đây là clip tạm cắt từ video
   Sample; thay file cùng tên là đủ.
-- Mọi chuyển động là CSS (opacity, transform) chạy trên compositor; có nhịp 10 giây chung cho gió, sao và gợn nước.
-  Không thêm vòng lặp requestAnimationFrame hay animation `filter`, vì trang phải giữ 120 fps.
+- Mặt nước động vẽ bằng WebGL2 trong worker `js/water.js` (canvas `.water` chuyển sang OffscreenCanvas, không
+  chiếm luồng chính). home.js gửi cho worker kích thước canvas và thời điểm của đồng hồ 10 giây (chạy, dừng, tab
+  ẩn). Khi worker vẽ xong khung đầu, `.lake` nhận class `is-live` và canvas hiện lên thay cho `.tide`.
+- `.tide` (ảnh tĩnh `img/home/tide.svg`) là mặt nước dự phòng: hiện khi máy bật giảm chuyển động hoặc trình duyệt
+  không có OffscreenCanvas và WebGL2 (ví dụ Safari cũ). Sửa mặt nước động thì giữ đủ hai lớp này.
+- Mọi chuyển động khác là CSS (opacity, transform) chạy trên compositor; có nhịp 10 giây chung cho gió, sao và
+  mặt nước. Không thêm vòng lặp requestAnimationFrame trên luồng chính hay animation `filter`, vì trang phải giữ
+  120 fps.
 
 ## Trang xem (watch.html → watch.js, controls.js, chat.js, share.js, chart.js)
 

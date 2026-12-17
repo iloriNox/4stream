@@ -560,3 +560,31 @@ Các trang con (404, library, history, watch, studio, upload, dashboard, admin):
 - Library, watch, dashboard: đứng yên và cuộn 120 fps; lần rê chuột đầu tiên có 1-3 khung chậm (trình duyệt chuẩn
   bị lần đầu), các lần sau 0 khung trễ. Bản cũ: watch khoảng 59 fps khi đứng yên.
 - 10 cỡ màn hình không cuộn ngang; console không lỗi; axe 0 lỗi trên trang chủ.
+
+## Mặt nước thật bằng WebGL · iloriNox · 2026-12-17
+
+Nhóm phản hồi mặt nước cũ (các lớp SVG gạch sóng nghiêng qua lại) trông thô, cứng, như một lớp dán chồng lên. Làm
+lại thành một mặt nước duy nhất có phản chiếu.
+
+- js/water.js (worker, WebGL2, OffscreenCanvas): mỗi điểm ảnh là một điểm trên mặt hồ nhìn theo phối cảnh; độ nghiêng
+  mặt nước là tổng 28 sóng sin. 18 sóng lặng dài, chậm, gần song song với bờ; 10 gợn ngắn chỉ có trong vùng gió.
+- Màu mặt nước là phản chiếu bầu trời: shader tính lại đúng dải màu, quầng vàng và bóng bờ của img/home/oasis.svg rồi
+  lấy màu theo tia phản xạ, nên mặt nước phẳng trông y như ảnh cũ, còn khi có sóng thì hình phản chiếu méo theo sóng.
+- Vệt nắng vàng dưới nút LIVE là phản xạ của một nguồn sáng có kích thước thật (không phải ảnh dán), loang rộng khi
+  mặt nước gợn; sóng nhỏ hơn một điểm ảnh được lọc bỏ nên mặt nước không nhấp nháy.
+- Gió: cùng nhịp 10 giây với dải cát. Từ giây 3 đến 8,4, một vùng gợn đi từ phải sang trái cùng dải cát, sóng lặng
+  lớn lên chút và trôi nhẹ sang trái, rồi lặng dần.
+- Canvas phủ hết bề ngang hồ (bản thử đầu chỉ phủ khoảng giữa nên trên màn dọc lộ mép).
+- Dự phòng: img/home/tide.svg (mặt nước tĩnh) khi bật giảm chuyển động hoặc không có OffscreenCanvas và WebGL2. Nút
+  Pause và tab ẩn dừng cả worker.
+- Bỏ tide-a..d.svg, glitz.svg, ruffle.svg, các đốm sáng `.shimmer` và keyframes swell, glitz, ruffle.
+- Shader biên dịch nền (KHR_parallel_shader_compile, vòng lặp không trải phẳng, khoảng 110 ms trên luồng phụ). Bản thử
+  đầu biên dịch liền 180 ms và chặn GPU lúc tải, làm trang bỏ bước chuẩn bị clip LIVE nên lần rê LIVE đầu khựng
+  khoảng 100 ms.
+- Chỉnh hình: các sóng khai báo bằng hàm wave() trong water.js; độ sáng vệt nắng là uniform glow (đang 5).
+
+Đo trên laptop (Chrome, màn 120 Hz, cửa sổ 1540x788 và F11 1536x864):
+- Đứng yên 9 giây: 119,8 fps, 0 khung trễ ở cả hai cỡ. Cả lượt đo (mở trang, đứng yên, rê ba nút): cửa sổ thường 1
+  khung 14 ms; F11 2 khung (25 ms lúc bắt đầu rê Library, có từ trước). Bản cũ đo cùng ngày: khựng 178-189 ms lúc mở.
+- Mỗi 10 ms mặt nước đổi trung bình 0,15 mức sáng khi lặng và 0,3 khi có gió, không có điểm nhảy.
+- 10 cỡ màn hình không cuộn; ở 13 cỡ, mọi chỗ thấy mặt nước đều nằm trong canvas; axe 0 lỗi; console không lỗi.

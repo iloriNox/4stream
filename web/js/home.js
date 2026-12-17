@@ -4,6 +4,22 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const gust = 3;
   const glow = 8;
+  const lake = document.querySelector('.lake');
+  const pool = lake.querySelector('.water');
+  const pond = !calm.matches && pool.transferControlToOffscreen && self.WebGL2RenderingContext ? new Worker('js/water.js') : null;
+
+  if (pond) {
+    const view = pool.transferControlToOffscreen();
+    pond.postMessage({ canvas: view }, [view]);
+    pond.onmessage = function () {
+      lake.classList.add('is-live');
+    };
+    new ResizeObserver(function () {
+      const box = pool.getBoundingClientRect();
+      const band = lake.getBoundingClientRect();
+      pond.postMessage({ w: box.width, h: box.height, x: box.left - band.left, full: band.width, dpr: Math.min(devicePixelRatio || 1, 2) });
+    }).observe(pool);
+  }
 
   function seeded(seed) {
     return function () {
@@ -128,20 +144,6 @@
     });
   }
 
-  const water = document.querySelector('.shimmer');
-  const low = seeded(11);
-  for (let i = 0; i < 7; i++) {
-    const depth = (i + low()) / 7;
-    make(water, 'glint', {
-      px: (50 + (low() - 0.5) * (2.4 + depth * 9)).toFixed(1) + '%',
-      py: (87.4 + depth * 11.4).toFixed(1) + '%',
-      s: 'calc(' + (0.9 + depth * 0.9 + low() * 0.5).toFixed(2) + ' * var(--u))',
-      o: (0.6 + low() * 0.4).toFixed(2),
-      gt: (2.6 + low() * 2.8).toFixed(1) + 's',
-      gd: (-low() * 5.4).toFixed(1) + 's'
-    });
-  }
-
   if (!calm.matches) {
     const field = document.querySelector('.sky__field');
     const labels = document.querySelectorAll('.orb__label, .brand');
@@ -222,7 +224,21 @@
     setTimeout(function () {
       root.classList.remove('is-waking');
     }, 1500);
+    flow();
   }
+
+  function flow() {
+    if (!pond) return;
+    const lead = document.querySelector('.gale');
+    const clock = lead && lead.getAnimations()[0];
+    pond.postMessage({
+      run: ready && !document.hidden && !root.classList.contains('is-paused'),
+      t: clock && clock.currentTime ? clock.currentTime / 1000 : 0,
+      at: performance.timeOrigin + performance.now()
+    });
+  }
+
+  document.addEventListener('visibilitychange', flow);
 
   function settle(now) {
     if (ready) return;
@@ -287,5 +303,6 @@
     motion.setAttribute('aria-pressed', String(paused));
     motion.textContent = paused ? 'Play animation' : 'Pause animation';
     if (paused) hide();
+    flow();
   });
 })();
