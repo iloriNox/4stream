@@ -63,9 +63,12 @@ bên trong), `.orb__label`, `.brand`, `.motion` (nút Pause animation).
   q-label, mode, mode-hint, netsim, netsim-hint, metrics, readout, chart, key-bitrate, key-buffer, key-estimate,
   log, csv, side, switch-side, theater, next, upnext, resume, resume-title, main; bộ chọn `.panel-switch .chip`,
   `[data-value="-1"]` (mục Auto trong menu chất lượng).
-- controls.js: big-play, play, seek, time, mute, unmute, volume, quality-btn, quality-menu, pip, full, spinner,
-  notice, notice-text. quality-menu là thẻ `<dialog>` (tiêu đề quality-title, nút đóng `.menu-close`); khi không đủ
-  chỗ phía trên nút, menu có class `sheet` và mở bằng showModal.
+- controls.js: big-play, play, seek, time (bên trong là time-now và time-dur), mute, unmute, volume, quality-btn,
+  quality-menu, pip, full, spinner, notice, notice-text. quality-menu là thẻ `<dialog>` (tiêu đề quality-title, nút
+  đóng `.menu-close`); chỗ trống phía trên nút tính từ mép dưới thanh `.top` hoặc mép trên trình phát (chỗ nào thấp
+  hơn); không đủ chỗ thì menu có class `sheet` và mở bằng showModal.
+- `.tools` bọc nút qr-btn và pip: trên máy tính nó không tạo hộp (`display: contents`), trên màn ≤ 520 px nó đưa hai
+  nút lên góc trên bên phải khung video. Màn ≤ 359 px ẩn time-dur (chỉ còn thời điểm đang xem).
 - chat.js: chat, chat-form, chat-name, chat-text, chat-state, messages; mỗi tin là `li[data-id]`, tên chủ kênh
   là `strong.owner`.
 - share.js: share, share-dialog, share-url, copy-url, native-share, qr, qr-btn, rtmp-url, copy-rtmp.

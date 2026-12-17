@@ -32,7 +32,9 @@ export function setupControls(video, live) {
   const openMenu = () => {
     menu.classList.remove('sheet');
     menu.show();
-    const room = menuBtn.getBoundingClientRect().top - root.getBoundingClientRect().top - 16;
+    const nav = document.querySelector('.top');
+    const ceiling = Math.max(root.getBoundingClientRect().top, nav ? nav.getBoundingClientRect().bottom : 0, 0);
+    const room = menuBtn.getBoundingClientRect().top - ceiling - 16;
     if (menu.offsetHeight > room) {
       menu.close();
       menu.classList.add('sheet');
@@ -68,7 +70,8 @@ export function setupControls(video, live) {
       $('edge').classList.toggle('at-edge', end() - video.currentTime < 10);
       return;
     }
-    $('time').textContent = `${clock(video.currentTime)} / ${clock(video.duration)}`;
+    $('time-now').textContent = clock(video.currentTime);
+    $('time-dur').textContent = ` / ${clock(video.duration)}`;
     if (!dragging && video.duration) $('seek').value = Math.round((video.currentTime / video.duration) * 1000);
   }
 
@@ -95,7 +98,7 @@ export function setupControls(video, live) {
   });
   $('seek').addEventListener('input', () => {
     dragging = true;
-    $('time').textContent = `${clock((($('seek').value) / 1000) * video.duration)} / ${clock(video.duration)}`;
+    $('time-now').textContent = clock((($('seek').value) / 1000) * video.duration);
   });
   $('seek').addEventListener('change', () => {
     dragging = false;

@@ -61,7 +61,7 @@
               <svg class="i" aria-hidden="true"><use href="img/icons.svg#volume-x"/></svg>
             </button>
             <input class="volume" id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
-            <span class="time" id="time">0:00</span>
+            <span class="time" id="time"><span id="time-now">0:00</span><span class="time-dur" id="time-dur"></span></span>
             <button class="live-pill" id="edge" type="button" hidden>Live</button>
             <span class="grow"></span>
             <div class="menu-wrap" hidden>
@@ -82,12 +82,14 @@
                 </div>
               </dialog>
             </div>
-            <button class="icon-btn" id="qr-btn" type="button" aria-label="Share with QR code">
-              <svg class="i" aria-hidden="true"><use href="img/icons.svg#qr-code"/></svg>
-            </button>
-            <button class="icon-btn" id="pip" type="button" aria-label="Picture in picture">
-              <svg class="i" aria-hidden="true"><use href="img/icons.svg#picture-in-picture-2"/></svg>
-            </button>
+            <div class="tools">
+              <button class="icon-btn" id="qr-btn" type="button" aria-label="Share with QR code">
+                <svg class="i" aria-hidden="true"><use href="img/icons.svg#qr-code"/></svg>
+              </button>
+              <button class="icon-btn" id="pip" type="button" aria-label="Picture in picture">
+                <svg class="i" aria-hidden="true"><use href="img/icons.svg#picture-in-picture-2"/></svg>
+              </button>
+            </div>
             <button class="icon-btn" id="full" type="button" aria-label="Full screen">
               <svg class="i" aria-hidden="true"><use href="img/icons.svg#maximize"/></svg>
             </button>

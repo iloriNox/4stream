@@ -837,3 +837,29 @@ khí chất hoàng gia, cổ xưa kiểu Ả Rập, và vài hạt lấp lánh t
   - không tràn ngang, console sạch.
 - Chrome, Edge, Brave và WebKit, màn 1280x800 và 375x635: đúng thứ tự thêm lớp phủ → is-lit → is-open → xóa.
 - fade-check (hiệu ứng chuyển trang) và fade-edge vẫn đạt.
+
+## Trình phát trên điện thoại và menu chất lượng · iloriNox · 2026-12-17
+
+Nhóm thử trên iPhone XS (Safari) và yêu cầu web không bị khuất hay che nút trên Chrome, Brave, Edge, Windows, iOS và
+Android.
+
+- Màn hẹp (từ 520 px trở xuống): thanh điều khiển phủ cả khung video dạng lưới; thanh tua nằm hàng riêng, các nút trên
+  một hàng; QR và PiP lên góc trên bên phải (`.tools`). Trước đó ở 320-375 px thanh điều khiển rớt xuống 3 hàng che
+  video, và nút "Tap to unmute" đè lên thanh tua.
+- Từ 400 px trở xuống nút chất lượng chỉ còn chữ (bỏ icon); dưới 360 px bỏ tổng thời lượng, chỉ còn thời điểm đang xem.
+- Màn cảm ứng: thanh tua cao 34 px cho dễ chạm; ẩn thanh âm lượng (iPhone không cho web đổi âm lượng, dùng nút cứng
+  của máy; nút tắt/bật tiếng vẫn còn).
+- "Tap to unmute" nằm trên thanh điều khiển; menu chất lượng nền đặc (trước hơi trong, chữ bên dưới lộ ra) và nằm trên
+  mọi lớp của trình phát.
+- Menu chất lượng tính chỗ trống từ phần đang thấy (dưới thanh trên cùng hoặc mép trên trình phát), nên khi trang đã
+  cuộn, menu không tràn lên khỏi màn hình nữa mà mở dạng bảng dưới đáy (sheet) với đủ các mức.
+- Studio: ô khóa kênh không còn tràn ngang 3 px trên WebKit ở 320 px.
+
+Kiểm tra:
+- compat.mjs (8 trang x 8 cỡ màn hình x Chrome, Edge, Brave, WebKit = 256 lượt): không tràn ngang, không nút nào bị
+  che hay quá nhỏ trên màn cảm ứng. Còn 4 ghi chú cùng một chỗ: thẻ Up next trong cột bên dính (sticky) nằm dưới thanh
+  trên cùng khi trang đã cuộn xuống; cuộn lên là thấy, nên đó là do cách quét. Lượt quét đầu (trước khi sửa) có 152
+  ghi chú, phần lớn do chính bài quét (đã sửa bài quét), phần còn lại là các lỗi thật đã sửa ở trên.
+- watch-bar.mjs: không nút nào bị che hay cắt ở 320, 360, 375, 430 px trên Chrome và WebKit; máy tính giữ nguyên.
+- q-test 275 mục đạt (Chrome, Edge, Brave, WebKit x 5 cỡ màn hình); abr-test và resume-test đạt.
+- Chưa thử trên iPhone và Android thật. WebKit trên Windows không có MediaSource nên chỉ thử giao diện, không phát.
