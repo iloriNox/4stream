@@ -13,26 +13,29 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 | night.js | không dùng id; chèn `div.night` (các đốm sáng lấp lánh) vào đầu body |
 | ui.js | .toast, use (icon SVG dạng `<use>`) |
 | health.js | main |
-| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` (chuyển trang) hoặc `div.fade.fade--dawn` (mở trang) vào `<html>`, class `is-lit`, `is-open` trên div đó, class `is-fading` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
+| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` (chuyển trang) hoặc `div.fade.fade--dawn` (mở trang) vào `<html>`; bên trong là màn đêm `.fade__veil` và các lớp của ngôi sao (`.fade__mist`, `.fade__halo`, `.fade__body`, `.fade__ray`, `.fade__core`, `.fade__spark`); class `is-out`, `is-lit`, `is-open` trên div đó, class `is-fading` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
 
 Hiệu ứng chuyển trang (css/fade.css, js/fade.js) có ở index, library, history, watch, studio, dashboard, 404 và
 admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html (chỉ chuyển về Library).
 
 - Hai dòng nằm trong `<head>`, ngay sau file CSS chính của trang. fade.js là script thường (không `defer`, không
   `async`) để phủ màn đen trước khi trang mới vẽ khung đầu; đừng chuyển nó xuống cuối body.
-- Click vào link sang trang khác cùng web: thêm `div.fade.is-out` (màn đen và hạt lấp lánh), lưu vị trí bấm vào
-  sessionStorage `fade`, 0,56 giây sau mới đổi trang. Trang mới đọc khóa đó, dựng lại đúng các hạt, rồi thêm
-  class `is-open` cho màn đen tan và xóa `div.fade` khi hạt tắt hết.
+- Click vào link sang trang khác cùng web: thêm `div.fade.is-out.is-lit` (màn đen phủ dần và ngôi sao ở giữa màn
+  hình), lưu cỡ màn hình, hạt giống ngẫu nhiên và thời điểm bấm vào sessionStorage `fade`, 0,56 giây sau mới đổi
+  trang. Trang mới đọc khóa đó, dựng lại đúng ngôi sao và cho nó chạy tiếp từ chỗ trang cũ dừng (chỉ đặt
+  `currentTime` một lần, không đặt lại ở khung sau). Khi ngôi sao chạy được 1,05 giây và trang đã sẵn sàng, div nhận
+  `is-open` (màn đen tan trong 0,9 giây); div bị xóa khi ngôi sao tắt (2 giây).
 - Bỏ qua: link `target` khác `_self`, link có `download`, Ctrl/Shift/Alt/Cmd-click, link ra ngoài web, link file
   (tên có đuôi khác `.html`), link về chính trang đang xem, máy bật giảm chuyển động. Click đã bị
   `preventDefault()` cũng bị bỏ qua, nên JS nào tự xử lý click trên link thì gọi `preventDefault()` là đủ.
 - `is-fading` (chỉ gắn khi trang có thanh cuộn) làm thanh cuộn trong suốt lúc đang chuyển.
-- Mở trang (tải mới, gõ địa chỉ, F5): không có khóa `fade` thì fade.js chèn `div.fade.fade--dawn` (màn đêm, quầng
-  sáng `.fade__aura`, hạt lấp lánh). Khi trang có font, chạy đều 6 khung liền và `<html>` không còn class
-  `is-warming` (muộn nhất 2 giây sau khung đầu), div nhận `is-lit` (quầng sáng và hạt bắt đầu), 0,45 giây sau nhận
-  `is-open` (màn đêm tan trong 1,4 giây). Không chạy khi quay lại bằng Back, khi tab đang ẩn và khi máy bật giảm
-  chuyển động. Trang mới nào có bước khởi động nặng thì gắn `is-warming` lên `<html>` trong lúc đó (như home.js) để
-  hiệu ứng chờ.
+- Mở trang (tải mới, gõ địa chỉ, F5): không có khóa `fade` thì fade.js chèn `div.fade.fade--dawn` (chỉ có màn đêm,
+  ngôi sao còn ẩn). Khi trang có font, chạy đều 6 khung liền và `<html>` không còn class `is-warming` (muộn nhất 2,6
+  giây), div nhận `is-lit` (ngôi sao bắt đầu), 1,05 giây sau nhận `is-open` (màn đêm tan trong 0,9 giây), div bị xóa
+  khi ngôi sao tắt. Không chạy khi quay lại bằng Back, khi tab đang ẩn và khi máy bật giảm chuyển động. Trang mới nào
+  có bước khởi động nặng thì gắn `is-warming` lên `<html>` trong lúc đó (như home.js) để ngôi sao chờ, không bị khựng.
+- Ngôi sao luôn ở giữa màn hình, cạnh vùng ngôi sao là căn bậc hai của 35% diện tích màn hình (biến `--size`). Mọi
+  lớp chỉ đổi opacity, scale, rotate, translate để chạy trên compositor; đừng thêm filter hay gradient CSS vào đây.
 
 ## Trang chủ (index.html → home.js, css/home.css)
 

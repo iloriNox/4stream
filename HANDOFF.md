@@ -863,3 +863,74 @@ Kiểm tra:
 - watch-bar.mjs: không nút nào bị che hay cắt ở 320, 360, 375, 430 px trên Chrome và WebKit; máy tính giữ nguyên.
 - q-test 275 mục đạt (Chrome, Edge, Brave, WebKit x 5 cỡ màn hình); abr-test và resume-test đạt.
 - Chưa thử trên iPhone và Android thật. WebKit trên Windows không có MediaSource nên chỉ thử giao diện, không phát.
+
+## Hiệu ứng ngôi sao theo bản vẽ fade_vfx · iloriNox · 2026-12-17
+
+Nhóm vẽ tay bản thiết kế hiệu ứng (`Project 3/draft/fade_vfx.jpg`), rồi góp ý sau khi xem bản đầu: chuyển động còn
+nhịp ngắt (lớn lên, khựng lại rồi mới bật to hơn), ngôi sao trông như hình vẽ cứng, lộ đường nét. Bản này làm lại
+hiệu ứng chuyển trang và hiệu ứng mở trang thành cùng một ngôi sao, để hai hiệu ứng nối với nhau thành một chủ đề.
+
+### Bản vẽ và cách hiểu
+
+- Dài tối đa 2 giây, ở giữa màn hình. Vùng ngôi sao phủ khoảng 35% màn hình: cạnh S là căn bậc hai của
+  (0,35 x rộng x cao), ví dụ 673 px ở 1440x900, 339 px ở 390x844.
+- Ba chặng nối liền nhau, không có chỗ dừng:
+  1. Chấm sáng trắng nhỏ, vài hạt bụi trắng.
+  2. Ngôi sao lớn và sáng dần, chuyển sang vàng Glamour Gold với quầng tím Violet Indigo, hạt nhiều hơn.
+  3. Sáng nhất ở khoảng 1,2 giây, có sương tím xoáy chậm (aura), hạt dày và nháy nhanh hơn ("blink blink"), rồi tan.
+- Ngôi sao không có nét cứng: mọi lớp là ánh sáng nhòe, trong suốt khoảng 60%, giống ánh sao thật.
+
+### Diễn biến
+
+- Mọi lớp lớn dần liên tục trong 2 giây theo một đường cong chậm dần duy nhất (`cubic-bezier(0.3, 0.55, 0.45, 1)`),
+  không có điểm dừng hay bật lại.
+- Độ sáng từng lớp là hàm trơn, tăng đều tới đỉnh ở khoảng 1,2 giây rồi tắt dần từ 1,25 đến 1,9 giây. Tia trắng mờ
+  dần đúng lúc tia vàng sáng lên, nên ngôi sao đổi màu mà không tối đi.
+- 46 hạt phát liên tục từ 0 đến 1,3 giây, về sau dày hơn: đầu tiên là bụi trắng, sau thêm hạt vàng, tím và hai màu.
+  Hạt bay ra rồi cong dần lên trên; hạt phát càng muộn càng nháy nhanh.
+- Chuyển trang: bấm link thì màn đen phủ dần trong 0,56 giây và ngôi sao bắt đầu; đổi trang ở 0,56 giây. Trang mới
+  dựng lại đúng ngôi sao và cho nó chạy tiếp từ chỗ trang cũ dừng. Màn đen tan khi ngôi sao chạy được 1,05 giây và
+  trang đã sẵn sàng; lớp phủ bị xóa khi ngôi sao tắt.
+- Mở trang (F5, gõ địa chỉ, mở tab mới): màn đêm chờ trang sẵn sàng (có font, 6 khung đều, trang chủ đã làm nóng
+  xong, muộn nhất 2,6 giây), rồi ngôi sao chạy 2 giây; màn đêm tan từ giây 1,05 của ngôi sao. Ở trang chủ, ngôi sao
+  tan vào quả cầu Mặt Trời (LIVE) ở giữa màn hình.
+
+### Vì sao bản trước có nhịp ngắt và cách sửa
+
+- Mỗi đoạn keyframe có easing riêng (chậm ở hai đầu đoạn) nên ngôi sao chững lại ở từng mốc. Giờ cỡ chỉ có hai mốc
+  (đầu, cuối) với một easing; độ sáng lấy mẫu mỗi 0,1 giây và nối thẳng (linear).
+- Bản trước có một đoạn giữ nguyên cỡ (26% đến 47%) để che lúc đổi trang, rồi bật to ra: đó là chỗ "dừng rồi bounce".
+  Đã bỏ, cùng với cơ chế tạm dừng ngôi sao khi trang chủ đang làm nóng.
+- Trang mới từng đặt lại thời gian của ngôi sao thêm một lần ở khung sau, làm ngôi sao nhảy cóc khoảng 80 ms (sáng
+  bừng lên một nhịp, đo được trên phim quay màn hình). Giờ trang mới chỉ đặt thời gian một lần rồi để ngôi sao chạy
+  tiếp; phần chậm (nếu trang tải lâu) được cộng vào lúc màn tan và lúc xóa lớp phủ, tối đa 1,5 giây.
+
+### Code và ảnh
+
+- js/fade.js: star() dựng `.fade__veil`, `.fade__mist`, `.fade__halo`, `.fade__body`, tám `.fade__ray` (2 tím, 2 trắng,
+  2 vàng, 2 chéo), `.fade__core` và 46 `.fade__spark` (biến `--x0 --y0 --dx --dy --up --s --d --w --t --p --a --q`).
+- css/fade.css: mỗi lớp có hai animation, độ sáng (`star-*`, linear) và lớn dần (`star-*-grow`). Đường bay của hạt
+  (`fade-burst`) là 11 mốc tính sẵn: ra ngoài chậm dần, lên trên nhanh dần.
+- Tám ảnh WEBP mới (tổng khoảng 24 KB) nhúng base64 trong fade.css; fade.css khoảng 48 KB. Nguồn ở
+  `Design/2-Trang-chu/_src/fade/star/` (star.py vẽ ảnh, tl.py là đường thời gian, build.py sinh fade.css từ
+  fade.tpl.css; chạy lại cho ra đúng từng byte).
+- Ngôi sao chỉ đổi opacity, scale, rotate, translate nên chạy trên compositor; không dùng gradient CSS hay filter.
+
+### Đo (Chrome có GPU, màn 120 Hz, 1440x900)
+
+- Mở trang Library và watch: 120 khung/giây suốt hiệu ứng, 0 khung trễ (3 lượt mỗi trang).
+- Mở trang chủ: trung vị 119 khung/giây; 23-39 khung 17 ms (60 khung/giây) trong lúc màn đêm tan. Ẩn hẳn ngôi sao (chỉ
+  còn màn đêm) đo được 24-30 khung như vậy, nên các khung này đến từ cảnh trang chủ hiện ra, không đến từ ngôi sao.
+- Library sang History: 120 khung/giây, chỉ còn 2-5 khung trễ 13-49 ms đúng lúc đổi trang (0,6-0,77 giây). Ẩn ngôi
+  sao hoặc ẩn trang thì vẫn còn đúng các khung đó (swap-cost.mjs): đó là lúc trình duyệt dựng trang mới.
+- Về trang chủ khi trình duyệt đã mở trang chủ trước đó: ngôi sao liền mạch, khựng 50-75 ms lúc đổi trang. Lần đầu
+  trong một profile mới tinh, GPU vẽ trang chủ lần đầu khoảng 1 giây nên ngôi sao đứng yên dưới màn đen lúc đó (như
+  đã ghi ở mục "Hiệu ứng chuyển trang").
+
+### Kiểm tra bằng Playwright
+
+- dawn-check: 24 mục đạt (thêm: đủ 8 tia, các lớp và 46 hạt; ở giữa màn hình, cỡ 35%; sáng sau khi trang chủ làm nóng
+  xong, không có lúc dừng).
+- fade-check: 26 mục đạt (thêm: trang chủ tải chậm thì màn tan ngay sau khung đầu của trang). fade-edge đạt.
+- Chrome, Edge, Brave và WebKit, màn máy tính và điện thoại: đúng thứ tự lớp phủ, 134-142 animation.
+- Chưa thử trên điện thoại thật.

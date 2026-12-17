@@ -2,6 +2,8 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
   const key = 'fade';
+  const life = 2000;
+  const count = 46;
   let busy = false;
   let guard = 0;
 
@@ -20,46 +22,48 @@
     for (const k in vars) el.style.setProperty('--' + k, vars[k]);
   }
 
-  function veil(p) {
+  function star(p) {
     const box = document.createElement('div');
     const rand = seeded(p.seed);
-    const span = Math.max(p.w, p.h);
-    const unit = Math.min(Math.max(Math.min(p.w, p.h) / 900, 0.7), 1.3);
-    const n = 72;
-    let end = 1800;
+    const size = Math.round(Math.sqrt(0.35 * p.w * p.h));
+    const unit = Math.min(Math.max(size / 640, 0.55), 1.6);
+    const ray = function (kind) {
+      return '<i class="fade__ray fade__ray--' + kind + '"></i>';
+    };
     box.className = 'fade';
     box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = '<i class="fade__veil"></i><i class="fade__bloom"></i>';
-    set(box, { ox: p.x + 'px', oy: p.y + 'px', r: Math.round(Math.min(p.w, p.h) * 0.5) + 'px' });
-    for (let i = 0; i < n; i++) {
+    box.innerHTML = '<i class="fade__veil"></i><i class="fade__mist"></i><i class="fade__halo"></i><i class="fade__body"></i>' +
+      ray('violet') + ray('violet fade__ray--v') + ray('white') + ray('white fade__ray--v') + ray('gold') +
+      ray('gold fade__ray--v') + ray('diag') + ray('diag fade__ray--d2') + '<i class="fade__core"></i>';
+    set(box, { ox: Math.round(p.w / 2) + 'px', oy: Math.round(p.h / 2) + 'px', size: size + 'px' });
+    for (let i = 0; i < count; i++) {
       const spark = document.createElement('i');
-      const big = i % 5 < 3;
+      const at = 1.3 * Math.pow((i + rand()) / count, 0.6);
+      const g = 1 - Math.pow(1 - at / 2, 2);
+      const late = Math.min(Math.max((at - 0.3) / 0.8, 0), 1);
+      const a = i * 2.39996 + rand() * 0.6;
+      const r0 = size * (0.03 + 0.12 * g) * (0.5 + rand() * 0.7);
+      const r1 = size * (0.08 + 0.3 * g) * (0.6 + rand() * 0.5);
+      const big = rand() < 0.75 * late;
       const tone = rand();
-      const a = (i + rand() * 0.9) / n * Math.PI * 2;
-      const r = span * (0.08 + 0.44 * Math.pow(rand(), 0.75));
-      const d = 1.5 + rand() * 0.8;
-      const w = i % 3 ? rand() * 0.12 : 0.18 + rand() * 0.42;
-      let x = Math.cos(a) * r;
-      let y = Math.sin(a) * r;
-      if (p.x + x < 0 || p.x + x > p.w) x = -x;
-      if (p.y + y < 0 || p.y + y > p.h) y = -y;
-      const k = Math.min(1, 0.96 * (x ? (x > 0 ? p.w - p.x : -p.x) / x : 1), 0.96 * (y ? (y > 0 ? p.h - p.y : -p.y) / y : 1));
-      end = Math.max(end, (d + w) * 1000);
-      spark.className = 'fade__spark' + (tone < 0.27 ? ' fade__spark--violet' : big && tone < 0.67 ? ' fade__spark--split' : '');
+      spark.className = 'fade__spark' + (!big ? ' fade__spark--mote' : tone < 0.25 ? ' fade__spark--violet' : tone < 0.55 ? ' fade__spark--split' : '');
       set(spark, {
-        x: (x * k).toFixed(1) + 'px',
-        y: (y * k).toFixed(1) + 'px',
-        s: ((big ? 12 + rand() * 18 : 4 + rand() * 4) * unit).toFixed(1) + 'px',
-        d: d.toFixed(2) + 's',
-        w: w.toFixed(2) + 's',
-        t: (0.6 + rand() * 0.7).toFixed(2) + 's',
+        x0: (Math.cos(a) * r0).toFixed(1) + 'px',
+        y0: (Math.sin(a) * r0).toFixed(1) + 'px',
+        dx: (Math.cos(a) * r1).toFixed(1) + 'px',
+        dy: (Math.sin(a) * r1).toFixed(1) + 'px',
+        up: (size * (0.02 + 0.14 * g) * (0.4 + rand() * 0.6)).toFixed(1) + 'px',
+        s: ((big ? 9 + rand() * 10 : 3 + rand() * (2.5 + 3 * late)) * unit).toFixed(1) + 'px',
+        d: Math.min(0.8 + rand() * 0.45, 1.95 - at).toFixed(2) + 's',
+        w: at.toFixed(2) + 's',
+        t: ((0.7 - 0.5 * late) * (0.8 + rand() * 0.4)).toFixed(2) + 's',
         p: (-rand() * 1.3).toFixed(2) + 's',
-        a: ((rand() - 0.5) * 140).toFixed(0) + 'deg',
+        a: ((rand() - 0.5) * 120).toFixed(0) + 'deg',
         q: Math.floor(rand() * 4) * 90 + 'deg'
       });
       box.append(spark);
     }
-    box.until = now() + end;
+    box.until = p.at + life;
     return box;
   }
 
@@ -69,7 +73,7 @@
     setTimeout(function () {
       box.remove();
       root.classList.remove('is-fading');
-    }, Math.max(box.hold || 900, box.until - now() + 400));
+    }, Math.max(950, box.until - now() + 100));
   }
 
   function whenReady(show, from, soon, late, busy) {
@@ -97,15 +101,15 @@
     return u.pathname.replace(/(index)?(\.html)?$/, '').replace(/\/$/, '') + u.search;
   }
 
-  function leave(url, x, y) {
-    const p = { x: Math.round(Math.min(Math.max(x, 0), innerWidth)), y: Math.round(Math.min(Math.max(y, 0), innerHeight)), w: innerWidth, h: innerHeight, seed: 1 + Math.floor(Math.random() * 2147483645), at: now() };
-    const box = veil(p);
+  function leave(url) {
+    const p = { w: innerWidth, h: innerHeight, seed: 1 + Math.floor(Math.random() * 2147483645), at: now() };
+    const box = star(p);
     const hint = document.createElement('link');
     busy = true;
     try {
       sessionStorage.setItem(key, JSON.stringify(p));
     } catch (e) {}
-    box.classList.add('is-out');
+    box.classList.add('is-out', 'is-lit');
     if (innerWidth > root.clientWidth) root.classList.add('is-fading');
     root.append(box);
     hint.rel = 'prefetch';
@@ -123,6 +127,10 @@
     }, 5000);
   }
 
+  function warming() {
+    return root.classList.contains('is-warming');
+  }
+
   function arrive() {
     let p = null;
     try {
@@ -131,90 +139,47 @@
     } catch (e) {}
     if (!p || !(now() - p.at < 4000)) return dawn();
     if (calm.matches) return;
-    const box = veil(p);
-    const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-    const late = Math.max(0, performance.timeOrigin + (nav ? nav.responseStart : 0) - p.at);
-    const show = function () {
-      open(box);
+    const box = star(p);
+    const runs = function () {
+      return box.getAnimations ? box.getAnimations({ subtree: true }).filter(function (run) {
+        return !run.effect || run.effect.target !== box.firstChild;
+      }) : [];
     };
-    box.until -= late;
+    box.classList.add('is-lit');
     if (getComputedStyle(root).overflowY !== 'hidden') root.classList.add('is-fading');
     root.append(box);
-    if (box.getAnimations) {
-      box.getAnimations({ subtree: true }).forEach(function (run) {
-        run.currentTime = late;
+    runs().forEach(function (run) {
+      run.currentTime = now() - p.at;
+    });
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        const run = runs()[0];
+        const lag = run && run.currentTime !== null ? Math.min(Math.max(now() - p.at - run.currentTime, 0), 1500) : 0;
+        box.until = p.at + lag + life;
+        whenReady(function () {
+          open(box);
+        }, p.at + lag, 1050, 2000);
       });
-    }
-    whenReady(show, p.at, 950, 2000);
+    });
   }
 
   function dawn() {
     const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     if (calm.matches || document.visibilityState === 'hidden' || (nav && nav.type === 'back_forward')) return;
-    const w = innerWidth;
-    const h = innerHeight;
-    const rand = seeded(1 + Math.floor(Math.random() * 2147483645));
-    const unit = Math.min(Math.max(Math.min(w, h) / 900, 0.7), 1.3);
-    const n = Math.round(Math.min(Math.max((w * h) / 52000, 12), 28));
-    const spots = [];
-    const box = document.createElement('div');
-    let end = 2200;
-    box.className = 'fade fade--dawn';
-    box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = '<i class="fade__veil"></i><i class="fade__aura"></i>';
-    set(box, { ox: Math.round(w / 2) + 'px', oy: Math.round(h / 2) + 'px', r: Math.round(Math.hypot(w, h)) + 'px' });
-    for (let i = 0; i < n; i++) {
-      const spark = document.createElement('i');
-      const big = rand() < 0.6;
-      const tone = rand();
-      const d = 1.4 + rand() * 0.8;
-      const wait = 0.1 + rand() * 0.8;
-      let spot = null;
-      let room = -1;
-      for (let k = 0; k < 8; k++) {
-        const x = (0.04 + rand() * 0.92) * w;
-        const y = (0.08 + rand() * 0.86) * h;
-        const near = spots.reduce(function (m, s) {
-          return Math.min(m, Math.hypot(s[0] - x, s[1] - y));
-        }, Infinity);
-        if (near > room) {
-          room = near;
-          spot = [x, y];
-        }
-      }
-      spots.push(spot);
-      end = Math.max(end, (d + wait) * 1000);
-      spark.className = 'fade__spark' + (tone < 0.3 ? ' fade__spark--violet' : big && tone < 0.62 ? ' fade__spark--split' : '');
-      set(spark, {
-        ox: spot[0].toFixed(1) + 'px',
-        oy: spot[1].toFixed(1) + 'px',
-        x: ((rand() - 0.5) * 24 * unit).toFixed(1) + 'px',
-        y: (-(16 + rand() * 40) * unit).toFixed(1) + 'px',
-        s: ((big ? 13 + rand() * 11 : 5 + rand() * 4) * unit).toFixed(1) + 'px',
-        d: d.toFixed(2) + 's',
-        w: wait.toFixed(2) + 's',
-        t: (0.6 + rand() * 0.7).toFixed(2) + 's',
-        p: (-rand() * 1.3).toFixed(2) + 's',
-        a: ((rand() - 0.5) * 50).toFixed(0) + 'deg',
-        q: Math.floor(rand() * 4) * 90 + 'deg'
-      });
-      box.append(spark);
-    }
+    const box = star({ w: innerWidth, h: innerHeight, seed: 1 + Math.floor(Math.random() * 2147483645), at: now() });
+    box.classList.add('fade--dawn');
     box.until = now() + 6000;
-    box.hold = 1500;
     if (getComputedStyle(root).overflowY !== 'hidden') root.classList.add('is-fading');
     root.append(box);
     requestAnimationFrame(function () {
       whenReady(function () {
         if (box.classList.contains('is-lit')) return;
         box.classList.add('is-lit');
-        box.until = now() + end;
+        box.until = now() + life;
         setTimeout(function () {
           open(box);
-        }, 450);
-      }, now(), 0, 2000, function () {
-        return root.classList.contains('is-warming');
-      });
+        }, 1050);
+      }, now(), 0, 2600, warming);
     });
   }
 
@@ -226,9 +191,8 @@
     if (link.target && link.target !== '_self' || link.hasAttribute('download')) return;
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin || !/(\.html|\/[^./]*)$/.test(url.pathname) || page(url) === page(location)) return;
-    const box = link.getBoundingClientRect();
     event.preventDefault();
-    leave(url.href, event.detail ? event.clientX : box.left + box.width / 2, event.detail ? event.clientY : box.top + box.height / 2);
+    leave(url.href);
   });
 
   addEventListener('pageshow', function (event) {
