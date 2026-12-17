@@ -934,3 +934,80 @@ hiệu ứng chuyển trang và hiệu ứng mở trang thành cùng một ngôi
 - fade-check: 26 mục đạt (thêm: trang chủ tải chậm thì màn tan ngay sau khung đầu của trang). fade-edge đạt.
 - Chrome, Edge, Brave và WebKit, màn máy tính và điện thoại: đúng thứ tự lớp phủ, 134-142 animation.
 - Chưa thử trên điện thoại thật.
+
+## Ngôi sao chỉ cho nút Mặt Trời, các trang khác mờ đen · iloriNox · 2026-12-17
+
+Nhóm thấy hiệu ứng ngôi sao không cần ở mọi lần chuyển trang và góp ý:
+
+- Chỉ khi bấm nút Mặt Trời (LIVE) ở trang chủ mới chạy hiệu ứng ngôi sao. Ngôi sao cần mạnh và sáng lấp lánh hơn
+  khoảng 30%, thêm hạt lấp lánh màu đơn và gradient hai tông màu chủ đạo, thêm chi tiết nhỏ cho ấn tượng, vì nó chỉ
+  dành cho nút này.
+- Mọi chuyển trang khác chỉ mờ đen bình thường, mượt là được. Lúc mở web cũng bỏ ngôi sao, chỉ mờ đen.
+
+### Ba kiểu hiệu ứng
+
+- Nút Mặt Trời (link có `data-fade="star"`): màn đen phủ dần trong 0,56 giây và ngôi sao sinh ra ngay trên đĩa Mặt
+  Trời (phần tử `data-fade-spot` trong link), không phải giữa màn hình. Đổi trang ở 0,56 giây; trang watch dựng lại
+  đúng ngôi sao ở đúng chỗ và cho nó chạy tiếp. Màn đen tan (0,9 giây) khi ngôi sao chạy được 1,05 giây và trang đã
+  sẵn sàng; lớp phủ bị xóa khi ngôi sao tắt ở 2 giây.
+- Mọi link khác (Library, History, Home, logo, các trang khác): màn đen phủ dần trong 0,36 giây rồi đổi trang. Trang
+  mới giữ màn đen tới khi sẵn sàng (có font, 6 khung đều, trang chủ làm nóng xong; muộn nhất 1,5 giây) rồi tan trong
+  0,6 giây.
+- Mở web (F5, gõ địa chỉ, tab mới): chỉ có màn đêm, tan trong 0,9 giây khi trang sẵn sàng (muộn nhất 2,6 giây).
+- Vẫn bỏ qua khi máy bật giảm chuyển động, khi quay lại bằng Back và các link không phải trang trong web.
+
+### Ngôi sao mới
+
+- Sáng hơn khoảng 30%: tia, thân, quầng, lõi và sương tím đều sáng hơn; mọi lớp cùng đạt đỉnh ở 1,2-1,25 giây.
+- 60 hạt bay ra (trước 46), sáu tông màu:
+  - màu đơn: vàng Glamour Gold, tím Violet Indigo;
+  - gradient hai tông: tâm vàng đầu tia tím, tâm tím đầu tia vàng, hạt nửa vàng nửa tím;
+  - hạt vàng nhạt cũ làm điểm nhấn; hạt nhỏ là bụi sáng và hạt tím.
+- Chi tiết mới:
+  - hai vòng hạt chữ thập (8 và 10 hạt) quay chậm ngược chiều nhau quanh ngôi sao, mỗi hạt nháy riêng;
+  - bụi sao 150 điểm quay chậm, lấp lánh bằng hai ảnh cùng vị trí khác độ sáng chuyển qua lại mỗi 0,34 giây;
+  - vòng hào quang mềm lan rộng ra ở lúc sáng nhất;
+  - hai tia chớp "Blink Blink": lần 1 ở 1,1 giây hình chữ X (xoay 45 độ), lần 2 ở 1,4 giây theo trục chính và to hơn.
+- Vẫn là ánh sáng nhòe, không nét cứng; mọi lớp lớn dần theo một đường cong, không có nhịp dừng.
+
+### Code và ảnh
+
+- js/fade.js viết lại: `veil()` (màn đêm), `star()` (ngôi sao), `orbit()` (vòng hạt), `leave()`, `plain()`, `dawn()`.
+- css/fade.css chỉ còn màn đêm (918 byte, trước khoảng 48 KB), nạp ở mọi trang như cũ.
+- css/star.css (mới, khoảng 96 KB) chứa các lớp, keyframes và ảnh WEBP nhúng base64 của ngôi sao; chỉ nạp ở index.html
+  và watch.html, nên các trang khác nhẹ đi khoảng 47 KB.
+- index.html: link LIVE có `data-fade="star"`, đĩa Mặt Trời có `data-fade-spot`; thêm dòng star.css. watch.html thêm
+  dòng star.css.
+- Nguồn ảnh và keyframes ở `Design/2-Trang-chu/_src/fade/sun/` (star.py vẽ ảnh, tl.py là đường thời gian, build.py
+  sinh star.css từ star.tpl.css; chạy lại cho ra đúng từng byte).
+- Ảnh WEBP giữ quality 88, alpha 85: thử alpha 70 (nhẹ hơn) thì thấy vân bậc trên quầng sáng mềm.
+
+### Đo (Chrome có GPU, màn 120 Hz, 1440x900)
+
+- Trang chủ sang watch bằng nút Mặt Trời, 11 lượt trong cùng một trình duyệt (không tính lượt đầu): khựng 31-49 ms
+  đúng lúc đổi trang (bản trước 40-45 ms), ngoài ra chỉ lẻ tẻ 1 khung 13-19 ms; GPU không còn khối việc nào quá 4 ms.
+  Có 1 lượt khựng thêm 43 ms ở 1,44 giây, 10 lượt còn lại không có.
+- Lượt đầu tiên ngay sau khi mở trình duyệt: khựng 236 ms khoảng 0,45 giây sau khi tới watch (bản trước 299 ms ở cùng
+  chỗ). Ẩn cả trang lẫn ngôi sao vẫn khựng 313-335 ms, nên đây là lúc trình duyệt vẽ trang lần đầu khi bộ nhớ đệm GPU
+  còn trống, không do ngôi sao; từ lượt thứ hai không còn.
+- Chuyển trang thường (Library sang History; trang chủ sang Library bằng nút Mặt Trăng), 3 lượt mỗi đường: màn đen
+  bắt đầu tan ở 0,47-0,71 giây sau lúc bấm, 0 khung trễ trong lúc trang cũ tối dần và lúc trang mới hiện ra. Các khung
+  trễ còn lại (14-148 ms, lớn nhất ở lượt đầu) đều rơi vào lúc màn hình đen hẳn nên không thấy.
+- Mở web: trang chủ giữ màn đêm tới khi làm nóng xong (khoảng 2,7 giây trên máy đo, như bản trước) rồi tan trong 0,9
+  giây; bản trước còn chờ thêm 1,05 giây cho ngôi sao nên giờ trang chủ hiện ra sớm hơn khoảng 1 giây. Library tan
+  sau 0,12 giây, watch sau 0,23 giây.
+
+### Kiểm tra bằng Playwright
+
+- fade-check2: 37 mục đạt (link thường chỉ có màn đen, đổi trang ở khoảng 0,36 giây; nút Mặt Trời ra ngôi sao đúng
+  tâm đĩa Mặt Trời, trang watch dựng lại đúng các hạt; nút Mặt Trăng ra màn đen; Enter trên nút Mặt Trời ra ngôi sao,
+  bấm hai lần chỉ tính một; giảm chuyển động; khóa cũ hoặc hỏng).
+- open-check: 21 mục đạt (mở trang chỉ có màn đêm; trang chủ tan sau khi làm nóng xong; Library 0,12 giây, watch 0,23
+  giây; xóa lớp phủ 1 giây sau khi tan).
+- sun-engines: Chrome, Edge, Brave và WebKit, màn máy tính 1280x800 và điện thoại 375x635: 32 mục đạt (mở trang chỉ
+  có màn đêm; nút Mặt Trời ra ngôi sao đúng tâm đĩa, 200-212 animation; trang watch dựng lại ngôi sao; link thường
+  chỉ có màn đen).
+- WebKit màn điện thoại, 24 lượt bấm nút Mặt Trời mỗi bản: cả bản mới lẫn bản trước đều tới watch sau 0,93-1,25
+  giây. Lúc đầu có 3 trong 22 lượt WebKit đổi trang chậm hơn 5 giây; đo lại riêng thì 48 lượt đều bình thường, chưa rõ
+  nguyên nhân. Nếu gặp, màn đen tự tan sau 5 giây, trang cũ hiện lại, rồi trang watch mở ra như lúc mở web.
+- Chưa thử trên iPhone và Android thật.

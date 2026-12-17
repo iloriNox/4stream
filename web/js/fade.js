@@ -3,7 +3,7 @@
   const root = document.documentElement;
   const key = 'fade';
   const life = 2000;
-  const count = 46;
+  const count = 60;
   let busy = false;
   let guard = 0;
 
@@ -22,20 +22,53 @@
     for (const k in vars) el.style.setProperty('--' + k, vars[k]);
   }
 
-  function star(p) {
+  function veil(kind) {
     const box = document.createElement('div');
+    box.className = 'fade fade--' + kind;
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<i class="fade__veil"></i>';
+    return box;
+  }
+
+  function tone(v) {
+    return v < 0.18 ? 'pale' : v < 0.4 ? 'gold' : v < 0.58 ? 'violet' : v < 0.72 ? 'split' : v < 0.86 ? 'blend' : 'dusk';
+  }
+
+  function orbit(box, name, n, reach, rand, size, unit) {
+    const ring = document.createElement('i');
+    ring.className = 'fade__orbit fade__orbit--' + name;
+    for (let i = 0; i < n; i++) {
+      const glint = document.createElement('i');
+      const a = (i + rand() * 0.7) / n * 6.2832;
+      const r = size * reach * (0.82 + rand() * 0.36);
+      glint.className = 'fade__glint fade__glint--' + tone(rand());
+      set(glint, {
+        x: (Math.cos(a) * r).toFixed(1) + 'px',
+        y: (Math.sin(a) * r).toFixed(1) + 'px',
+        s: ((8 + rand() * 8) * unit).toFixed(1) + 'px',
+        t: (0.3 + rand() * 0.35).toFixed(2) + 's',
+        p: (-rand()).toFixed(2) + 's'
+      });
+      ring.append(glint);
+    }
+    box.append(ring);
+  }
+
+  function star(p) {
+    const box = veil('star');
     const rand = seeded(p.seed);
     const size = Math.round(Math.sqrt(0.35 * p.w * p.h));
     const unit = Math.min(Math.max(size / 640, 0.55), 1.6);
     const ray = function (kind) {
       return '<i class="fade__ray fade__ray--' + kind + '"></i>';
     };
-    box.className = 'fade';
-    box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = '<i class="fade__veil"></i><i class="fade__mist"></i><i class="fade__halo"></i><i class="fade__body"></i>' +
-      ray('violet') + ray('violet fade__ray--v') + ray('white') + ray('white fade__ray--v') + ray('gold') +
-      ray('gold fade__ray--v') + ray('diag') + ray('diag fade__ray--d2') + '<i class="fade__core"></i>';
-    set(box, { ox: Math.round(p.w / 2) + 'px', oy: Math.round(p.h / 2) + 'px', size: size + 'px' });
+    box.insertAdjacentHTML('beforeend', '<i class="fade__mist"></i><i class="fade__ring"></i><i class="fade__halo"></i>' +
+      '<i class="fade__dust"><i></i><i></i></i><i class="fade__body"></i>' + ray('violet') + ray('violet fade__ray--v') +
+      ray('white') + ray('white fade__ray--v') + ray('gold') + ray('gold fade__ray--v') + ray('diag') + ray('diag fade__ray--d2'));
+    orbit(box, 'a', 8, 0.3, rand, size, unit);
+    orbit(box, 'b', 10, 0.46, rand, size, unit);
+    box.insertAdjacentHTML('beforeend', '<i class="fade__core"></i><i class="fade__flare"></i><i class="fade__flare fade__flare--b"></i>');
+    set(box, { ox: Math.round(p.x) + 'px', oy: Math.round(p.y) + 'px', size: size + 'px' });
     for (let i = 0; i < count; i++) {
       const spark = document.createElement('i');
       const at = 1.3 * Math.pow((i + rand()) / count, 0.6);
@@ -43,17 +76,16 @@
       const late = Math.min(Math.max((at - 0.3) / 0.8, 0), 1);
       const a = i * 2.39996 + rand() * 0.6;
       const r0 = size * (0.03 + 0.12 * g) * (0.5 + rand() * 0.7);
-      const r1 = size * (0.08 + 0.3 * g) * (0.6 + rand() * 0.5);
-      const big = rand() < 0.75 * late;
-      const tone = rand();
-      spark.className = 'fade__spark' + (!big ? ' fade__spark--mote' : tone < 0.25 ? ' fade__spark--violet' : tone < 0.55 ? ' fade__spark--split' : '');
+      const r1 = size * (0.1 + 0.36 * g) * (0.6 + rand() * 0.5);
+      const big = rand() < 0.78 * late;
+      spark.className = 'fade__spark fade__spark--' + (big ? tone(rand()) : rand() < 0.35 ? 'ember' : 'mote');
       set(spark, {
         x0: (Math.cos(a) * r0).toFixed(1) + 'px',
         y0: (Math.sin(a) * r0).toFixed(1) + 'px',
         dx: (Math.cos(a) * r1).toFixed(1) + 'px',
         dy: (Math.sin(a) * r1).toFixed(1) + 'px',
         up: (size * (0.02 + 0.14 * g) * (0.4 + rand() * 0.6)).toFixed(1) + 'px',
-        s: ((big ? 9 + rand() * 10 : 3 + rand() * (2.5 + 3 * late)) * unit).toFixed(1) + 'px',
+        s: ((big ? 10 + rand() * 11 : 3 + rand() * (2.5 + 3 * late)) * unit).toFixed(1) + 'px',
         d: Math.min(0.8 + rand() * 0.45, 1.95 - at).toFixed(2) + 's',
         w: at.toFixed(2) + 's',
         t: ((0.7 - 0.5 * late) * (0.8 + rand() * 0.4)).toFixed(2) + 's',
@@ -67,13 +99,18 @@
     return box;
   }
 
-  function open(box) {
+  function cover(box) {
+    if (getComputedStyle(root).overflowY !== 'hidden') root.classList.add('is-fading');
+    root.append(box);
+  }
+
+  function open(box, wait) {
     if (!box.isConnected || box.classList.contains('is-open')) return;
     box.classList.add('is-open');
     setTimeout(function () {
       box.remove();
       root.classList.remove('is-fading');
-    }, Math.max(950, box.until - now() + 100));
+    }, Math.max(wait, (box.until || 0) - now() + 100));
   }
 
   function whenReady(show, from, soon, late, busy) {
@@ -101,15 +138,30 @@
     return u.pathname.replace(/(index)?(\.html)?$/, '').replace(/\/$/, '') + u.search;
   }
 
-  function leave(url) {
-    const p = { w: innerWidth, h: innerHeight, seed: 1 + Math.floor(Math.random() * 2147483645), at: now() };
-    const box = star(p);
+  function leave(url, link) {
+    const lit = link.getAttribute('data-fade') === 'star';
+    const p = { at: now() };
     const hint = document.createElement('link');
+    let box = null;
+    if (lit) {
+      const spot = link.querySelector('[data-fade-spot]');
+      const r = spot ? spot.getBoundingClientRect() : null;
+      p.star = 1;
+      p.w = innerWidth;
+      p.h = innerHeight;
+      p.seed = 1 + Math.floor(Math.random() * 2147483645);
+      p.x = r ? r.left + r.width / 2 : innerWidth / 2;
+      p.y = r ? r.top + r.height / 2 : innerHeight / 2;
+      box = star(p);
+      box.classList.add('is-lit');
+    } else {
+      box = veil('plain');
+    }
     busy = true;
     try {
       sessionStorage.setItem(key, JSON.stringify(p));
     } catch (e) {}
-    box.classList.add('is-out', 'is-lit');
+    box.classList.add('is-out');
     if (innerWidth > root.clientWidth) root.classList.add('is-fading');
     root.append(box);
     hint.rel = 'prefetch';
@@ -117,18 +169,26 @@
     document.head.append(hint);
     setTimeout(function () {
       location.href = url;
-    }, 560);
+    }, lit ? 560 : 360);
     guard = setTimeout(function () {
       busy = false;
       try {
         sessionStorage.removeItem(key);
       } catch (e) {}
-      open(box);
+      open(box, 950);
     }, 5000);
   }
 
   function warming() {
     return root.classList.contains('is-warming');
+  }
+
+  function plain() {
+    const box = veil('plain');
+    cover(box);
+    whenReady(function () {
+      open(box, 700);
+    }, now(), 0, 1500, warming);
   }
 
   function arrive() {
@@ -139,6 +199,7 @@
     } catch (e) {}
     if (!p || !(now() - p.at < 4000)) return dawn();
     if (calm.matches) return;
+    if (!p.star) return plain();
     const box = star(p);
     const runs = function () {
       return box.getAnimations ? box.getAnimations({ subtree: true }).filter(function (run) {
@@ -146,8 +207,7 @@
       }) : [];
     };
     box.classList.add('is-lit');
-    if (getComputedStyle(root).overflowY !== 'hidden') root.classList.add('is-fading');
-    root.append(box);
+    cover(box);
     runs().forEach(function (run) {
       run.currentTime = now() - p.at;
     });
@@ -157,7 +217,7 @@
         const lag = run && run.currentTime !== null ? Math.min(Math.max(now() - p.at - run.currentTime, 0), 1500) : 0;
         box.until = p.at + lag + life;
         whenReady(function () {
-          open(box);
+          open(box, 950);
         }, p.at + lag, 1050, 2000);
       });
     });
@@ -166,19 +226,11 @@
   function dawn() {
     const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     if (calm.matches || document.visibilityState === 'hidden' || (nav && nav.type === 'back_forward')) return;
-    const box = star({ w: innerWidth, h: innerHeight, seed: 1 + Math.floor(Math.random() * 2147483645), at: now() });
-    box.classList.add('fade--dawn');
-    box.until = now() + 6000;
-    if (getComputedStyle(root).overflowY !== 'hidden') root.classList.add('is-fading');
-    root.append(box);
+    const box = veil('dawn');
+    cover(box);
     requestAnimationFrame(function () {
       whenReady(function () {
-        if (box.classList.contains('is-lit')) return;
-        box.classList.add('is-lit');
-        box.until = now() + life;
-        setTimeout(function () {
-          open(box);
-        }, 1050);
+        open(box, 1000);
       }, now(), 0, 2600, warming);
     });
   }
@@ -192,14 +244,16 @@
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin || !/(\.html|\/[^./]*)$/.test(url.pathname) || page(url) === page(location)) return;
     event.preventDefault();
-    leave(url.href);
+    leave(url.href, link);
   });
 
   addEventListener('pageshow', function (event) {
     if (!event.persisted) return;
     busy = false;
     clearTimeout(guard);
-    document.querySelectorAll('.fade').forEach(open);
+    document.querySelectorAll('.fade').forEach(function (box) {
+      open(box, 950);
+    });
   });
 
   arrive();

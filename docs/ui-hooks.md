@@ -13,28 +13,39 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 | night.js | không dùng id; chèn `div.night` (các đốm sáng lấp lánh) vào đầu body |
 | ui.js | .toast, use (icon SVG dạng `<use>`) |
 | health.js | main |
-| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` (chuyển trang) hoặc `div.fade.fade--dawn` (mở trang) vào `<html>`; bên trong là màn đêm `.fade__veil` và các lớp của ngôi sao (`.fade__mist`, `.fade__halo`, `.fade__body`, `.fade__ray`, `.fade__core`, `.fade__spark`); class `is-out`, `is-lit`, `is-open` trên div đó, class `is-fading` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
+| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`: `fade--plain` (chuyển trang thường), `fade--dawn` (mở trang), `fade--star` (chỉ link có `data-fade="star"`); bên trong là màn đêm `.fade__veil`, riêng `fade--star` có thêm các lớp của ngôi sao (`.fade__mist`, `.fade__ring`, `.fade__halo`, `.fade__dust`, `.fade__body`, `.fade__ray`, `.fade__orbit` với `.fade__glint`, `.fade__core`, `.fade__flare`, `.fade__spark`); đọc `[data-fade-spot]` trong link để đặt tâm ngôi sao; class `is-out`, `is-lit`, `is-open` trên div đó, class `is-fading` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
 
 Hiệu ứng chuyển trang (css/fade.css, js/fade.js) có ở index, library, history, watch, studio, dashboard, 404 và
-admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html (chỉ chuyển về Library).
+admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html (chỉ chuyển về Library). css/star.css
+(các lớp và ảnh của ngôi sao) chỉ nạp ở index.html và watch.html.
 
-- Hai dòng nằm trong `<head>`, ngay sau file CSS chính của trang. fade.js là script thường (không `defer`, không
-  `async`) để phủ màn đen trước khi trang mới vẽ khung đầu; đừng chuyển nó xuống cuối body.
-- Click vào link sang trang khác cùng web: thêm `div.fade.is-out.is-lit` (màn đen phủ dần và ngôi sao ở giữa màn
-  hình), lưu cỡ màn hình, hạt giống ngẫu nhiên và thời điểm bấm vào sessionStorage `fade`, 0,56 giây sau mới đổi
-  trang. Trang mới đọc khóa đó, dựng lại đúng ngôi sao và cho nó chạy tiếp từ chỗ trang cũ dừng (chỉ đặt
-  `currentTime` một lần, không đặt lại ở khung sau). Khi ngôi sao chạy được 1,05 giây và trang đã sẵn sàng, div nhận
-  `is-open` (màn đen tan trong 0,9 giây); div bị xóa khi ngôi sao tắt (2 giây).
+- Hai dòng nằm trong `<head>`, ngay sau file CSS chính của trang; ở index và watch có thêm dòng star.css ngay sau
+  fade.css. fade.js là script thường (không `defer`, không `async`) để phủ màn đen trước khi trang mới vẽ khung đầu;
+  đừng chuyển nó xuống cuối body.
+- Click vào link sang trang khác cùng web: thêm `div.fade.fade--plain.is-out` (chỉ có màn đen, phủ dần trong 0,36
+  giây), lưu thời điểm bấm vào sessionStorage `fade`, 0,36 giây sau mới đổi trang. Trang mới đọc khóa đó và giữ màn
+  đen tới khi trang sẵn sàng (có font, chạy đều 6 khung liền, `<html>` không còn `is-warming`; muộn nhất 1,5 giây),
+  rồi div nhận `is-open` (màn đen tan trong 0,6 giây) và bị xóa sau 0,7 giây.
+- Link có `data-fade="star"` (hiện chỉ có nút Mặt Trời LIVE ở trang chủ): thêm `div.fade.fade--star.is-out.is-lit`
+  (màn đen phủ dần trong 0,56 giây cùng ngôi sao). Tâm ngôi sao là tâm phần tử `[data-fade-spot]` bên trong link (đĩa
+  Mặt Trời `.orb__disc`); không có thì ở giữa màn hình. Khóa `fade` lưu thêm cỡ màn hình, hạt giống ngẫu nhiên và tâm
+  ngôi sao; 0,56 giây sau mới đổi trang. Trang mới dựng lại đúng ngôi sao ở đúng chỗ và cho nó chạy tiếp từ chỗ trang
+  cũ dừng (chỉ đặt `currentTime` một lần, không đặt lại ở khung sau). Khi ngôi sao chạy được 1,05 giây và trang đã
+  sẵn sàng (muộn nhất 2 giây), div nhận `is-open` (màn đen tan trong 0,9 giây); div bị xóa khi ngôi sao tắt (2 giây).
+- Muốn link khác cũng có ngôi sao: gắn `data-fade="star"` vào thẻ `a`, `data-fade-spot` vào phần tử làm tâm, và nạp
+  css/star.css ở trang đến (thiếu file này thì trang đến chỉ còn màn đen).
 - Bỏ qua: link `target` khác `_self`, link có `download`, Ctrl/Shift/Alt/Cmd-click, link ra ngoài web, link file
   (tên có đuôi khác `.html`), link về chính trang đang xem, máy bật giảm chuyển động. Click đã bị
   `preventDefault()` cũng bị bỏ qua, nên JS nào tự xử lý click trên link thì gọi `preventDefault()` là đủ.
+- Đổi trang bị hủy hoặc quá 5 giây chưa xong: màn đen tự tan và khóa `fade` bị xóa. Khóa cũ quá 4 giây hoặc hỏng thì
+  trang mới chạy như lúc mở trang.
 - `is-fading` (chỉ gắn khi trang có thanh cuộn) làm thanh cuộn trong suốt lúc đang chuyển.
-- Mở trang (tải mới, gõ địa chỉ, F5): không có khóa `fade` thì fade.js chèn `div.fade.fade--dawn` (chỉ có màn đêm,
-  ngôi sao còn ẩn). Khi trang có font, chạy đều 6 khung liền và `<html>` không còn class `is-warming` (muộn nhất 2,6
-  giây), div nhận `is-lit` (ngôi sao bắt đầu), 1,05 giây sau nhận `is-open` (màn đêm tan trong 0,9 giây), div bị xóa
-  khi ngôi sao tắt. Không chạy khi quay lại bằng Back, khi tab đang ẩn và khi máy bật giảm chuyển động. Trang mới nào
-  có bước khởi động nặng thì gắn `is-warming` lên `<html>` trong lúc đó (như home.js) để ngôi sao chờ, không bị khựng.
-- Ngôi sao luôn ở giữa màn hình, cạnh vùng ngôi sao là căn bậc hai của 35% diện tích màn hình (biến `--size`). Mọi
+- Mở trang (tải mới, gõ địa chỉ, F5): không có khóa `fade` thì fade.js chèn `div.fade.fade--dawn` (chỉ có màn đêm).
+  Khi trang có font, chạy đều 6 khung liền và `<html>` không còn class `is-warming` (muộn nhất 2,6 giây), div nhận
+  `is-open` (màn đêm tan trong 0,9 giây) và bị xóa sau 1 giây. Không chạy khi quay lại bằng Back, khi tab đang ẩn và
+  khi máy bật giảm chuyển động. Trang nào có bước khởi động nặng thì gắn `is-warming` lên `<html>` trong lúc đó (như
+  home.js) để màn đêm chờ, trang hiện ra không bị khựng.
+- Ngôi sao: cạnh vùng ngôi sao là căn bậc hai của 35% diện tích màn hình (biến `--size`), tâm ở `--ox`, `--oy`. Mọi
   lớp chỉ đổi opacity, scale, rotate, translate để chạy trên compositor; đừng thêm filter hay gradient CSS vào đây.
 
 ## Trang chủ (index.html → home.js, css/home.css)
@@ -42,7 +53,8 @@ admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html
 Trang chủ một màn hình, không cuộn: ba nút tròn LIVE (`watch.html?c=main`), Library, History và logo 4Stream.
 home.js không dùng id, chỉ dùng class: `.orb__sparks`, `.palace`, `.sky`, `.sky__field`, `.wind`, `.gale`
 (animation đầu tiên của nó là đồng hồ 10 giây), `.lake` và `canvas.water` bên trong, `.orb--live` (và `video`
-bên trong), `.orb__label`, `.brand`, `.motion` (nút Pause animation).
+bên trong; link này có `data-fade="star"`, đĩa `.orb__disc` của nó có `data-fade-spot`), `.orb__label`, `.brand`,
+`.motion` (nút Pause animation).
 
 - Hình nền (cung điện, đồi cát, mặt nước, sương) là SVG/WebP trong `img/home/`, tạo bằng script `build.py` trong
   thư mục thiết kế của nhóm (`Design/2-Trang-chu/_src/`, ngoài repo); muốn sửa hình thì sửa script đó rồi chép
