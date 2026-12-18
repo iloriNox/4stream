@@ -658,3 +658,12 @@ input[type="file"]::file-selector-button:hover { background: var(--wash); }
   .metrics div { padding: 8px 10px; }
   .metrics dd { font-size: 0.95rem; }
 }
+body[data-scene] { background: none; }
+body[data-scene]::before { content: ""; position: fixed; inset: 0; z-index: -1;
+  background: var(--paper) var(--scene) center bottom / cover no-repeat; pointer-events: none; }
+body[data-scene="library"] { --scene: url(../img/scene/library.webp); }
+body[data-scene] [data-wash] { --patch: url(../img/wash/patch-parchment.webp); }
+body[data-scene] .card-body { position: relative; isolation: isolate; padding: 8px 12px 12px; }
+body[data-scene] .card-body::before, body[data-scene] .foot::before { content: ""; position: absolute; z-index: -1;
+  inset: -2px 0 -6px; background: url(../img/wash/patch-parchment.webp) center / 100% 100% no-repeat; pointer-events: none; }
+body[data-scene] .foot, body[data-scene] .foot a { position: relative; isolation: isolate; color: var(--ink); }

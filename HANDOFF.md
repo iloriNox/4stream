@@ -1129,3 +1129,18 @@ biểu tượng, và đổi logo theo bản phác tay (ngôi sao bốn cánh có
   khoảng nửa đơn vị bìa ở trang chủ (trước đây ô logo cũ rộng hơn hình nên chữ trông xa).
 - Logo tạo bằng script `logo.py` trong thư mục thiết kế (`Design/3-Storybook/_src/`).
 
+## Trang con vẽ tranh toàn trang, bản thử ở Library · iloriNox · 2026-12-18
+
+Nhóm giải thích "sketch" là tranh hoạt hình vẽ tay hoàn chỉnh (tô màu, nhiều lớp), và muốn tô cả trang con bằng màu
+nước như bìa, không chỉ một dải tranh. Làm thử ở Library trước để nhóm xem.
+
+- Library có nền là một bức tranh màu nước kín cả màn hình (`img/scene/library.webp`, 1920x1080, khoảng 140 KB):
+  trời bình minh tím nhạt chuyển hồng vàng, mây vẽ thành khối, mặt trời mọc sau thành phố xa, hồ phản chiếu có gợn
+  sóng, hai cung điện của bìa vẽ lại bằng màu ban ngày (tường tím oải hương, mái vàng), cồn cát ở chân trang.
+- Tranh nằm ở lớp cố định phía sau (`body[data-scene]::before`), nên khi cuộn chỉ nội dung chạy; đo trên Chrome
+  headless cuộn Library không có khung trễ.
+- Chữ nằm trên các mảnh giấy da màu nước (`img/wash/patch-parchment.webp`): đầu trang, chú thích dưới mỗi video và
+  chân trang. Mọi chữ đạt tương phản tối thiểu 4,5:1 với phần tranh phía sau.
+- Muốn bật tranh cho trang khác: thêm `data-scene="<tên>"` vào `<body>` và một dòng `--scene` trong `css/app.css`.
+  Tranh tạo bằng script `scene.py` trong thư mục thiết kế (`Design/3-Storybook/_src/`).
+
