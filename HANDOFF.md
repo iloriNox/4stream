@@ -1200,3 +1200,22 @@ Nhóm góp ý sau khi xem bản đêm đầu tiên, kèm ảnh mẫu (đèn th�
   sao lấp lánh; bỏ luồng khói phun lên video; khung video sáng viền vàng.
 - Nút bấm (theo bản phác): rê chuột thì bụi sao hiện dần quanh mép nút rồi nhấp nháy.
 
+## Đêm, vòng 3: remaster các trang con theo trang chủ · iloriNox · 2026-12-19
+
+- Sửa: bụi sao trên nút giờ lặp rõ khi giữ chuột (hiện dần, nhấp nháy, tắt hẳn rồi hiện lại, hai cụm sao lệch pha).
+- Sửa: chữ 4Stream ở thanh trên các trang con cùng màu với trang chủ (số 4 vàng kim, "Stream" vàng nhạt, đậm 700).
+- Thành phố đêm phía sau mọi trang con (`js/city.js` chèn `div.city`): hai cung điện của trang chủ có cửa sổ sáng
+  lập lòe đúng chỗ (dùng chính bảng tọa độ đèn của trang chủ), thành phố xa, hồ có hai lớp sóng gợn trôi và vệt
+  sáng, cồn cát, hai sao băng thỉnh thoảng vụt qua. Trên điện thoại dùng bản cung điện nét đậm.
+- Bên trong khung trang tối dịu (gradient đêm) để tranh phía sau mờ đi và chữ luôn rõ; chân trang có dải đêm mờ.
+- Studio: đèn thần lớn chạm hoa văn, khói phép xanh cuộn lên từ vòi đèn, tia lấp lánh bay lên.
+- Dashboard và trang quản trị: la bàn sao bằng đồng (mặt bản đồ sao xanh đêm), vòng hoa văn quay chậm 80 giây một
+  vòng, kim chỉ quay ngược 28 giây một vòng.
+- 404: trang sách rời trôi lơ lửng.
+- Hình vẽ mới trong `_src/trove.py` (đèn lớn, ba lớp la bàn sao).
+- Máy bật giảm chuyển động thì mọi thứ đứng yên (bụi sao, sao băng, đèn trời ẩn).- Hiệu ứng khi bấm nút Mặt Trời LIVE: bỏ vật thể ngôi sao và vòng sáng viền cứng; thay bằng một luồng ánh sáng
+  mềm tỏa ra từ mặt trời (lõi trắng ấm chuyển vàng rồi tím, tia sáng rất nhạt không đều xoay chậm, mép mờ dần),
+  vẫn giữ bụi sao và tia lấp lánh. Lớp này là `.fade--star.is-lit::after` trong `css/star.css`, chạy cùng nhịp với
+  các lớp khác nên trang xem tiếp tục đúng chỗ.
+- Chân trang các trang con nằm trên một dải đêm trải hết bề ngang để chữ không chìm vào tranh thành phố.
+

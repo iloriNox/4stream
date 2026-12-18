@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/fade.css">
   <script src="js/fade.js"></script>
+  <script src="js/city.js" defer></script>
   <script src="js/dust.js" defer></script>
 </head>
 <body>
@@ -35,7 +36,13 @@
   <main class="page" id="main" data-wash="violet">
     <div class="page-head">
       <div class="chapter">
-        <img src="img/spots/astrolabe.webp" alt="" width="200" height="160">
+        <div class="astro" aria-hidden="true">
+          <img class="astro__base" src="img/treasure/astro-base.webp" alt="" width="588" height="644">
+          <div class="astro__spin">
+            <img class="astro__rete" src="img/treasure/astro-rete.webp" alt="" width="588" height="588">
+            <img class="astro__rule" src="img/treasure/astro-rule.webp" alt="" width="588" height="588">
+          </div>
+        </div>
         <div>
           <h1>Server status</h1>
           <p>CPU, memory, network and live channels on the media server.</p>

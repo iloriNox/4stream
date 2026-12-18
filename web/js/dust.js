@@ -11,7 +11,7 @@
   for (let i = 0; i < 40; i++) {
     const star = document.createElement('i');
     const kind = kinds[i % kinds.length];
-    const size = kind === 'dust__dot' ? 2 + rand() * 3 : 7 + rand() * 9;
+    const size = kind === 'dust__dot' ? 2 + rand() * 3 : 6 + rand() * 6;
     star.className = kind;
     star.style.setProperty('--x', (rand() * 100).toFixed(2) + '%');
     star.style.setProperty('--y', (rand() * 96).toFixed(2) + '%');

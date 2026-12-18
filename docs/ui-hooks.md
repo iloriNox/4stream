@@ -12,6 +12,7 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 |---|---|
 | ui.js | .toast, use (icon SVG dạng `<use>`); hàm `card()` thêm `i.genie` (đèn thần khi rê chuột) vào mỗi `.thumb` |
 | dust.js | không dùng id; chèn `div.dust` (bụi sao lấp lánh) vào đầu body |
+| city.js | không dùng id; chèn `div.city` (thành phố đêm: cung điện, đèn cửa sổ, hồ, cồn cát, sao băng) vào đầu body |
 | health.js | main |
 | fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`: `fade--turn` (lật trang khi chuyển trang thường), `fade--dawn` (mở trang), `fade--star` (chỉ link có `data-fade="star"`), thêm `fade--night` khi trang đích hoặc trang đang mở là trang chủ; bên trong `fade--turn` là tờ giấy `.fade__leaf`, các kiểu khác là màn `.fade__veil`, riêng `fade--star` có thêm các lớp của ngôi sao (`.fade__mist`, `.fade__ring`, `.fade__halo`, `.fade__dust`, `.fade__body`, `.fade__ray`, `.fade__orbit` với `.fade__glint`, `.fade__core`, `.fade__flare`, `.fade__spark`); đọc `[data-fade-spot]` trong link để đặt tâm ngôi sao; class `is-out`, `is-lit`, `is-open`, `is-back` trên div đó, class `is-fading` và `is-dark` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
 
@@ -146,6 +147,9 @@ pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
 - Watch: `.lanterns` ngay đầu `<body>` (đèn trời `.lantern.l1`…`.l12`, mỗi đèn có một `b` là bụi vàng bay lên).
 - Mọi trang con: `js/dust.js` (script `defer` trong `<head>`) chèn `div.dust` vào đầu `<body>`; không dùng id.
 - Mọi thẻ video: `.genie` trong `.thumb`, hiện khi `a.card` được rê chuột hoặc Tab tới.
+- Studio: `.genie-hero` trong `.chapter` (đèn, khói `.smoke.m1`…`.m3`, tia `.spell`).
+- Dashboard và admin: `.astro` trong `.chapter` (`.astro__base`, vòng quay `.astro__rete`, kim `.astro__rule`).
+- 404: hình trang sách `img.drifting` trôi lơ lửng.
 
 ## Quy tắc khi làm lại
 
