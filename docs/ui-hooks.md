@@ -65,6 +65,7 @@ id, chỉ dùng class và thuộc tính `data-`:
 - `.orb--live` và `video` bên trong (link có `data-fade="star"`, đĩa `.orb__disc` có `data-fade-spot`): rê chuột
   hoặc Tab tới thì clip phát, link nhận `is-playing`.
 - `.motion` (nút Pause animation): đổi class `is-paused` trên `<html>` và `aria-pressed`.
+- `a.egg` trong `.palace--left` (không do home.js tạo): lối bí mật tới `/admin/` đặt đúng cửa sổ ngôi sao, đèn sáng hơn.
 - `is-warming` (và `is-priming` lúc làm nóng clip) trên `<html>` trong lúc khởi động, để fade.js chờ.
 
 - Hình (trời, cung điện, đồi cát, mặt nước, huy chương, dải tên) là WebP/SVG trong `img/home/`, tạo bằng script
@@ -141,7 +142,8 @@ pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
 
 ## Trang trí theo trang (chỉ CSS, không có id)
 
-- Library: `.hoard` trong `.chapter` (rương `.hoard__chest`, thảm `.hoard__carpet`, đồng tiền `.coin.c1`…`.c5`),
+- Library: `.hoard` trong `.chapter` (rương `.hoard__chest`, đồng tiền `.coin.c1`…`.c5`), thảm bay `.flyer` (kèm bụi
+  rơi `.fall`) trong `.filters`,
   `.drift` đầu `main` (đồng tiền `.c6`…`.c9`).
 - History: `.tome` trong `.chapter` (sách `.tome__book`, tia lấp lánh `.spell.p1`…`.p8`, thêm `.v` là tia tím).
 - Watch: `.lanterns` ngay đầu `<body>` (đèn trời `.lantern.l1`…`.l12`, mỗi đèn có một `b` là bụi vàng bay lên).

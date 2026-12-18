@@ -187,8 +187,11 @@
       p.y = r ? r.top + r.height / 2 : innerHeight / 2;
       box = star(p);
       box.classList.add('is-lit');
+    } else if (dark) {
+      p.dusk = 1;
+      box = veil('dusk');
     } else {
-      box = leaf(dark);
+      box = leaf(false);
       box.firstChild.addEventListener('animationend', go);
     }
     busy = true;
@@ -223,6 +226,14 @@
     }, now(), 0, 1500, warming);
   }
 
+  function dusk() {
+    const box = veil('dusk');
+    cover(box);
+    whenReady(function () {
+      open(box, 900);
+    }, now(), 0, 1500, warming);
+  }
+
   function arrive() {
     const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     let p = null;
@@ -233,7 +244,7 @@
     if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) return dawn();
     if (!p || !(now() - p.at < 4000)) return dawn();
     if (calm.matches) return;
-    if (!p.star) return turn();
+    if (!p.star) return p.dusk ? dusk() : turn();
     const box = star(p);
     const runs = function () {
       return box.getAnimations ? box.getAnimations({ subtree: true }).filter(function (run) {

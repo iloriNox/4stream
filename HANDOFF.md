@@ -1219,3 +1219,17 @@ Nhóm góp ý sau khi xem bản đêm đầu tiên, kèm ảnh mẫu (đèn th�
   các lớp khác nên trang xem tiếp tục đúng chỗ.
 - Chân trang các trang con nằm trên một dải đêm trải hết bề ngang để chữ không chìm vào tranh thành phố.
 
+## Đêm, vòng 4: chỉnh UX theo góp ý · iloriNox · 2026-12-19
+
+- Về trang chủ (bấm logo, link Home, Back to the cover) luôn là màn đen mờ dần rồi tan ra, không lật trang
+  (`fade.js`: kiểu `fade--dusk`, khóa `fade` có thêm `dusk`). Chuyển giữa các trang con vẫn lật trang nền đêm.
+- Làn khói quanh đèn thần (thẻ video và Studio) màu tím đêm như nền trời, có kim tuyến vàng trắng lấp lánh.
+- Studio: khói bốc ra từ đúng chóp vòi đèn rồi bay lên.
+- Nút bấm: bụi sao chỉ nhấp nháy một lần mỗi lần rê chuột vào (rê ra rồi rê lại mới chạy lại), xuất hiện đồng
+  thời và chia đều quanh nút (bốn góc và bốn cạnh).
+- Trang chủ: cửa sổ ngôi sao giữa cung điện bên trái là lối vào bí mật tới trang quản trị (`a.egg` dẫn `/admin/`,
+  tên cho trình đọc màn hình "Control room"); đèn ở cửa sổ đó sáng hơn các đèn khác và thở nhẹ, rê chuột thì nhịp
+  nhanh hơn. Vùng chạm tối thiểu 44 px trên điện thoại.
+- Library: thảm thần bay ngay trên hàng nút lọc (All, Live recordings, Uploads, Search), căn giữa, lơ lửng và uốn
+  lượn tại chỗ, rơi bụi sao lấp lánh; rương châu báu căn giữa theo hàng với khối chữ Library bên phải.
+
