@@ -8,7 +8,7 @@ const sessions = new Map();
 function start(key) {
   const args = ['-hide_banner', '-loglevel', 'warning', '-i', 'pipe:0',
     '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency',
-    '-force_key_frames', 'expr:gte(t,n_forced*1)',
+    '-force_key_frames', 'expr:gte(t,n_forced*1)', '-r', '30',
     '-c:a', 'aac', '-ar', '44100', '-b:a', '128k', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
   const proc = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
   const out = fs.createWriteStream('/var/log/4stream/ffmpeg/ingest.log', { flags: 'a' });

@@ -1011,3 +1011,54 @@ Nhóm thấy hiệu ứng ngôi sao không cần ở mọi lần chuyển trang 
   giây. Lúc đầu có 3 trong 22 lượt WebKit đổi trang chậm hơn 5 giây; đo lại riêng thì 48 lượt đều bình thường, chưa rõ
   nguyên nhân. Nếu gặp, màn đen tự tan sau 5 giây, trang cũ hiện lại, rồi trang watch mở ra như lúc mở web.
 - Chưa thử trên iPhone và Android thật.
+
+## Rà lại checklist trên web thật, camera 30 khung/giây, check.sh không phát lại luồng thử · iloriNox · 2026-12-18
+
+Nhóm yêu cầu mọi tính năng phải đạt toàn bộ checklist. Đã chạy lại từng mục trên Azure (kênh phone, không bật phát
+lại) bằng Playwright và FFmpeg, rồi sửa hai lỗi tìm thấy.
+
+### Kết quả từng mục (Azure, 2026-12-17)
+
+- 1 VOD qua RTMP: `watch.html?v=vod-sample&p=rtmp` hiện "On demand", phát qua WebSocket `/api/rtmp`, có tiếng sau
+  khi bấm "Tap to unmute". `ffprobe rtmp://4stream.duckdns.org/vod/sample.mp4` ra H.264 1280x720 + AAC, 20 giây.
+- 2 VOD qua HLS: phát, tua tới 60% vẫn phát; playlist và đoạn lấy từ `4stream-nt536.vercel.app/cdn`.
+- 3 Live HLS: "Live · HLS", 1280x720, có tiếng.
+- 4 Camera: Studio → Go live → This browser → Go live: "On air", trang watch "Live · HLS" 1280x720 có tiếng.
+- 5 Phần mềm mã hóa: đẩy RTMP (1935) và RTMPS (1936) đều lên live 1280x720 30 khung/giây (dùng FFmpeg thay OBS).
+- 6, 7, 12.1 Phát lại: thử trên dev VM với đích giả `scripts/fake-sinks.sh` (YouTube, Facebook qua RTMPS, Twitch):
+  mỗi đích nhận đủ 20 giây H.264 1280x720 + AAC; Studio đổi "Starts when you go live" → "Sending"; cấu hình dev VM
+  đã trả lại như cũ. Trên Azure, log relay YouTube của kênh test kết nối được; Facebook lần nào cũng "Input/output
+  error" lúc publish (xem bên dưới).
+- 8 Chọn độ phân giải: menu "Auto (720p), 720p, 480p, 360p, 240p, 144p"; chọn 480p ra 854x480, 360p ra 640x360.
+- 9 Theo mạng: "Weak" xuống "Auto 144p", "Strong" lên lại "Auto 720p"; có nhật ký đổi mức và "Download CSV".
+- 10 Ghi hình: mặc định "Record every live automatically" bật (kênh không có `record` trong cấu hình là bật). Dừng bản
+  ghi 209 giây thì 50 giây sau có video; bản ghi tay 24 giây có video sau 27 giây. Studio và trang watch đều hiện REC.
+- 11 Thống kê: dashboard có dòng `phone | 1280x720 | 30 | H264 | ...`; mở thêm một cửa sổ xem thì HLS viewers 1 → 2.
+- 12.2 DASH: "Live · DASH", manifest `application/dash+xml`.
+- 12.3 SRT: FFmpeg caller tới cổng 9001 có passphrase: "Live · HLS" 1280x720 có tiếng.
+- Các video thử ("Live on phone") đã xóa khỏi Library.
+
+### Sửa 1: luồng camera báo 1000 khung/giây
+
+- WebM của MediaRecorder dùng nhãn thời gian 1 ms, nên FFmpeg trong `server/ingest.js` ghi FLV 1000 khung/giây: Studio
+  hiện "720p 1000 fps", dashboard cột FPS là 1000, khung khóa lệch (1,025 giây; 2,024 giây). Các mức chuyển mã vẫn bị
+  chặn ở 30 nên vẫn xem được.
+- Thêm `-r 30`: luồng đều 30 khung/giây, khung khóa đúng mỗi 1,000 giây, Studio hiện "720p 30 fps".
+
+### Sửa 2: check.sh không đẩy luồng thử lên nền tảng thật
+
+- Trên Azure kênh test đang bật "Send my live here" cho YouTube và Facebook (có key). Mỗi lần chạy g3/g6/g8/g10,
+  `test_on` đẩy 16 giây hình thử vào kênh test nên relay cũng đẩy hình thử đó lên YouTube.
+- Nay check.sh đọc cấu hình trước: nếu kênh test có đích phát lại đang bật và có key thì không đẩy luồng thử, 10 mục
+  cần live in `SKIP ...: channel test restreams to YouTube, Facebook`. Tắt phát lại của kênh test thì các mục đó chạy
+  lại như cũ. Thử trên dev VM: 76 OK + 10 SKIP, không có lần publish nào vào kênh test.
+
+### Ghi chú
+
+- Facebook: Azure tới `live-api-s.facebook.com:443` được (TLS 1.3, chứng chỉ hợp lệ); key sai thì Facebook trả lời
+  rõ "Publish Rejected: Invalid URL". Key đang lưu (dạng `FB-...`, 46 ký tự) thì bị ngắt ngay lúc publish, nên key
+  đã hết hạn hoặc buổi live trong Live Producer đã đóng. Hôm demo cần lấy key mới rồi dán lại trong Studio.
+- Twitch: kênh nào trên Azure cũng chưa có key Twitch.
+- Camera giả của Chrome 159 (`--use-fake-device-for-media-stream`) trên máy Windows này trả về track hình đã "ended",
+  nên luồng chỉ có tiếng. Khi thử tự động, dùng thêm `--use-file-for-fake-video-capture=<tệp .mjpeg>`.
+- Chưa thử trên điện thoại thật và chưa thử phát lên YouTube, Facebook, Twitch thật trong lượt này.
