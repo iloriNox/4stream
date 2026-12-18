@@ -32,7 +32,7 @@
 }
 
 .fade--dawn .fade__veil {
-  background: #fcfaf4;
+  background: #1b1230;
 }
 
 .fade--dawn.fade--night .fade__veil {
@@ -48,8 +48,8 @@
 }
 
 .fade--turn {
-  --sheet: #fcfaf4;
-  --line: #241b36;
+  --sheet: #1b1230;
+  --line: #d9b25a;
   --skew: -7deg;
   --in: calc(100vw + 12.4vh + 72px);
   --out: calc(-100vw - 12.4vh - 72px);

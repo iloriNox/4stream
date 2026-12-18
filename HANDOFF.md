@@ -1173,3 +1173,30 @@ sài, chữ đặt trên mảnh giấy da trông rời rạc. Trang chủ là ch
 - Đã kiểm tra: 8 trang, 8 cỡ màn hình, Chromium và WebKit: chữ tương phản tối thiểu 4,5:1 với nền đêm, không cuộn
   ngang, không gì đè lên nét khung trang; nét khung vàng liền ở các tỉ lệ màn hình.
 
+## Đêm, vòng 2: theo góp ý và bản phác của nhóm · iloriNox · 2026-12-19
+
+Nhóm góp ý sau khi xem bản đêm đầu tiên, kèm ảnh mẫu (đèn thần, thảm thần, hang kho báu) và bản phác
+`Project 3/draft/lamp_buttons_additions.pdf`. Trang chủ vẫn là chuẩn thẩm mỹ cho mọi trang.
+
+- Logo giữ nguyên; sáu chấm sao quanh logo nhấp nháy, mỗi chấm một nhịp (hoạt ảnh SMIL trong `img/logo.svg` và
+  `img/home/mark.svg`, không cần CSS trong SVG).
+- Bấm nút Mặt Trời LIVE ở trang chủ: vật thể chính của hiệu ứng là ngôi sao của logo (`.fade__body` dùng
+  `img/home/mark.svg`), vẫn có quầng tím, tia sáng, bụi sao và tia lấp lánh.
+- Sửa chữ chìm ở trang xem: hộp "Channel main is not live yet", các mục trong menu chất lượng và vòng chờ tải nay
+  màu kem trên nền tối; hộp báo viền vàng.
+- Khung chat không còn chạy theo khi cuộn: đứng yên và cao đúng bằng khung video (`.watch-grid` là container,
+  chiều cao `.side` tính theo bề rộng cột video, tỉ lệ 16:9).
+- Mọi chuyển trang (tờ giấy lật, màn mở trang) dùng nền đêm viền vàng như khi về trang chủ, không còn nền trắng.
+- Thanh điều hướng: nút Home đổi thành nút Live (`watch.html?c=main`); về trang chủ bằng logo 4Stream.
+- Nền trời các trang con sáng hơn khoảng 15% và có bụi sao lấp lánh: `js/dust.js` chèn `div.dust` với 40 hạt (tia
+  sáng, sao bốn cánh, chấm vàng), mỗi hạt nhấp nháy theo nhịp 4,2 đến 5,8 giây, lệch pha nhau.
+- Đèn trời: quầng sáng ấm lập lòe theo cùng nhịp với cửa sổ ở trang chủ, kèm vài hạt bụi vàng bay lên quanh đèn.
+- Nền màu nước của các khung (live chat, playback stats, uploads, bảng, ô trống) vẽ lại đều và mịn, thêm chiều sâu
+  (sáng nhẹ phía trên, tối dần phía dưới, mép trong tối).
+- Vẽ lại theo ảnh mẫu, phong cách hoạt hình 2D vẽ tay như trang chủ: rương kho báu gỗ đai vàng đầy vàng và đá quý,
+  thảm thần xanh tím viền vàng có tua, đèn thần vàng chạm hoa văn có nắp tầng, dây xích và đá quý, đồng xu vàng có
+  độ dày, bóng sáng và viền hạt (`_src/trove.py`). Số đồng xu ở Library từ 9 lên 11.
+- Rê chuột vào khung video nhỏ (theo bản phác): cây đèn thần vàng hiện ra trong làn sương xanh mờ, quanh đèn có bụi
+  sao lấp lánh; bỏ luồng khói phun lên video; khung video sáng viền vàng.
+- Nút bấm (theo bản phác): rê chuột thì bụi sao hiện dần quanh mép nút rồi nhấp nháy.
+
