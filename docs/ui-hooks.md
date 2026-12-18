@@ -2,7 +2,7 @@
 
 Dùng khi làm lại giao diện: được đổi bố cục, class và CSS thoải mái, nhưng phải giữ các id dưới đây (hoặc sửa
 cùng lúc trong file JS ghi bên cạnh). Danh sách lấy từ các lệnh `$('id')`, `getElementById` và `querySelector`
-tại commit G9.8.
+tại commit G9.8, cập nhật cho giao diện truyện tranh (nhánh storybook, 2026-12-18).
 
 Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang xem Console không có lỗi.
 
@@ -10,10 +10,9 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 
 | File JS | id / bộ chọn |
 |---|---|
-| night.js | không dùng id; chèn `div.night` (các đốm sáng lấp lánh) vào đầu body |
 | ui.js | .toast, use (icon SVG dạng `<use>`) |
 | health.js | main |
-| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`: `fade--plain` (chuyển trang thường), `fade--dawn` (mở trang), `fade--star` (chỉ link có `data-fade="star"`); bên trong là màn đêm `.fade__veil`, riêng `fade--star` có thêm các lớp của ngôi sao (`.fade__mist`, `.fade__ring`, `.fade__halo`, `.fade__dust`, `.fade__body`, `.fade__ray`, `.fade__orbit` với `.fade__glint`, `.fade__core`, `.fade__flare`, `.fade__spark`); đọc `[data-fade-spot]` trong link để đặt tâm ngôi sao; class `is-out`, `is-lit`, `is-open` trên div đó, class `is-fading` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
+| fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`: `fade--turn` (lật trang khi chuyển trang thường), `fade--dawn` (mở trang), `fade--star` (chỉ link có `data-fade="star"`), thêm `fade--night` khi trang đích hoặc trang đang mở là trang chủ; bên trong `fade--turn` là tờ giấy `.fade__leaf`, các kiểu khác là màn `.fade__veil`, riêng `fade--star` có thêm các lớp của ngôi sao (`.fade__mist`, `.fade__ring`, `.fade__halo`, `.fade__dust`, `.fade__body`, `.fade__ray`, `.fade__orbit` với `.fade__glint`, `.fade__core`, `.fade__flare`, `.fade__spark`); đọc `[data-fade-spot]` trong link để đặt tâm ngôi sao; class `is-out`, `is-lit`, `is-open`, `is-back` trên div đó, class `is-fading` và `is-dark` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
 
 Hiệu ứng chuyển trang (css/fade.css, js/fade.js) có ở index, library, history, watch, studio, dashboard, 404 và
 admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html (chỉ chuyển về Library). css/star.css
@@ -22,10 +21,12 @@ admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html
 - Hai dòng nằm trong `<head>`, ngay sau file CSS chính của trang; ở index và watch có thêm dòng star.css ngay sau
   fade.css. fade.js là script thường (không `defer`, không `async`) để phủ màn đen trước khi trang mới vẽ khung đầu;
   đừng chuyển nó xuống cuối body.
-- Click vào link sang trang khác cùng web: thêm `div.fade.fade--plain.is-out` (chỉ có màn đen, phủ dần trong 0,36
-  giây), lưu thời điểm bấm vào sessionStorage `fade`, 0,36 giây sau mới đổi trang. Trang mới đọc khóa đó và giữ màn
-  đen tới khi trang sẵn sàng (có font, chạy đều 6 khung liền, `<html>` không còn `is-warming`; muộn nhất 1,5 giây),
-  rồi div nhận `is-open` (màn đen tan trong 0,6 giây) và bị xóa sau 0,7 giây.
+- Click vào link sang trang khác cùng web: thêm `div.fade.fade--turn.is-out`, tờ giấy `.fade__leaf` lật vào che
+  trang trong 0,4 giây (animation `turn-in`), lưu thời điểm bấm vào sessionStorage `fade`; hết animation (muộn nhất
+  0,6 giây) mới đổi trang. Về trang chủ thì tờ giấy có màu đêm (`fade--night`, `is-back`) và `<html>` nhận `is-dark`
+  để không lóe trắng. Trang mới đọc khóa đó, đặt lại tờ giấy đang che, chờ trang sẵn sàng (có font, chạy đều 6 khung
+  liền, `<html>` không còn `is-warming`; muộn nhất 1,5 giây), rồi div nhận `is-open`: tờ giấy lật ra (`turn-out`,
+  0,5 giây) và bị xóa khi animation xong.
 - Link có `data-fade="star"` (hiện chỉ có nút Mặt Trời LIVE ở trang chủ): thêm `div.fade.fade--star.is-out.is-lit`
   (màn đen phủ dần trong 0,56 giây cùng ngôi sao). Tâm ngôi sao là tâm phần tử `[data-fade-spot]` bên trong link (đĩa
   Mặt Trời `.orb__disc`); không có thì ở giữa màn hình. Khóa `fade` lưu thêm cỡ màn hình, hạt giống ngẫu nhiên và tâm
@@ -50,27 +51,27 @@ admin; không có ở broadcast.html, clock.html (trang cho OBS) và upload.html
 
 ## Trang chủ (index.html → home.js, css/home.css)
 
-Trang chủ một màn hình, không cuộn: ba nút tròn LIVE (`watch.html?c=main`), Library, History và logo 4Stream.
-home.js không dùng id, chỉ dùng class: `.orb__sparks`, `.palace`, `.sky`, `.sky__field`, `.wind`, `.gale`
-(animation đầu tiên của nó là đồng hồ 10 giây), `.lake` và `canvas.water` bên trong, `.orb--live` (và `video`
-bên trong; link này có `data-fade="star"`, đĩa `.orb__disc` của nó có `data-fade-spot`), `.orb__label`, `.brand`,
-`.motion` (nút Pause animation).
+Trang chủ là bìa sách: một màn hình, không cuộn, trời đêm vẽ màu nước, hai cung điện vẽ mực hai bên, ba huy chương
+LIVE (Mặt Trời, `watch.html?c=main`), Library (Mặt Trăng), History (nhật thực) và logo 4Stream. home.js không dùng
+id, chỉ dùng class và thuộc tính `data-`:
 
-- Hình nền (cung điện, đồi cát, mặt nước, sương) là SVG/WebP trong `img/home/`, tạo bằng script `build.py` trong
-  thư mục thiết kế của nhóm (`Design/2-Trang-chu/_src/`, ngoài repo); muốn sửa hình thì sửa script đó rồi chép
-  lại, đừng sửa tay file SVG.
-- Clip trong nút LIVE: `media/live-preview.mp4` (vuông, khoảng 10 giây, không tiếng). Đây là clip tạm cắt từ video
-  Sample; thay file cùng tên là đủ.
-- Mặt nước động vẽ bằng WebGL2 trong worker `js/water.js` (canvas `.water` chuyển sang OffscreenCanvas, không
-  chiếm luồng chính). home.js gửi cho worker kích thước canvas và thời điểm của đồng hồ 10 giây (chạy, dừng, tab
-  ẩn). Khi worker vẽ xong khung đầu, `.lake` nhận class `is-live` và canvas hiện lên thay cho `.tide`.
-- Khi tab ẩn (kể cả lúc đang rời trang), home.js không đọc `getAnimations()` mà gửi thời điểm gió đã lưu: đọc lúc
-  đó ép trình duyệt tính lại style khoảng 80 ms và làm chậm chuyển trang.
-- `.tide` (ảnh tĩnh `img/home/tide.svg`) là mặt nước dự phòng: hiện khi máy bật giảm chuyển động hoặc trình duyệt
-  không có OffscreenCanvas và WebGL2 (ví dụ Safari cũ). Sửa mặt nước động thì giữ đủ hai lớp này.
-- Mọi chuyển động khác là CSS (opacity, transform) chạy trên compositor; có nhịp 10 giây chung cho gió, sao và
-  mặt nước. Không thêm vòng lặp requestAnimationFrame trên luồng chính hay animation `filter`, vì trang phải giữ
-  120 fps.
+- `.palace` với `data-lamps` (mỗi đèn `x,y,rộng,cao,kiểu`, tính trên ảnh 840x1000, cách nhau bằng `;`): chèn
+  `i.lamp` nhấp nháy chậm vào ô cửa sổ.
+- `.orb__stars` với `data-count`, `data-pace`: chèn các vòng `i.orbit` và sao `i.spark` quay quanh huy chương.
+- `.sky__field` với `data-stars` (mỗi sao `x,y,cỡ,số cánh` trên khung 1920x1080): chèn `i.star`; sao nằm sau
+  `.orb__label` và `.title` bị ẩn.
+- `.orb--live` và `video` bên trong (link có `data-fade="star"`, đĩa `.orb__disc` có `data-fade-spot`): rê chuột
+  hoặc Tab tới thì clip phát, link nhận `is-playing`.
+- `.motion` (nút Pause animation): đổi class `is-paused` trên `<html>` và `aria-pressed`.
+- `is-warming` (và `is-priming` lúc làm nóng clip) trên `<html>` trong lúc khởi động, để fade.js chờ.
+
+- Hình (trời, cung điện, đồi cát, mặt nước, huy chương, dải tên) là WebP/SVG trong `img/home/`, tạo bằng script
+  Python trong thư mục thiết kế của nhóm (`Design/3-Storybook/_src/`: cover.py, palace.py, art.py, wash.py; ngoài
+  repo). Muốn sửa hình thì sửa script rồi chép lại, đừng sửa tay file ảnh.
+- Clip trong nút LIVE: `media/live-preview.mp4` (vuông, khoảng 10 giây, không tiếng); thay file cùng tên là đủ.
+- Mọi chuyển động là CSS (opacity, transform) chạy trên compositor; không còn WebGL hay worker (đã bỏ `js/water.js`
+  và mặt nước WebGL cũ, mặt nước nay là các gợn sóng vẽ mực). Không thêm vòng lặp requestAnimationFrame trên luồng
+  chính hay animation `filter`, vì trang phải giữ 120 fps. Máy bật giảm chuyển động thì mọi thứ đứng yên.
 
 ## Trang xem (watch.html → watch.js, controls.js, chat.js, share.js, chart.js)
 
@@ -142,6 +143,13 @@ pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
   `script-src 'self'` và `style-src 'self'`.
 - Trang mới: thêm `css/fade.css` và `js/fade.js` vào `<head>` như các trang khác để có hiệu ứng chuyển trang.
 - Text hiển thị vẫn bằng tiếng Anh; nút chỉ có icon phải có `aria-label`.
-- Chỉ còn giao diện tối (đêm sa mạc, vàng kim). Màu lấy từ biến trong `css/app.css` (`--gold`, `--surface`,
-  `--line`...), không viết mã màu trực tiếp trong trang con.
+- Giao diện truyện tranh: trang chủ là bìa đêm, các trang con là giấy trắng ngà, nét mực tím đen, màu là lớp màu
+  nước dưới nét mực. Màu lấy từ biến trong `css/app.css` (`--paper`, `--ink`, `--pencil`, `--violet`, `--ochre`,
+  `--madder`, `--gold`, `--glow`...), không viết mã màu trực tiếp trong trang con. Vàng chỉ dành cho thứ đang live.
+- Khung vẽ tay là `border-image` lấy từ `img/ink/*.svg` qua các biến `--f-*` (ví dụ `--f-box`, `--f-tab`); nền màu
+  nước là ảnh `img/wash/*.webp`. Đầu mỗi trang con có `.chapter` với một hình vẽ trong `img/spots/` (Library hang
+  báu vật, History quyển sách, Studio cây đèn, Dashboard và admin la bàn sao, 404 tờ giấy rời); thuộc tính
+  `data-wash` trên `<main>` chọn màu nước của trang (violet, ochre, madder). Ảnh và khung đều tạo bằng script trong
+  `Design/3-Storybook/_src/`.
+- Chữ tiêu đề và nút: Shantell Sans; chữ thường: Alegreya Sans (đều tự host trong `fonts/`).
 - Không hiện khóa kênh, passphrase SRT hay QR Larix khi chưa bấm Hiện.

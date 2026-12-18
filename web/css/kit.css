@@ -1,4 +1,0 @@
-.kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 0 0 16px; }
-.kit-next { max-width: 380px; margin-top: 36px; }
-.kit-next .side { position: static; height: auto; }
-#k-watch { min-height: 0; margin-top: 28px; }

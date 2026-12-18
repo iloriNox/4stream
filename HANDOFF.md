@@ -1062,3 +1062,50 @@ lại) bằng Playwright và FFmpeg, rồi sửa hai lỗi tìm thấy.
 - Camera giả của Chrome 159 (`--use-fake-device-for-media-stream`) trên máy Windows này trả về track hình đã "ended",
   nên luồng chỉ có tiếng. Khi thử tự động, dùng thêm `--use-file-for-fake-video-capture=<tệp .mjpeg>`.
 - Chưa thử trên điện thoại thật và chưa thử phát lên YouTube, Facebook, Twitch thật trong lượt này.
+
+## Giao diện truyện tranh (storybook) · iloriNox · 2026-12-18
+
+Nhóm muốn cả web trông như một cuốn truyện tranh vẽ tay kể chuyện Aladdin, theo hình mẫu nét mực vẽ trên giấy trắng,
+màu là màu nước, và trang nào cũng có màu chứ không riêng trang chủ. Làm trên nhánh `storybook`, kiểm tra xong mới
+gộp vào main.
+
+- Trang chủ là bìa sách đêm: trời màu nước tím, hai cung điện nét mực có đèn nhấp nháy, ba huy chương (Mặt Trời là
+  LIVE, Mặt Trăng là Library, nhật thực là History) có dải tên và sao quay quanh. Bỏ mặt nước WebGL (js/water.js) và
+  các đốm sáng (js/night.js); mọi chuyển động là CSS, nút Pause animation dừng tất cả.
+- Trang con là giấy trắng ngà, nét mực tím đen, lớp màu nước dưới nét mực. Mỗi trang một màu (thuộc tính
+  `data-wash` trên `<main>`): Library, Dashboard, admin tím; History, 404 vàng đất; Studio đỏ son; Watch vàng.
+- Đầu trang con có một hình vẽ chương: Library hang báu vật, History quyển sách, Studio cây đèn, Dashboard và admin
+  la bàn sao, 404 tờ giấy rời, mục tải lên trong Library tấm thảm bay. Tên trang dùng chữ vẽ tay.
+- Khung, nút, ô nhập, tab, ô số liệu là nét vẽ tay (`border-image` từ img/ink/*.svg). Tab và ô số liệu tô màu nước
+  luân phiên tím, vàng đất, đỏ son. Vàng kim chỉ dành cho thứ đang live (huy hiệu Live, khung video đang phát).
+- Chữ: Shantell Sans cho tiêu đề và nút, Alegreya Sans cho chữ thường (OFL, tự host). Bỏ Manrope và Cormorant
+  Garamond.
+- Chuyển trang: một tờ giấy lật vào (0,4 giây) rồi lật ra ở trang mới (0,5 giây); về trang chủ thì tờ giấy màu đêm.
+  Ngôi sao khi bấm nút LIVE ở trang chủ giữ nguyên.
+- Menu chất lượng: viền thẳng màu kem, góc vuông. Lúc thử, viền bo góc làm lần mở menu đầu tiên tốn 75-85 ms cho
+  GPU vẽ; góc vuông còn 25-34 ms.
+- Ô số liệu ở Dashboard: số giữ trên một dòng (trước đây "27.9 / 40.0 GB" bị xuống dòng); trên điện thoại mỗi ô
+  chiếm cả hàng.
+- Bỏ web/kit.html (trang mẫu linh kiện, nay để trong thư mục thiết kế, chỉ dùng khi kiểm tra) và các file không còn
+  dùng: font Manrope, Cormorant Garamond, js/night.js.
+- Giữ nguyên mọi id mà JavaScript dùng và mọi tính năng; docs/ui-hooks.md đã ghi lại phần chuyển trang và trang chủ
+  mới.
+- Ảnh, khung và hình vẽ tạo bằng script Python trong thư mục thiết kế của nhóm (`Design/3-Storybook/_src/`, ngoài
+  repo); muốn sửa hình thì sửa script rồi chép lại.
+
+Đã kiểm tra:
+- 8 trang (Library, History, Watch, Studio khóa và đã mở, Dashboard, 404, admin) ở 1440, 768, 390, 320 trên Chromium
+  và WebKit: không cuộn ngang, có hình chương, tab và ô có màu nước, chữ tương phản tối thiểu 4,5:1 với lớp màu nước
+  phía sau.
+- 8 trang ở 1440, 1024, 768, 430, 390, 360, 320 và 844x390 (ngang) trên Chromium và WebKit: không lỗi console,
+  không vi phạm CSP, không có gì nằm đè lên nét khung trang.
+- Nét khung đều và liền ở tỉ lệ màn hình 1; 1,25; 1,5; 2; 3.
+- Kịch bản checklist trên dev VM (VOD, camera, live, ghi hình) đạt. Mục 9 (ABR xuống mức khi mạng yếu) không xuống
+  vì luồng thử trên dev VM chỉ 0,14 Mbps ở 720p, thấp hơn mức Weak; mục 12.4 kiểm tra tên máy Azure. Cả hai đã đạt
+  trên Azure ở lượt kiểm tra trước.
+- Độ mượt (Chrome headless, 1920x1080): chuyển trang, cuộn Library, cuộn Watch, mở menu chất lượng: 4 khung trễ,
+  giao diện cũ đo cùng cách 6-7 khung.
+- pytest 162 bài cho các script tạo hình; check.sh g10 trên dev VM.
+
+Chưa thử: iPhone và Android thật; bản xem trước của nhánh trên Vercel cần đăng nhập nhóm Vercel nên chỉ kiểm tra
+bằng máy chủ thử trên máy.

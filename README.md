@@ -190,7 +190,8 @@ Ngoài phần streaming chỉ dùng:
 | Thư viện | Dùng cho | Giấy phép |
 |---|---|---|
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (Kazuhiko Arase), `web/vendor/qrcode.js` | Vẽ mã QR chia sẻ và QR Larix | MIT |
-| [Manrope](https://github.com/sharanda/manrope) (Mikhail Sharanda), `web/fonts/` | Font chữ duy nhất của web | SIL Open Font License 1.1 |
+| [Shantell Sans](https://github.com/arrowtype/shantell-sans) (Arrow Type), `web/fonts/` | Chữ tiêu đề và nút | SIL Open Font License 1.1 |
+| [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) (Huerta Tipográfica), `web/fonts/` | Chữ thường | SIL Open Font License 1.1 |
 | [Lucide](https://lucide.dev), `web/img/icons.svg` | Biểu tượng | ISC |
 
 Công cụ chạy trên máy chủ: nginx và [nginx-rtmp-module](https://github.com/arut/nginx-rtmp-module), FFmpeg, Node.js.

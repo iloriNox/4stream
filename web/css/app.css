@@ -298,8 +298,8 @@ a.card:hover .card-body strong { color: var(--violet); text-decoration: underlin
 .menu-wrap { position: relative; }
 .q-label { font-size: 0.82rem; font-weight: 700; }
 .menu { position: absolute; z-index: 3; inset: auto 0 calc(100% + 8px) auto; width: max-content; min-width: 200px;
-  max-width: none; margin: 0; padding: 0; border: 2px solid transparent; border-radius: 12px;
-  border-image: var(--f-light); background: var(--night); color: var(--paper); }
+  max-width: none; margin: 0; padding: 0; border: 2px solid rgb(252 250 244 / 0.8); border-radius: 0;
+  background: var(--night); color: var(--paper); }
 .menu[open] { animation: menu-in 0.16s var(--ease); }
 @keyframes menu-in { from { opacity: 0; transform: translateY(6px); } }
 .menu-box { display: grid; gap: 4px; padding: 8px; }
@@ -492,14 +492,14 @@ a.card:hover .card-body strong { color: var(--violet); text-decoration: underlin
   font-size: 0.85rem; text-align: center; }
 
 .tiles { display: grid; gap: 22px 20px; margin: 0; padding: 0; list-style: none;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .tiles li { position: relative; display: grid; gap: 2px; padding: 14px 18px; border: 2px solid transparent;
   border-image: var(--f-box); }
 .tiles li { background: url(../img/wash/tile-violet.webp) 0 0 / 384px 384px; }
 .tiles li:nth-child(3n+2) { background-image: url(../img/wash/tile-ochre.webp); }
 .tiles li:nth-child(3n) { background-image: url(../img/wash/tile-madder.webp); }
 .tiles span { color: var(--ink); font-size: 0.9rem; }
-.tiles strong { font: 640 1.45rem/1.2 var(--hand); font-synthesis: none; font-variant-numeric: tabular-nums; }
+.tiles strong { font: 640 1.3rem/1.2 var(--hand); font-synthesis: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .section-title { margin: 38px 0 16px; font-size: 1.5rem; }
 .table { position: relative; overflow-x: auto; border: 2px solid transparent; border-image: var(--f-panel); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -519,7 +519,7 @@ tbody tr:last-child { background-image: none; }
 .tabs button:nth-child(3n+2) { background-image: url(../img/wash/tile-ochre.webp); }
 .tabs button:nth-child(3n) { background-image: url(../img/wash/tile-madder.webp); }
 .tabs button:hover { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
-.tabs button[aria-selected="true"] { border-image: var(--f-tab); background: var(--paper) url(../img/wash/paper.webp) 0 0 / 512px 512px; color: var(--ink); }
+.tabs button[aria-selected="true"] { z-index: 1; border-image: var(--f-tab); background: var(--paper) url(../img/wash/paper.webp) 0 0 / 512px 512px; color: var(--ink); }
 .tab-panel { padding-top: 26px; }
 .tab-panel > .panel:first-child, .tab-panel > .tiles + .panel { margin-top: 30px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
