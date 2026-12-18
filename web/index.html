@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Watch the live stream, browse the video library and pick up where you left off.">
-  <meta name="theme-color" content="#05030b">
+  <meta name="theme-color" content="#140d29">
   <meta property="og:type" content="website">
   <meta property="og:title" content="4Stream">
   <meta property="og:description" content="Watch the live stream, browse the video library and pick up where you left off.">
   <title>4Stream</title>
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/cormorant-garamond-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/fade.css">
   <link rel="stylesheet" href="css/star.css">
@@ -20,88 +20,67 @@
   <main class="scene">
     <h1 class="sr">4Stream</h1>
 
-    <a class="brand" href="index.html" aria-label="4Stream home" aria-current="page">
-      <span class="brand__mark">
-        <svg viewBox="0 0 40 50" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id="brand-gold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#fbe9b4"/>
-              <stop offset="0.5" stop-color="#e0b95e"/>
-              <stop offset="1" stop-color="#b3832c"/>
-            </linearGradient>
-          </defs>
-          <path d="M20 0.6L21.2 5L25.6 6.2L21.2 7.4L20 11.8L18.8 7.4L14.4 6.2L18.8 5Z" fill="url(#brand-gold)"/>
-          <path d="M5 48.6V30C5 22.4 13 20.6 16.8 17.4C18.4 16 19.5 15 20 14.2C20.5 15 21.6 16 23.2 17.4C27 20.6 35 22.4 35 30V48.6Z" fill="none" stroke="url(#brand-gold)" stroke-width="1.7" stroke-linejoin="round"/>
-          <path d="M9.2 48.6V30.4C9.2 25.4 14.6 23.8 17.6 21.4C18.8 20.4 19.6 19.7 20 19.1C20.4 19.7 21.2 20.4 22.4 21.4C25.4 23.8 30.8 25.4 30.8 30.4V48.6" fill="none" stroke="url(#brand-gold)" stroke-width="0.7" opacity="0.55"/>
-          <path d="M16.8 29.6V41L26.2 35.3Z" fill="url(#brand-gold)"/>
-        </svg>
-      </span>
-      <span class="brand__name"><b>4</b>Stream</span>
-    </a>
-
     <div class="sky" aria-hidden="true">
-      <div class="sky__field" data-stars="729,206,30;458,598,31;1673,483,27;1520,661,38;1536,145,37;1585,78,34;1550,201,41;1657,81,44;1286,408,22;1048,272,29;1479,568,26;499,61,29;1506,129,23;1404,113,32;1516,632,28;894,210,26;411,263,26;37,54,25;568,164,25;459,369,27;898,348,26;1487,271,25;333,456,26;1518,347,25;333,94,24;693,339,25;682,26,26;1767,555,24;1234,188,27;1844,41,23;80,627,26;1376,340,24;29,165,26;836,3,25;1680,217,25;755,113,22;618,242,23;1737,619,22;1291,121,24;387,340,21;2,620,23;126,79,22;1635,423,22;195,39,21;418,145,21;1788,387,21;1399,18,24;1233,502,20;1820,133,20;751,2,23;1890,608,21;1021,389,20;316,263,19;1187,562,22;1199,342,20;1222,111,19;1360,609,20;617,93,21;290,541,21;903,426,20"></div>
+      <div class="sky__field" data-stars="872,379,25,4;380,344,22,5;213,198,15,5;1316,38,26,5;1243,421,16,4;1012,47,16,4;95,309,19,5;995,439,20,4;881,181,26,5;1586,490,18,4;572,53,23,4;1598,255,25,5;41,136,25,4;1844,262,15,4;1472,175,15,4;1814,529,15,4;226,47,24,4;1069,298,16,5;281,442,15,4;432,175,26,5;600,628,17,4;225,711,17,4;487,410,18,4;1097,614,16,4;1401,672,16,5;815,72,14,5"></div>
     </div>
+
+    <div class="frame" aria-hidden="true"></div>
 
     <div class="land" aria-hidden="true">
-      <img class="horizon" src="img/home/horizon.svg" alt="">
-      <img class="dunes" src="img/home/dunes-back.svg" alt="">
-      <div class="fog"></div>
-      <img class="dunes" src="img/home/dunes-front.svg" alt="">
-      <div class="ember"></div>
-      <img class="dunes" src="img/home/oasis.svg" alt="">
       <div class="lake">
-        <div class="tide"></div>
-        <canvas class="water"></canvas>
+        <div class="ripples ripples--a"></div>
+        <div class="ripples ripples--b"></div>
+        <div class="glare"></div>
       </div>
-      <div class="fog fog--front"></div>
-      <div class="palace palace--left" data-lamps="1024,652;536,184,52,96,61,510,0;232,252,64,88,150,510,0;260,252,64,88,202,510,0;288,252,64,88,254,510,0;316,252,64,88,306,510,0;344,252,64,88,358,510,0;372,252,64,88,410,510,0;464,280,44,48,580,592,2;536,324,52,84,774,510,0;116,328,112,132,718,256,0;224,328,112,132,806,256,0;276,328,116,132,894,256,0;440,328,116,132,0,407,0;132,372,164,336,0,0,0;376,372,160,336,127,0,0;8,392,60,76,80,592,0;40,392,56,76,129,592,0;68,392,60,76,175,592,0;228,424,216,216,856,0,1;0,472,108,160,387,256,0;536,504,52,84,817,510,0;32,624,108,124,508,407,0;536,644,52,84,860,510,0;580,676,60,128,361,407,1;608,676,60,128,410,407,1;664,676,60,128,459,407,1;136,688,120,168,166,256,0;300,752,68,80,946,510,2;0,784,68,140,581,256,1;68,784,104,140,636,256,1;536,784,52,84,903,510,0;744,784,40,48,617,592,2;596,788,80,124,593,407,0;660,788,80,124,657,407,0;228,804,216,196,0,256,1;168,840,56,56,454,592,2;448,840,56,56,500,592,2;744,888,76,104,0,510,1" data-palms="444,988;740,648,100,352,788,692,800,1010,0">
-        <img src="img/home/palace-left.webp" alt="">
+      <img class="horizon" src="img/home/horizon.webp" alt="">
+      <img class="dunes" src="img/home/dunes.webp" alt="">
+      <div class="palace palace--left" data-lamps="593,443,23,41,0;12,396,50,65,0;43,396,50,65,0;73,396,50,65,0;-19,482,118,140,0;38,632,97,106,0;-31,792,95,126,1;74,792,95,126,1;237,258,55,75,0;265,258,55,75,0;294,258,55,75,0;322,258,55,75,0;350,258,55,75,0;379,258,55,75,0;468,284,36,41,2;122,336,101,115,0;230,336,101,115,0;284,336,101,115,0;447,336,101,115,0;234,431,202,202,1;143,394,143,295,0;385,394,143,295,0;230,807,210,276,1;305,758,60,69,2;141,698,109,145,0;174,843,44,51,2;454,843,44,51,2;539,191,47,82,0;542,331,40,70,0;542,511,40,70,0;542,651,40,70,0;542,791,40,70,0;585,680,50,117,1;613,680,50,117,1;669,680,50,117,1;600,795,71,110,0;664,795,71,110,0;746,787,36,41,2;747,895,68,93,1">
+        <picture>
+          <source media="(max-height: 499px), (max-width: 734px)" srcset="img/home/palace-left-bold.webp">
+          <img src="img/home/palace-left.webp" alt="">
+        </picture>
       </div>
-      <div class="palace palace--right" data-lamps="1024,652;476,236,56,92,104,510,0;584,284,64,88,722,510,0;612,284,64,88,670,510,0;644,284,64,88,618,510,0;672,284,64,88,566,510,0;700,284,64,88,514,510,0;728,284,64,88,462,510,0;552,312,40,52,546,592,2;520,360,116,132,270,407,0;632,360,116,132,179,407,0;688,360,112,132,91,407,0;480,368,48,76,224,592,0;712,412,128,312,251,0,0;620,524,140,156,472,256,0;480,536,48,80,0,592,0;384,580,120,236,762,0,0;292,624,164,164,260,256,1;480,676,48,80,40,592,0;496,712,192,288,614,0,1;596,712,192,288,466,0,1;692,712,148,288,351,0,1;612,768,60,64,405,592,2;712,768,56,64,359,592,2;208,780,40,48,651,592,2;480,808,48,76,264,592,0;340,840,68,76,304,592,2;20,884,104,108,924,407,1;124,884,104,108,842,407,1;296,884,156,116,721,407,1" data-palms="444,988;80,640,108,360,136,688,124,1010,356;0,732,84,268,42,770,50,1020,720">
-        <img src="img/home/palace-right.webp" alt="">
+      <div class="palace palace--right" data-lamps="254,479,23,41,0;734,290,55,75,0;705,290,55,75,0;676,290,55,75,0;647,290,55,75,0;618,290,55,75,0;589,290,55,75,0;554,317,36,41,2;694,368,101,115,0;639,368,101,115,0;528,368,101,115,0;627,536,124,134,0;719,432,134,275,0;694,844,189,208,1;596,844,189,208,1;498,844,189,208,1;716,772,48,55,2;618,772,48,55,2;482,241,44,78,0;485,373,38,66,0;485,543,38,66,0;485,683,38,66,0;485,813,38,66,0;296,628,156,156,1;389,593,109,210,0;300,887,149,162,1;344,844,60,69,2;210,782,36,41,2;129,891,94,96,1;25,891,94,96,1">
+        <picture>
+          <source media="(max-height: 499px), (max-width: 734px)" srcset="img/home/palace-right-bold.webp">
+          <img src="img/home/palace-right.webp" alt="">
+        </picture>
       </div>
-      <div class="wind"></div>
-      <div class="fog fog--low"></div>
     </div>
 
-    <div class="veil" aria-hidden="true"></div>
+    <header class="title">
+      <a class="brand" href="index.html" aria-label="4Stream home" aria-current="page">
+        <img class="brand__mark" src="img/home/mark.svg" alt="">
+        <span class="brand__name"><b>4</b>Stream</span>
+      </a>
+      <p class="brand__sub">Live and recorded video</p>
+    </header>
 
     <nav class="orbs" aria-label="Main">
       <a class="orb orb--live" href="watch.html?c=main" data-fade="star">
         <span class="orb__art" aria-hidden="true">
-          <span class="orb__halo"></span>
-          <span class="orb__flare"></span>
-          <span class="orb__ring orb__ring--a"></span>
-          <span class="orb__ring orb__ring--b"></span>
-          <span class="orb__disc" data-fade-spot>
-            <span class="orb__sheen"></span>
-          </span>
+          <img class="orb__halo" src="img/home/halo.webp" alt="">
+          <img class="orb__rim" src="img/home/sun-rim.webp" alt="">
+          <span class="orb__disc" data-fade-spot><img src="img/home/sun.webp" alt=""></span>
           <span class="orb__screen">
             <video src="media/live-preview.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
           </span>
-          <span class="orb__bloom"></span>
-          <span class="orb__sparks" data-count="39" data-more="10" data-pace="32"></span>
+          <span class="orb__stars" data-count="30" data-pace="70"></span>
         </span>
         <span class="orb__label">LIVE</span>
       </a>
       <a class="orb orb--library" href="library.html">
         <span class="orb__art" aria-hidden="true">
-          <span class="orb__halo"></span>
-          <span class="orb__flare"></span>
-          <span class="orb__ring"></span>
-          <span class="orb__disc"></span>
-          <span class="orb__sparks" data-count="21" data-more="5" data-pace="24" data-tone="pale"></span>
+          <span class="orb__disc"><img src="img/home/moon.webp" alt=""></span>
+          <span class="orb__stars" data-count="16" data-pace="56"></span>
         </span>
         <span class="orb__label">Library</span>
       </a>
       <a class="orb orb--history" href="history.html">
         <span class="orb__art" aria-hidden="true">
-          <span class="orb__halo"></span>
-          <span class="orb__flare"></span>
-          <span class="orb__ring"></span>
-          <span class="orb__disc"></span>
-          <span class="orb__sparks" data-count="21" data-more="5" data-pace="24" data-tone="mix"></span>
+          <img class="orb__halo" src="img/home/halo.webp" alt="">
+          <span class="orb__disc"><img src="img/home/eclipse.webp" alt=""></span>
+          <span class="orb__stars" data-count="16" data-pace="56"></span>
         </span>
         <span class="orb__label">History</span>
       </a>
