@@ -5,16 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="4Stream admin: channels, keys, restream, quality, videos, SRT and logs.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#05030b">
+  <meta name="theme-color" content="#FCFAF4">
   <title>4Stream · Admin</title>
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
-  <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/cormorant-garamond-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/shantell-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="/css/fade.css">
   <script src="/js/fade.js"></script>
-  <script src="/js/night.js" defer></script>
   <script src="/vendor/qrcode.js" defer></script>
 </head>
 <body>
@@ -29,10 +28,17 @@
     </div>
   </header>
 
-  <main class="page admin" id="main">
+  <main class="page admin" id="main" data-wash="violet">
     <section class="login panel" id="login" hidden>
-      <p class="kicker">Admin</p>
-      <h1>Log in</h1>
+      <div class="page-head">
+        <div class="chapter">
+          <img src="/img/spots/astrolabe.webp" alt="" width="200" height="160">
+          <div>
+            <h1>Control room</h1>
+            <p>Log in with the admin password.</p>
+          </div>
+        </div>
+      </div>
       <form class="form" id="login-form">
         <div class="field">
           <label for="password">Password</label>
@@ -45,11 +51,14 @@
 
     <section id="app" hidden>
       <div class="page-head">
-        <div>
-          <p class="kicker">Admin</p>
-          <h1>Control room</h1>
+        <div class="chapter">
+          <img src="/img/spots/astrolabe.webp" alt="" width="200" height="160">
+          <div>
+            <h1>Control room</h1>
+            <p>Channels, keys, restream, quality, videos, SRT and logs.</p>
+            <p class="count" id="updated" role="status"></p>
+          </div>
         </div>
-        <p class="muted" id="updated" role="status"></p>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Admin sections">

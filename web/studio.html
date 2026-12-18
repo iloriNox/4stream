@@ -32,12 +32,18 @@
     </div>
   </header>
 
-  <main class="page" id="main">
+  <main class="page" id="main" data-wash="madder">
     <section class="unlock panel" id="unlock" aria-labelledby="unlock-title">
-      <p class="kicker">Studio</p>
-      <h1 id="unlock-title">Open your channel</h1>
-      <p class="muted">Paste the channel key you got from the admin to go live or upload videos. The key stays in
-        this browser tab only and is forgotten when you close it.</p>
+      <div class="page-head">
+        <div class="chapter">
+          <img src="img/spots/lamp.webp" alt="" width="200" height="160">
+          <div>
+            <h1 id="unlock-title">Studio</h1>
+            <p>Paste the channel key you got from the admin to go live or upload videos.</p>
+            <p class="count">The key stays in this browser tab only and is forgotten when you close it.</p>
+          </div>
+        </div>
+      </div>
       <form class="form" id="unlock-form">
         <div class="field">
           <label for="key">Channel key</label>
@@ -61,14 +67,16 @@
 
     <div id="studio" hidden>
       <div class="page-head">
-        <div>
-          <p class="kicker">Studio</p>
+        <div class="chapter">
+          <img src="img/spots/lamp.webp" alt="" width="200" height="160">
+          <div>
           <h1>Channel <span id="channel-name">-</span></h1>
           <p class="studio-badges">
             <span class="status" id="live-state">Offline</span>
             <span class="status rec" id="rec-state" hidden>REC</span>
             <span class="muted" id="viewer-line"></span>
           </p>
+          </div>
         </div>
         <div class="hero-actions">
           <a class="btn" id="watch-link" href="index.html">
