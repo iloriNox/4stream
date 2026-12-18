@@ -216,7 +216,7 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: max(calc(0.9 * var(--u)), 8px);
+  gap: max(calc(0.45 * var(--u)), 6px);
   min-height: 44px;
   color: var(--label);
   font-size: max(calc(3.6 * var(--u)), 24px);
@@ -227,8 +227,9 @@ body {
 }
 
 .brand__mark {
-  height: max(calc(5 * var(--u)), 36px);
-  aspect-ratio: 4 / 5;
+  width: auto;
+  height: max(calc(7 * var(--u)), 48px);
+  aspect-ratio: 1;
 }
 
 .brand__name b {
@@ -239,14 +240,6 @@ body {
   outline: 2px solid var(--label);
   outline-offset: 4px;
   border-radius: 4px;
-}
-
-.brand__sub {
-  margin: max(calc(0.4 * var(--u)), 2px) 0 0;
-  font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
-  font-size: max(calc(1.9 * var(--u)), 15px);
-  font-weight: 500;
-  line-height: 1.3;
 }
 
 .orbs {
@@ -601,14 +594,5 @@ body {
   .scene *::after {
     animation: none !important;
     transition: none !important;
-  }
-}
-
-@media (max-aspect-ratio: 4 / 5) {
-  .brand__sub {
-    width: fit-content;
-    border-radius: 10px;
-    background: var(--night);
-    box-shadow: 0 0 10px 6px var(--night);
   }
 }

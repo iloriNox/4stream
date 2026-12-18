@@ -1114,3 +1114,18 @@ gộp vào main.
 
 Chưa thử: iPhone và Android thật; bản xem trước của nhánh trên Vercel cần đăng nhập nhóm Vercel nên chỉ kiểm tra
 bằng máy chủ thử trên máy.
+
+## Logo ngôi sao · iloriNox · 2026-12-18
+
+Nhóm góp ý sau khi xem giao diện truyện tranh: bỏ dòng "Live and recorded video" cạnh logo, kéo chữ 4Stream lại gần
+biểu tượng, và đổi logo theo bản phác tay (ngôi sao bốn cánh có vòng quỹ đạo và các chấm nhỏ), viền vàng kim óng
+ánh, lõi sáng lấp lánh.
+
+- Logo mới là ngôi sao bốn cánh viền vàng kim (gradient kim loại), lõi trắng sáng tỏa ra vàng nhạt, một vòng quỹ
+  đạo vàng lượn qua trước thân sao và vòng sau mờ hơn, sáu chấm vàng quanh sao.
+- Hai bản: `img/logo.svg` (thanh trên của trang con, trang quản trị, favicon) có nét mực viền ngoài để nổi trên nền
+  giấy; `img/home/mark.svg` (bìa) không có nét mực mà có quầng sáng vàng mờ trên nền đêm.
+- Bỏ dòng "Live and recorded video" ở bìa. Ô logo nay vuông, khoảng cách tới chữ 4Stream còn 6 px ở thanh trên và
+  khoảng nửa đơn vị bìa ở trang chủ (trước đây ô logo cũ rộng hơn hình nên chữ trông xa).
+- Logo tạo bằng script `logo.py` trong thư mục thiết kế (`Design/3-Storybook/_src/`).
+

@@ -102,9 +102,9 @@ button { cursor: pointer; }
   display: flex; align-items: center; gap: 16px; padding: 0 clamp(14px, 3vw, 32px);
   background: var(--rule-pencil) left bottom / 100% 8px no-repeat, var(--paper) url(../img/wash/paper.webp) 0 0 / 512px 512px;
 }
-.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-right: 6px;
+.brand { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 6px;
   color: var(--ink); font: 640 1.55rem/1 var(--hand); font-synthesis: none; text-decoration: none; }
-.brand img { width: auto; height: 38px; }
+.brand img { width: auto; height: 40px; }
 .brand b { font-weight: inherit; }
 .nav { display: flex; gap: 2px; margin: 0 auto; }
 .nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px;
