@@ -131,11 +131,18 @@
     setTimeout(end, wait + 1000);
   }
 
-  function whenReady(show, from, soon, late, busy) {
+  function whenReady(done, from, soon, late, busy) {
+    let shown = false;
+    const show = function () {
+      if (shown) return;
+      shown = true;
+      done();
+    };
     const settle = function () {
       let last = 0;
       let steady = 0;
       const tick = function (t) {
+        if (shown) return;
         steady = last && t - last < 24 && !(busy && busy()) ? steady + 1 : 0;
         last = t;
         if (steady < 6) return requestAnimationFrame(tick);
@@ -217,11 +224,13 @@
   }
 
   function arrive() {
+    const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     let p = null;
     try {
       p = JSON.parse(sessionStorage.getItem(key));
       sessionStorage.removeItem(key);
     } catch (e) {}
+    if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) return dawn();
     if (!p || !(now() - p.at < 4000)) return dawn();
     if (calm.matches) return;
     if (!p.star) return turn();
@@ -276,6 +285,9 @@
     if (!event.persisted) return;
     busy = false;
     clearTimeout(guard);
+    try {
+      sessionStorage.removeItem(key);
+    } catch (e) {}
     document.querySelectorAll('.fade').forEach(function (box) {
       open(box, 950);
     });

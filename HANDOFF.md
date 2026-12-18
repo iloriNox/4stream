@@ -1073,7 +1073,7 @@ gộp vào main.
   LIVE, Mặt Trăng là Library, nhật thực là History) có dải tên và sao quay quanh. Bỏ mặt nước WebGL (js/water.js) và
   các đốm sáng (js/night.js); mọi chuyển động là CSS, nút Pause animation dừng tất cả.
 - Trang con là giấy trắng ngà, nét mực tím đen, lớp màu nước dưới nét mực. Mỗi trang một màu (thuộc tính
-  `data-wash` trên `<main>`): Library, Dashboard, admin tím; History, 404 vàng đất; Studio đỏ son; Watch vàng.
+  `data-wash` trên `<main>`): Library, Dashboard, admin tím; History, Watch, 404 vàng đất; Studio đỏ son.
 - Đầu trang con có một hình vẽ chương: Library hang báu vật, History quyển sách, Studio cây đèn, Dashboard và admin
   la bàn sao, 404 tờ giấy rời, mục tải lên trong Library tấm thảm bay. Tên trang dùng chữ vẽ tay.
 - Khung, nút, ô nhập, tab, ô số liệu là nét vẽ tay (`border-image` từ img/ink/*.svg). Tab và ô số liệu tô màu nước
@@ -1084,10 +1084,15 @@ gộp vào main.
   Ngôi sao khi bấm nút LIVE ở trang chủ giữ nguyên.
 - Menu chất lượng: viền thẳng màu kem, góc vuông. Lúc thử, viền bo góc làm lần mở menu đầu tiên tốn 75-85 ms cho
   GPU vẽ; góc vuông còn 25-34 ms.
+- Ô số liệu ở trang xem (Playback stats) được xuống dòng trên điện thoại, không còn tràn khỏi khung.
+- Chuyển trang: tải lại trang (F5) hoặc bấm Back không hiện tờ giấy lật; vòng chờ khung hình dừng khi trang đã
+  hiện (trước đây chạy mãi trên màn hình 30 Hz).
 - Ô số liệu ở Dashboard: số giữ trên một dòng (trước đây "27.9 / 40.0 GB" bị xuống dòng); trên điện thoại mỗi ô
   chiếm cả hàng.
 - Bỏ web/kit.html (trang mẫu linh kiện, nay để trong thư mục thiết kế, chỉ dùng khi kiểm tra) và các file không còn
-  dùng: font Manrope, Cormorant Garamond, js/night.js.
+  dùng: font Manrope, Cormorant Garamond, js/night.js, js/glow.js (ánh sáng quanh video đã ẩn nhưng vẫn đọc
+  hình mỗi 0,8 giây), img/arch-wide.svg; ảnh mẫu img/kit/ chuyển về thư mục thiết kế. Biểu đồ trang quản trị
+  dùng font Alegreya Sans.
 - Giữ nguyên mọi id mà JavaScript dùng và mọi tính năng; docs/ui-hooks.md đã ghi lại phần chuyển trang và trang chủ
   mới.
 - Ảnh, khung và hình vẽ tạo bằng script Python trong thư mục thiết kế của nhóm (`Design/3-Storybook/_src/`, ngoài

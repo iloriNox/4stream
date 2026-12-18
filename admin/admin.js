@@ -143,7 +143,7 @@ function drawLine(canvas, values, { max, unit, read }) {
   const [left, right, y0, y1] = [44, 8, 8, height - 22];
   const x = (i) => left + ((30 - values.length + i) / 29) * (width - left - right);
   const y = (v) => y1 - (Math.min(v, top) / top) * (y1 - y0);
-  ctx.font = '12px Manrope, system-ui, sans-serif';
+  ctx.font = '12px "Alegreya Sans", system-ui, sans-serif';
   ctx.fillStyle = color('--muted');
   ctx.strokeStyle = color('--line');
   ctx.textAlign = 'right';

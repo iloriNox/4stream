@@ -251,7 +251,6 @@ a.card:hover .card-body strong { color: var(--violet); text-decoration: underlin
 .watch-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 30px; align-items: start; }
 .watch-grid:has(> .side[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .theater { position: relative; min-width: 0; }
-.ambient { display: none; }
 .player { position: relative; aspect-ratio: 16 / 9; background: #000; color: #fff; }
 .player::after { content: ""; position: absolute; inset: -2px; border: 2px solid transparent;
   border-image: var(--f-panel); pointer-events: none; }
@@ -333,7 +332,7 @@ a.card:hover .card-body strong { color: var(--violet); text-decoration: underlin
 .status[data-state="live"] { border-image: var(--f-tag-gold); background: var(--gold); text-transform: uppercase;
   box-shadow: 0 0 14px 2px var(--glow); }
 .status[data-state="live"]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
-.viewers { display: inline-flex; align-items: center; gap: 6px; }
+.viewers { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
 .viewers .i { width: 18px; height: 18px; color: var(--violet); }
 .viewers b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .info-actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -591,6 +590,7 @@ input[type="file"]::file-selector-button:hover { background: var(--wash); }
 @media (max-width: 900px) {
   .golive { grid-template-columns: 1fr; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics dd { white-space: normal; overflow-wrap: anywhere; }
   .history li { grid-template-columns: 120px minmax(0, 1fr) auto; gap: 14px; }
 }
 @media (max-width: 720px) {
@@ -653,4 +653,8 @@ input[type="file"]::file-selector-button:hover { background: var(--wash); }
   *, *::before, *::after { animation: none !important; transition: none !important;
     scroll-behavior: auto !important; }
   .progress.is-wait i { width: 100%; opacity: 0.45; }
+}
+@media (max-width: 420px) {
+  .metrics div { padding: 8px 10px; }
+  .metrics dd { font-size: 0.95rem; }
 }

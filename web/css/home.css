@@ -603,3 +603,12 @@ body {
     transition: none !important;
   }
 }
+
+@media (max-aspect-ratio: 4 / 5) {
+  .brand__sub {
+    width: fit-content;
+    border-radius: 10px;
+    background: var(--night);
+    box-shadow: 0 0 10px 6px var(--night);
+  }
+}

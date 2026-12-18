@@ -77,7 +77,7 @@ id, chỉ dùng class và thuộc tính `data-`:
 
 - watch.js: video, player, title, meta, status, viewers, viewers-n, rec (huy hiệu REC), quality, quality-btn,
   q-label, mode, mode-hint, netsim, netsim-hint, metrics, readout, chart, key-bitrate, key-buffer, key-estimate,
-  log, csv, side, switch-side, theater, next, upnext, resume, resume-title, main; bộ chọn `.panel-switch .chip`,
+  log, csv, side, switch-side, next, upnext, resume, resume-title, main; bộ chọn `.panel-switch .chip`,
   `[data-value="-1"]` (mục Auto trong menu chất lượng).
 - controls.js: big-play, play, seek, time (bên trong là time-now và time-dur), mute, unmute, volume, quality-btn,
   quality-menu, pip, full, spinner, notice, notice-text. quality-menu là thẻ `<dialog>` (tiêu đề quality-title, nút
@@ -147,9 +147,9 @@ pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
   nước dưới nét mực. Màu lấy từ biến trong `css/app.css` (`--paper`, `--ink`, `--pencil`, `--violet`, `--ochre`,
   `--madder`, `--gold`, `--glow`...), không viết mã màu trực tiếp trong trang con. Vàng chỉ dành cho thứ đang live.
 - Khung vẽ tay là `border-image` lấy từ `img/ink/*.svg` qua các biến `--f-*` (ví dụ `--f-box`, `--f-tab`); nền màu
-  nước là ảnh `img/wash/*.webp`. Đầu mỗi trang con có `.chapter` với một hình vẽ trong `img/spots/` (Library hang
+  nước là ảnh `img/wash/*.webp`. Đầu mỗi trang con (trừ trang xem video) có `.chapter` với một hình vẽ trong `img/spots/` (Library hang
   báu vật, History quyển sách, Studio cây đèn, Dashboard và admin la bàn sao, 404 tờ giấy rời); thuộc tính
-  `data-wash` trên `<main>` chọn màu nước của trang (violet, ochre, madder). Ảnh và khung đều tạo bằng script trong
+  `data-wash` trên `<main>` chọn màu nước của trang (violet, ochre, madder; `gold` chỉ dùng cho thứ đang live). Ảnh và khung đều tạo bằng script trong
   `Design/3-Storybook/_src/`.
 - Chữ tiêu đề và nút: Shantell Sans; chữ thường: Alegreya Sans (đều tự host trong `fonts/`).
 - Không hiện khóa kênh, passphrase SRT hay QR Larix khi chưa bấm Hiện.

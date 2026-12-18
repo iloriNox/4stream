@@ -8,7 +8,6 @@ import { guard } from './health.js';
 import { setupControls } from './controls.js';
 import { startChat } from './chat.js';
 import { setupShare } from './share.js';
-import { startGlow } from './glow.js';
 import { resumePos, track } from './history.js';
 import { $, ago, clock, getJson, item, kindOf, vodCard, vodTitle } from './ui.js';
 
@@ -34,7 +33,6 @@ const mediaBase = channel ? ORIGIN : VOD_MEDIA;
 $('title').textContent = title;
 document.title = `4Stream · ${title}`;
 setupShare(rtmpUrl);
-startGlow(video, $('theater'));
 $('netsim').parentElement.hidden = rtmp;
 
 const protocols = [
