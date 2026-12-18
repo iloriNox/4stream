@@ -14,6 +14,10 @@
   scrollbar-color: transparent transparent;
 }
 
+:root.is-fading.is-dark {
+  scrollbar-color: transparent #1b1230;
+}
+
 :root .fade,
 :root .fade *,
 :root .fade *::before {
@@ -27,21 +31,78 @@
   opacity: 0.999;
 }
 
+.fade--dawn .fade__veil {
+  background: #fcfaf4;
+}
+
+.fade--dawn.fade--night .fade__veil {
+  background: #1b1230;
+}
+
 .is-out .fade__veil {
-  animation: fade-dusk 0.36s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: fade-dusk 0.56s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .is-open .fade__veil {
-  animation: fade-dawn 0.6s cubic-bezier(0.45, 0, 0.3, 1) both;
+  animation: fade-dawn 0.9s cubic-bezier(0.45, 0, 0.3, 1) both;
 }
 
-.fade--star.is-out .fade__veil {
-  animation-duration: 0.56s;
+.fade--turn {
+  --sheet: #fcfaf4;
+  --line: #241b36;
+  --skew: -7deg;
+  --in: calc(100vw + 12.4vh + 72px);
+  --out: calc(-100vw - 12.4vh - 72px);
 }
 
-.fade--star.is-open .fade__veil,
-.fade--dawn.is-open .fade__veil {
-  animation-duration: 0.9s;
+.fade--turn.is-back {
+  --skew: 7deg;
+  --in: calc(-100vw - 12.4vh - 72px);
+  --out: calc(100vw + 12.4vh + 72px);
+}
+
+.fade--turn.is-out.is-open {
+  --out: var(--in);
+}
+
+.fade--night {
+  --sheet: #1b1230;
+  --line: #d9b25a;
+}
+
+.fade__leaf {
+  position: absolute;
+  inset: 0 calc(-6.2vh - 36px);
+  background: var(--sheet);
+  transform: skewX(var(--skew));
+}
+
+.fade__leaf::before,
+.fade__leaf::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  box-sizing: border-box;
+  width: 36px;
+  border-right: 1px solid var(--line);
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAABCAYAAADNRc7RAAAAH0lEQVR42mNUkTZjQAKMWGh0zISFRsfMWGhmBgYGZgA5YQCh8yIntwAAAABJRU5ErkJggg==") 0 0 / 28px 100% no-repeat;
+  box-shadow: inset -5px 0 0 var(--sheet), inset -7px 0 0 var(--line);
+}
+
+.fade__leaf::after {
+  right: auto;
+  left: 100%;
+  transform: scaleX(-1);
+}
+
+.is-out .fade__leaf {
+  animation: turn-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.is-open .fade__leaf {
+  animation: turn-out 0.5s cubic-bezier(0.5, 0, 0.3, 1) both;
 }
 
 @keyframes fade-dusk {
@@ -61,5 +122,25 @@
 
   to {
     opacity: 0;
+  }
+}
+
+@keyframes turn-in {
+  from {
+    transform: translateX(var(--in)) skewX(var(--skew));
+  }
+
+  to {
+    transform: translateX(0) skewX(var(--skew));
+  }
+}
+
+@keyframes turn-out {
+  from {
+    transform: translateX(0) skewX(var(--skew));
+  }
+
+  to {
+    transform: translateX(var(--out)) skewX(var(--skew));
   }
 }

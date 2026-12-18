@@ -1,4 +1,4 @@
-.fade:not(.is-lit) > :not(.fade__veil) {
+.fade--star:not(.is-lit) > :not(.fade__veil) {
   display: none;
 }
 

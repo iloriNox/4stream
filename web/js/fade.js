@@ -22,11 +22,21 @@
     for (const k in vars) el.style.setProperty('--' + k, vars[k]);
   }
 
-  function veil(kind) {
+  function veil(kind, dark) {
     const box = document.createElement('div');
-    box.className = 'fade fade--' + kind;
+    box.className = 'fade fade--' + kind + (dark ? ' fade--night' : '');
     box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = '<i class="fade__veil"></i>';
+    box.innerHTML = '<i class="fade__' + (kind === 'turn' ? 'leaf' : 'veil') + '"></i>';
+    return box;
+  }
+
+  function home(u) {
+    return /^\/(index(\.html)?)?$/.test(u.pathname);
+  }
+
+  function leaf(dark) {
+    const box = veil('turn', dark);
+    if (dark) box.classList.add('is-back');
     return box;
   }
 
@@ -106,11 +116,19 @@
 
   function open(box, wait) {
     if (!box.isConnected || box.classList.contains('is-open')) return;
-    box.classList.add('is-open');
-    setTimeout(function () {
+    const leaf = box.querySelector('.fade__leaf');
+    const end = function () {
+      if (!box.isConnected) return;
       box.remove();
       root.classList.remove('is-fading');
-    }, Math.max(wait, (box.until || 0) - now() + 100));
+    };
+    box.classList.add('is-open');
+    root.classList.remove('is-dark');
+    if (!leaf) return setTimeout(end, Math.max(wait, (box.until || 0) - now() + 100));
+    leaf.addEventListener('animationend', function (event) {
+      if (event.animationName === 'turn-out') end();
+    });
+    setTimeout(end, wait + 1000);
   }
 
   function whenReady(show, from, soon, late, busy) {
@@ -140,9 +158,17 @@
 
   function leave(url, link) {
     const lit = link.getAttribute('data-fade') === 'star';
+    const dark = home(url);
     const p = { at: now() };
     const hint = document.createElement('link');
     let box = null;
+    let left = false;
+    const go = function () {
+      if (left) return;
+      left = true;
+      if (dark) root.classList.add('is-dark');
+      location.href = url.href;
+    };
     if (lit) {
       const spot = link.querySelector('[data-fade-spot]');
       const r = spot ? spot.getBoundingClientRect() : null;
@@ -155,7 +181,8 @@
       box = star(p);
       box.classList.add('is-lit');
     } else {
-      box = veil('plain');
+      box = leaf(dark);
+      box.firstChild.addEventListener('animationend', go);
     }
     busy = true;
     try {
@@ -165,11 +192,9 @@
     if (innerWidth > root.clientWidth) root.classList.add('is-fading');
     root.append(box);
     hint.rel = 'prefetch';
-    hint.href = url;
+    hint.href = url.href;
     document.head.append(hint);
-    setTimeout(function () {
-      location.href = url;
-    }, lit ? 560 : 360);
+    setTimeout(go, lit ? 560 : 600);
     guard = setTimeout(function () {
       busy = false;
       try {
@@ -183,11 +208,11 @@
     return root.classList.contains('is-warming');
   }
 
-  function plain() {
-    const box = veil('plain');
+  function turn() {
+    const box = leaf(home(location));
     cover(box);
     whenReady(function () {
-      open(box, 700);
+      open(box, 600);
     }, now(), 0, 1500, warming);
   }
 
@@ -199,7 +224,7 @@
     } catch (e) {}
     if (!p || !(now() - p.at < 4000)) return dawn();
     if (calm.matches) return;
-    if (!p.star) return plain();
+    if (!p.star) return turn();
     const box = star(p);
     const runs = function () {
       return box.getAnimations ? box.getAnimations({ subtree: true }).filter(function (run) {
@@ -226,7 +251,7 @@
   function dawn() {
     const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     if (calm.matches || document.visibilityState === 'hidden' || (nav && nav.type === 'back_forward')) return;
-    const box = veil('dawn');
+    const box = veil('dawn', home(location));
     cover(box);
     requestAnimationFrame(function () {
       whenReady(function () {
@@ -244,7 +269,7 @@
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin || !/(\.html|\/[^./]*)$/.test(url.pathname) || page(url) === page(location)) return;
     event.preventDefault();
-    leave(url.href, link);
+    leave(url, link);
   });
 
   addEventListener('pageshow', function (event) {
