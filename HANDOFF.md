@@ -1144,3 +1144,32 @@ nước như bìa, không chỉ một dải tranh. Làm thử ở Library trư�
 - Muốn bật tranh cho trang khác: thêm `data-scene="<tên>"` vào `<body>` và một dòng `--scene` trong `css/app.css`.
   Tranh tạo bằng script `scene.py` trong thư mục thiết kế (`Design/3-Storybook/_src/`).
 
+## Cả web nền đêm, vật thể vẽ tay theo từng trang · iloriNox · 2026-12-18
+
+Nhóm xem bản thử Library nền bình minh và không ưng: web chỉ làm về đêm (nền tối, huyền bí Ả Rập), tranh còn sơ
+sài, chữ đặt trên mảnh giấy da trông rời rạc. Trang chủ là chuẩn thẩm mỹ cho mọi trang. Bỏ bản thử bình minh
+(`img/scene/`, mảnh giấy da) và làm lại như sau.
+
+- Mọi trang con dùng nền của trang chủ: trời đêm màu nước `img/home/sky.webp` và sao `img/home/stars.svg`, đặt ở lớp
+  cố định `body::before`, phủ thêm một lớp đêm mờ dần xuống dưới để chữ luôn rõ. Chữ màu kem, chữ phụ tím nhạt.
+- Bộ màu trong `css/app.css` đổi sang đêm: `--paper` là nền tối, `--ink` là chữ kem, `--gold` và `--glow` giữ nguyên,
+  thêm `--plum` (nền nút chính). Khung vẽ tay (`img/ink/*.svg`) vẽ lại bằng nét vàng kim. Nền bảng, ô số liệu và tab
+  là màu nước tối (`img/wash/tile-*.webp`). Nút chính nền tím thẫm viền vàng; nút đang chọn tô vàng kim.
+- Logo ở thanh trên dùng bản sao đêm (có quầng sáng). Hình chương của Studio, Dashboard, 404 vẽ lại bằng nét vàng.
+- Library: rương kho báu đầy vàng, vương miện, cốc vàng, đá quý và chuỗi ngọc trai (`img/treasure/chest.webp`), thảm
+  thần bay lượn phía trên, đồng tiền vàng lơ lửng quanh rương và ở các góc khung trang; mỗi đồng tiền lóe sáng
+  khoảng 5 giây một lần (`img/treasure/coin.webp`, `glint.svg`).
+- History: quyển sổ phép trang tím thẳm, chữ và biểu tượng vàng kim, mép trang mạ vàng (`img/treasure/tome.webp`),
+  quầng sáng phía sau và tia lấp lánh vàng, tím bay lên từ trang sách.
+- Watch: mười hai ngọn đèn trời phát sáng vàng ấm trôi chậm từ dưới lên sau nội dung, mỗi ngọn một cỡ, một tốc độ
+  (`img/treasure/lantern.webp`). Trên điện thoại còn sáu ngọn. Máy bật giảm chuyển động thì không hiện đèn.
+- Khung video nhỏ (thẻ trong Library, History, Up next; không phải trình phát chính): rê chuột hoặc Tab tới thì cây
+  đèn thần hiện ra ở góc trái dưới trong làn khói xanh tím, thổi một hơi khói lên video rồi khung video sáng viền
+  vàng, quầng tím (`img/treasure/genie-lamp.webp`, `mist.webp`). Không hiện trên máy không có chuột và màn hình hẹp.
+- Nút, chip và link trên thanh trên: rê chuột hoặc Tab tới thì vài ngôi sao nhỏ thưa lấp lánh quanh mép nút.
+- Mọi chuyển động chỉ đổi opacity và transform; đo trên Chrome headless: chuyển trang, cuộn Library, cuộn Watch, mở
+  menu chất lượng có 3 khung trễ (trước đó 4).
+- Hình vẽ tạo bằng script `treasure.py` trong thư mục thiết kế (`Design/3-Storybook/_src/`).
+- Đã kiểm tra: 8 trang, 8 cỡ màn hình, Chromium và WebKit: chữ tương phản tối thiểu 4,5:1 với nền đêm, không cuộn
+  ngang, không gì đè lên nét khung trang; nét khung vàng liền ở các tỉ lệ màn hình.
+

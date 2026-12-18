@@ -85,6 +85,9 @@ export function card({ href, title, meta, image, badge, live, progress, mark }) 
     frame.append(bar);
   }
   thumb.append(frame);
+  const genie = el('i', 'genie');
+  genie.setAttribute('aria-hidden', 'true');
+  thumb.append(genie);
   if (live) thumb.append(el('span', 'badge badge-live', 'Live'));
   if (badge) thumb.append(el('span', 'badge duration', badge));
   const body = el('div', 'card-body');

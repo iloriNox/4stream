@@ -10,7 +10,7 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 
 | File JS | id / bộ chọn |
 |---|---|
-| ui.js | .toast, use (icon SVG dạng `<use>`) |
+| ui.js | .toast, use (icon SVG dạng `<use>`); hàm `card()` thêm `i.genie` (đèn thần khi rê chuột) vào mỗi `.thumb` |
 | health.js | main |
 | fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`: `fade--turn` (lật trang khi chuyển trang thường), `fade--dawn` (mở trang), `fade--star` (chỉ link có `data-fade="star"`), thêm `fade--night` khi trang đích hoặc trang đang mở là trang chủ; bên trong `fade--turn` là tờ giấy `.fade__leaf`, các kiểu khác là màn `.fade__veil`, riêng `fade--star` có thêm các lớp của ngôi sao (`.fade__mist`, `.fade__ring`, `.fade__halo`, `.fade__dust`, `.fade__body`, `.fade__ray`, `.fade__orbit` với `.fade__glint`, `.fade__core`, `.fade__flare`, `.fade__spark`); đọc `[data-fade-spot]` trong link để đặt tâm ngôi sao; class `is-out`, `is-lit`, `is-open`, `is-back` trên div đó, class `is-fading` và `is-dark` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
 
@@ -137,19 +137,25 @@ ladder-rows, add-level, preset, codec, vod-rows, upload-form, file, upload-bar, 
 rename-input, qr-dialog, qr-box, qr-title, confirm, confirm-text, confirm-ok, password-form, pw-current,
 pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
 
+## Trang trí theo trang (chỉ CSS, không có id)
+
+- Library: `.hoard` trong `.chapter` (rương `.hoard__chest`, thảm `.hoard__carpet`, đồng tiền `.coin.c1`…`.c5`),
+  `.drift` đầu `main` (đồng tiền `.c6`…`.c9`).
+- History: `.tome` trong `.chapter` (sách `.tome__book`, tia lấp lánh `.spell.p1`…`.p8`, thêm `.v` là tia tím).
+- Watch: `.lanterns` ngay đầu `<body>` (đèn trời `.lantern.l1`…`.l12`).
+- Mọi thẻ video: `.genie` trong `.thumb`, hiện khi `a.card` được rê chuột hoặc Tab tới.
+
 ## Quy tắc khi làm lại
 
 - Không thêm `<script>` nội tuyến hay thuộc tính `style=""` trong HTML: CSP chỉ cho
   `script-src 'self'` và `style-src 'self'`.
 - Trang mới: thêm `css/fade.css` và `js/fade.js` vào `<head>` như các trang khác để có hiệu ứng chuyển trang.
 - Text hiển thị vẫn bằng tiếng Anh; nút chỉ có icon phải có `aria-label`.
-- Giao diện truyện tranh: trang chủ là bìa đêm, các trang con là giấy trắng ngà, nét mực tím đen, màu là lớp màu
-  nước dưới nét mực. Màu lấy từ biến trong `css/app.css` (`--paper`, `--ink`, `--pencil`, `--violet`, `--ochre`,
-  `--madder`, `--gold`, `--glow`...), không viết mã màu trực tiếp trong trang con. Vàng chỉ dành cho thứ đang live.
+- Giao diện truyện tranh đêm: mọi trang dùng nền trời đêm của trang chủ, nét vẽ vàng kim, màu là lớp màu nước. Màu lấy từ biến trong `css/app.css` (`--paper`, `--ink`, `--pencil`, `--violet`, `--ochre`,
+  `--madder`, `--gold`, `--glow`...), không viết mã màu trực tiếp trong trang con. Vàng kim là màu chủ đạo của vật thể và nút đang chọn.
 - Khung vẽ tay là `border-image` lấy từ `img/ink/*.svg` qua các biến `--f-*` (ví dụ `--f-box`, `--f-tab`); nền màu
-  nước là ảnh `img/wash/*.webp`. Đầu mỗi trang con (trừ trang xem video) có `.chapter` với một hình vẽ trong `img/spots/` (Library hang
-  báu vật, History quyển sách, Studio cây đèn, Dashboard và admin la bàn sao, 404 tờ giấy rời); thuộc tính
-  `data-wash` trên `<main>` chọn màu nước của trang (violet, ochre, madder; `gold` chỉ dùng cho thứ đang live). Ảnh và khung đều tạo bằng script trong
+  nước là ảnh `img/wash/*.webp`. Đầu mỗi trang con (trừ trang xem video) có `.chapter` với hình vẽ: Library rương báu, History sổ phép
+  (`img/treasure/`), Studio cây đèn, Dashboard và admin la bàn sao, 404 tờ giấy rời (`img/spots/`). Ảnh và khung đều tạo bằng script trong
   `Design/3-Storybook/_src/`.
 - Chữ tiêu đề và nút: Shantell Sans; chữ thường: Alegreya Sans (đều tự host trong `fonts/`).
 - Không hiện khóa kênh, passphrase SRT hay QR Larix khi chưa bấm Hiện.
