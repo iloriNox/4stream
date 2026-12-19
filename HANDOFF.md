@@ -1233,3 +1233,11 @@ Nhóm góp ý sau khi xem bản đêm đầu tiên, kèm ảnh mẫu (đèn th�
 - Library: thảm thần bay ngay trên hàng nút lọc (All, Live recordings, Uploads, Search), căn giữa, lơ lửng và uốn
   lượn tại chỗ, rơi bụi sao lấp lánh; rương châu báu căn giữa theo hàng với khối chữ Library bên phải.
 
+## Đêm, vòng 5: bụi sao trên nút và thảm thần · iloriNox · 2026-12-19
+
+- Nút bấm: mỗi lần rê chuột hoặc Tab vào, bụi sao hiện một lần duy nhất rồi tắt (không nháy lặp, kể cả khi giữ
+  chuột). Còn 4 hạt (trước 8), đặt ngẫu nhiên quanh mép nút mỗi lần rê vào, cỡ hạt ngẫu nhiên, bốn cạnh được xáo
+  để không dồn một phía (`js/sparkle.js` đặt biến `--k0x`…`--k3s`, gắn class `is-twinkle` để chạy lại hoạt ảnh).
+- Library: thảm thần uốn lượn như làn sóng: ảnh thảm chia thành 32 dải dọc (`.cloth .w0`…`.w31`), mỗi dải nhấp
+  nhô lệch pha 0,055 giây nên sóng chạy dọc tấm thảm; vẫn lơ lửng và rơi bụi sao.
+

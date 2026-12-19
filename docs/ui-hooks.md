@@ -13,6 +13,7 @@ Kiểm tra sau khi sửa: `bash scripts/check.sh g10`, rồi mở từng trang x
 | ui.js | .toast, use (icon SVG dạng `<use>`); hàm `card()` thêm `i.genie` (đèn thần khi rê chuột) vào mỗi `.thumb` |
 | dust.js | không dùng id; chèn `div.dust` (bụi sao lấp lánh) vào đầu body |
 | city.js | không dùng id; chèn `div.city` (thành phố đêm: cung điện, đèn cửa sổ, hồ, cồn cát, sao băng) vào đầu body |
+| sparkle.js | không dùng id; khi rê chuột hoặc Tab vào `.btn`, `.chip`, `.icon-btn`, `.nav a` thì đặt biến `--k0x`…`--k3s` và gắn class `is-twinkle` (bụi sao một lần) |
 | health.js | main |
 | fade.js | không dùng id; bắt click vào thẻ `a` (listener trên window), chèn `div.fade` vào `<html>`: `fade--turn` (lật trang khi chuyển trang thường), `fade--dawn` (mở trang), `fade--star` (chỉ link có `data-fade="star"`), thêm `fade--night` khi trang đích hoặc trang đang mở là trang chủ; bên trong `fade--turn` là tờ giấy `.fade__leaf`, các kiểu khác là màn `.fade__veil`, riêng `fade--star` có thêm các lớp của ngôi sao (`.fade__mist`, `.fade__ring`, `.fade__halo`, `.fade__dust`, `.fade__body`, `.fade__ray`, `.fade__orbit` với `.fade__glint`, `.fade__core`, `.fade__flare`, `.fade__spark`); đọc `[data-fade-spot]` trong link để đặt tâm ngôi sao; class `is-out`, `is-lit`, `is-open`, `is-back` trên div đó, class `is-fading` và `is-dark` trên `<html>`, đọc class `is-warming` trên `<html>`, sessionStorage `fade` |
 
@@ -142,7 +143,7 @@ pw-next, pw-again, log-file, log-level, log-follow, log-refresh, log-view.
 
 ## Trang trí theo trang (chỉ CSS, không có id)
 
-- Library: `.hoard` trong `.chapter` (rương `.hoard__chest`, đồng tiền `.coin.c1`…`.c5`), thảm bay `.flyer` (kèm bụi
+- Library: `.hoard` trong `.chapter` (rương `.hoard__chest`, đồng tiền `.coin.c1`…`.c5`), thảm bay `.flyer` (32 dải `.cloth .w0`…`.w31`, bụi
   rơi `.fall`) trong `.filters`,
   `.drift` đầu `main` (đồng tiền `.c6`…`.c9`).
 - History: `.tome` trong `.chapter` (sách `.tome__book`, tia lấp lánh `.spell.p1`…`.p8`, thêm `.v` là tia tím).
