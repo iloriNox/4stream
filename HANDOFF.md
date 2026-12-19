@@ -1240,4 +1240,4 @@ Nhóm góp ý sau khi xem bản đêm đầu tiên, kèm ảnh mẫu (đèn th�
   để không dồn một phía (`js/sparkle.js` đặt biến `--k0x`…`--k3s`, gắn class `is-twinkle` để chạy lại hoạt ảnh).
 - Library: thảm thần uốn lượn như làn sóng: ảnh thảm chia thành 32 dải dọc (`.cloth .w0`…`.w31`), mỗi dải nhấp
   nhô lệch pha 0,055 giây nên sóng chạy dọc tấm thảm; vẫn lơ lửng và rơi bụi sao.
-
+- Rê chuột vào khung video nhỏ: bụi sao quanh đèn thần cũng chỉ hiện một lần rồi tắt (trước đây lặp mãi khi giữ chuột).
