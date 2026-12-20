@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const { fail, readJson } = require('./http.js');
 const vod = require('./vod.js');
 
-const LIMITS = { file: 2e8, count: 5, bytes: 1e9 };
+const LIMITS = { file: 4e9, count: 5, bytes: 4e9 };
 const ALL_GUESTS = 1e10;
 const sum = (list) => list.reduce((n, v) => n + (v.bytes || 0), 0);
 
@@ -22,7 +22,7 @@ const check = (guest) => (total) => {
   const u = usage(guest);
   if (u.count >= LIMITS.count) throw fail(403, 'You can keep 5 videos. Delete one to upload another.');
   if (u.bytes + total > LIMITS.bytes) {
-    throw fail(413, `You have ${Math.floor((LIMITS.bytes - u.bytes) / 1e6)} MB left of 1 GB. Delete a video or pick a `
+    throw fail(413, `You have ${Math.floor((LIMITS.bytes - u.bytes) / 1e6)} MB left of ${LIMITS.bytes / 1e9} GB. Delete a video or pick a `
       + 'smaller file.');
   }
   if (u.all + total > ALL_GUESTS) throw fail(507, 'Guest uploads are full right now. Try again later.');

@@ -13,7 +13,7 @@ Facebook, Twitch, và một trang quản trị để vận hành toàn bộ. Nh�
 | Xem live bản MPEG-DASH | `/watch.html?c=main&p=dash` |
 | Xem VOD, nhớ chỗ đang xem | `/watch.html?v=vod-sample` |
 | Thư viện bản ghi và video tải lên; mục **Uploads** có nút tải lên, hai thanh hạn mức và video của bạn | `/library.html` |
-| Tải video lên không cần khóa ngay trong Library: 200 MB một file, mỗi trình duyệt 5 video và 1 GB | `/library.html#uploads` |
+| Tải video lên không cần khóa ngay trong Library: 4 GB một file, mỗi trình duyệt 5 video và 4 GB | `/library.html#uploads` |
 | Lịch sử xem | `/history.html` |
 | Studio của người phát, mở bằng khóa kênh: phát camera, nối OBS, ghi hình, tải video lên, restream, chat | `/studio.html` |
 | Thống kê luồng (bitrate, fps, độ phân giải, số người xem) | `/dashboard.html` |
@@ -99,7 +99,7 @@ Sai khóa thì bị từ chối. Mỗi kênh chỉ nhận một nguồn phát c�
 - Người xem không cần khóa: mục **Uploads** trong Library (`/library.html#uploads`; địa chỉ cũ `/upload.html` tự
   chuyển về đây). Bấm **Upload a video**, chọn file là tải lên ngay; thẻ video hiện phần trăm và nút **Cancel**, rồi
   **Converting**, **Processing**, **Ready** ngay trong mục này. Hai thanh hạn mức cho biết số video và dung lượng đã
-  dùng. Mỗi file tối đa 200 MB, mỗi trình duyệt giữ tối đa 5 video và 1 GB, một file một lúc; xóa bớt video thì tải
+  dùng. Mỗi file tối đa 4 GB, mỗi trình duyệt giữ tối đa 5 video và 4 GB, một file một lúc; xóa bớt video thì tải
   thêm được. Trình duyệt tạo một mã khách ngẫu nhiên (localStorage `4s-guest`) và gửi trong header `X-Guest-Id`;
   server chỉ lưu bản băm SHA-256 của mã nên `/api/vod` không lộ ai đã tải. Video của mọi khách cộng lại tối đa 10 GB
   để ổ VM còn chỗ cho ghi hình. Video hiện nhãn **Guest upload**; admin xóa được ở tab Videos.

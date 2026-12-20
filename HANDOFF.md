@@ -1241,3 +1241,12 @@ Nhóm góp ý sau khi xem bản đêm đầu tiên, kèm ảnh mẫu (đèn th�
 - Library: thảm thần uốn lượn như làn sóng: ảnh thảm chia thành 32 dải dọc (`.cloth .w0`…`.w31`), mỗi dải nhấp
   nhô lệch pha 0,055 giây nên sóng chạy dọc tấm thảm; vẫn lơ lửng và rơi bụi sao.
 - Rê chuột vào khung video nhỏ: bụi sao quanh đèn thần cũng chỉ hiện một lần rồi tắt (trước đây lặp mãi khi giữ chuột).
+
+## Nâng giới hạn tải lên cho khách · iloriNox · 2026-12-20
+
+Nhóm cần thử video 1440p khoảng 800 MB. Tải lên kiểu khách (không cần khóa) nâng từ 200 MB lên 4 GB mỗi file và từ
+1 GB lên 4 GB mỗi trình duyệt, bằng giới hạn sẵn có của tải lên bằng khóa kênh và của nginx (`client_max_body_size
+4g`). Tổng của mọi khách giữ 10 GB để không làm đầy đĩa; máy chủ vẫn từ chối khi đĩa trống ít hơn ba lần cỡ file.
+Thang chuyển mã có sẵn mức 1440p nên video 1440p ra đủ các mức 1440p đến 144p. check.sh g10 kiểm tra file quá 4 GB
+bị trả 413.
+

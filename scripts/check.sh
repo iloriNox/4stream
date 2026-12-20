@@ -92,7 +92,7 @@ studio()   { curl -s -o /dev/null -w '%{http_code}' -H "X-Stream-Key: $1" localh
 chat_name() { post /api/chat '{"c":"test","name":"Admin","text":"check"}'; }
 guest()    { curl -s -H "X-Guest-Id: $GID" "${@:2}" "localhost/api/guest/$1"; }
 guest_big() { GID=$(openssl rand -hex 16) guest upload -o /dev/null -w '%{http_code}' -m 5 -X POST \
-              -H 'Content-Length: 200000001'; }
+              -H 'Content-Length: 4000000001'; }
 guest_flow() { GID=$(openssl rand -hex 16)
   local id; id=$(guest 'upload?name=check-guest.mp4' -X POST --data-binary nope | cut -d'"' -f4)
   [ -n "$id" ] && guest me | grep -q '"count":1' && ! curl -s localhost/api/vod | grep -q '"guest":"' &&
@@ -117,7 +117,7 @@ g9() { ok "VOD API JSON"            "curl -sf localhost/api/vod | head -c 1 | gr
        ok "Library upload panel"    "curl -s localhost/library.html | grep -q upload-pick"
        ok "Upload page to Library"  "curl -sf localhost/upload.html | grep -q library.html#uploads"
        ok "Guest needs an id (400)" "curl -s -o /dev/null -w '%{http_code}' localhost/api/guest/me | grep -qx 400"
-       ok "Guest file 200 MB max"   "guest_big | grep -qx 413"
+       ok "Guest file 4 GB max"     "guest_big | grep -qx 413"
        ok "Guest upload and delete" "guest_flow"
        ok "Studio wrong key 403"    "studio wrong | grep -qx 403"
        ok "Studio opens with key"   "studio \$(bash scripts/key.sh test) | grep -qx 200"
