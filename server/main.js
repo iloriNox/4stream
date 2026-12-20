@@ -76,6 +76,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on('upgrade', rtmpws.bridge);
+server.requestTimeout = 0;
 server.listen(8090, '127.0.0.1', () => log.info('server.start', { port: 8090 }));
 
 auth.ensurePassword();

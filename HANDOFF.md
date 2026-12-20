@@ -1249,4 +1249,4 @@ Nhóm cần thử video 1440p khoảng 800 MB. Tải lên kiểu khách (không 
 4g`). Tổng của mọi khách giữ 10 GB để không làm đầy đĩa; máy chủ vẫn từ chối khi đĩa trống ít hơn ba lần cỡ file.
 Thang chuyển mã có sẵn mức 1440p nên video 1440p ra đủ các mức 1440p đến 144p. check.sh g10 kiểm tra file quá 4 GB
 bị trả 413.
-
+- Sửa lỗi 408 khi tải file lớn: Node 24 mặc định ngắt mọi yêu cầu quá 5 phút (requestTimeout 300 giây); server/main.js đặt server.requestTimeout = 0. Nginx vẫn ngắt kết nối ngừng gửi quá 60 giây. Thử trên dev VM: tải lên chậm 350 giây thành công.
