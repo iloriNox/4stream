@@ -36,7 +36,7 @@ Không dùng framework. Phần streaming (player HLS và DASH, thuật toán ABR
 ## Yêu cầu máy chủ
 
 - Ubuntu Server 24.04 LTS, 2 vCPU trở lên, 4 GB RAM, 20 GB ổ đĩa.
-- Mở cổng 22, 80, 443, 1935 (TCP) và 9000 (UDP, cho SRT).
+- Mở cổng 22, 80, 443, 1935 (TCP), 9000–9002 (UDP, phát SRT) và 9100–9102 (UDP, xem SRT; cổng xem = cổng phát + 100).
 - Tài khoản có quyền `sudo`.
 
 ## Cài đặt bằng một lệnh
@@ -89,7 +89,9 @@ dạng băm scrypt. Sai 5 lần thì khóa 5 phút. Mỗi lần đăng nhập d�
 | OBS | Settings → Stream: Server `rtmp://<IP>/live`, Stream Key lấy ở tab Channels (hoặc `bash scripts/key.sh main`) |
 | Larix trên điện thoại | Tab Channels → **Larix QR**, quét bằng camera điện thoại |
 | SRT (OBS, Larix) | `srt://<IP>:9000?mode=caller&passphrase=<passphrase>&pbkeylen=16`, passphrase ở tab SRT |
-| Trình duyệt | Mở `/studio.html` trên link HTTPS, dán khóa kênh `phone`, Go live → This browser, chọn camera hoặc màn hình |
+| Trình duyệt | Mở `/studio.html` trên link HTTPS, dán khóa kênh `phone`, Go live → This browser, chọn camera, màn hình hoặc Screen + camera (camera nằm góc dưới bên phải, bật tắt từng nguồn khi đang live) |
+
+Xem qua SRT: trên trang xem một kênh đang live, bấm **SRT** để lấy link `srt://<IP>:<cổng SRT của kênh + 100>`, mở bằng VLC (Media → Open Network Stream) hoặc `ffplay`. Mỗi kênh một người xem SRT cùng lúc.
 | Không có camera | `bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 60` phát hình thử 60 giây vào kênh `test` |
 
 Sai khóa thì bị từ chối. Mỗi kênh chỉ nhận một nguồn phát cùng lúc.

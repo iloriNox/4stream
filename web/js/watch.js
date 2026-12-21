@@ -7,7 +7,7 @@ import { ORIGIN, VOD_MEDIA } from '../config.js';
 import { guard } from './health.js';
 import { setupControls } from './controls.js';
 import { startChat } from './chat.js';
-import { setupShare } from './share.js';
+import { copy, setupShare } from './share.js';
 import { resumePos, track } from './history.js';
 import { $, ago, clock, getJson, item, kindOf, vodCard, vodTitle } from './ui.js';
 
@@ -53,6 +53,28 @@ $('mode').replaceChildren(...protocols.map(([text, value, hint]) => {
   return link;
 }));
 $('mode-hint').textContent = protocols.find(([text]) => text === format)[2];
+
+async function openSrt() {
+  const stats = await getJson('/api/stats').catch(() => null);
+  const port = stats?.streams.find((x) => x.name === channel)?.srtPort;
+  $('srt-url').value = port ? `srt://${host}:${port}` : '';
+  $('srt-note').textContent = port ? 'Browsers cannot play SRT. Open this link in VLC or ffplay.'
+    : `SRT opens when channel ${channel} is live. Try again once the stream starts.`;
+  $('copy-srt').disabled = !port;
+  $('srt-dialog').showModal();
+}
+
+if (channel) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chip';
+  button.textContent = 'SRT';
+  button.title = 'SRT: about 1 second behind. Plays in VLC or ffplay, not in the browser.';
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.addEventListener('click', openSrt);
+  $('mode').append(button);
+  $('copy-srt').addEventListener('click', () => copy($('srt-url').value, 'SRT link'));
+}
 
 function setStatus(state, text) {
   status.dataset.state = state;
@@ -171,6 +193,8 @@ const press = (box, value) => {
 const quality = $('quality');
 const markLevel = () => {
   press(quality, player.auto ? -1 : player.want);
+  const auto = quality.querySelector('[data-value="-1"]');
+  if (auto) auto.textContent = player.auto ? `Auto (${name(player.level)})` : 'Auto';
   $('q-label').textContent = player.auto ? `Auto ${name(player.level)}` : name(player.want);
 };
 const pickLevel = (value) => {
@@ -190,11 +214,7 @@ player.addEventListener('levels', () => {
   $('quality-btn').parentElement.hidden = !show;
   markLevel();
 });
-player.addEventListener('level', () => {
-  const auto = quality.querySelector('[data-value="-1"]');
-  if (auto) auto.textContent = `Auto (${name(player.level)})`;
-  markLevel();
-});
+player.addEventListener('level', markLevel);
 
 const log = $('log');
 const notes = [];

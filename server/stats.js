@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const events = require('./events.js');
+const { watchPort } = require('./srt.js');
 
 const tag = (xml, name) => (xml.match(new RegExp(`<${name}>([^<]*)</${name}>`)) || [])[1];
 const beacons = new Map();
@@ -20,6 +21,7 @@ async function getStreams() {
     codec: tag(s, 'codec'),
     viewers: countViewers(tag(s, 'name')),
     watching: events.count(tag(s, 'name')),
+    srtPort: watchPort(tag(s, 'name')),
     ready: fs.existsSync(`/srv/4stream/hls/${tag(s, 'name')}/master.m3u8`),
   }));
 }

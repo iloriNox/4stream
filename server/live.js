@@ -7,6 +7,7 @@ const { getStreams } = require('./stats.js');
 const { setState, setRec } = require('./events.js');
 const { fail } = require('./http.js');
 const log = require('./logger.js');
+const { watchSrt, unwatchSrt } = require('./srt.js');
 
 const dirs = (channel) => [`/srv/4stream/hls/${channel}`, `/srv/4stream/dash/${channel}`];
 const live = new Set();
@@ -41,6 +42,7 @@ function startLadder(channel, source) {
     setTimeout(() => live.has(channel) && !jobs.has(channel) && startLadder(channel, source), 2000);
   });
   jobs.set(channel, job);
+  watchSrt(channel);
   sessions.set(channel, session);
   log.info('ladder.start', { channel, session, source, levels: list.map((l) => l.name + (l.copy ? ' copy' : '')) });
   announce(channel, session);
@@ -65,6 +67,7 @@ async function announce(channel, session) {
 
 function stopLadder(channel) {
   live.delete(channel);
+  unwatchSrt(channel);
   recording.delete(channel);
   setState(channel, false);
   setRec(channel, false);

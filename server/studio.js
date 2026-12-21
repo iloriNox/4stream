@@ -86,7 +86,7 @@ const routes = {
   'POST /api/studio/recording': async (name, req) => live.record(name, Boolean((await readJson(req)).on)),
   'POST /api/studio/restream': async (name, req) => saveRestream(name, await readJson(req)),
   'POST /api/studio/upload': (name, req, url) => vod.upload(req, url.searchParams.get('name'),
-    { limit: 2e9, channel: name }),
+    { limit: 4e9, channel: name }),
   'POST /api/studio/videos/rename': async (name, req) => {
     const body = await readJson(req);
     ownVideo(name, body.id);

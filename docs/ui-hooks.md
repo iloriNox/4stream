@@ -92,6 +92,7 @@ id, chỉ dùng class và thuộc tính `data-`:
 - chat.js: chat, chat-form, chat-name, chat-text, chat-state, messages; mỗi tin là `li[data-id]`, tên chủ kênh
   là `strong.owner`.
 - share.js: share, share-dialog, share-url, copy-url, native-share, qr, qr-btn, rtmp-url, copy-rtmp.
+- Xem qua SRT (watch.js, chỉ trang kênh): nút `#mode button.chip` chữ SRT, srt-dialog, srt-note, srt-url, copy-srt.
 
 Lưu ý khi làm lại: `#chat-state` đang nằm cùng hàng với tiêu đề `#chat-title` ("Live chat"); thông báo dài
 (ví dụ lý do bị cấm chat) ép tiêu đề xuống dòng. Nên tách `#chat-state` ra một dòng riêng dưới ô nhập.
@@ -105,7 +106,7 @@ Lưu ý khi làm lại: `#chat-state` đang nằm cùng hàng với tiêu đề 
   copy-server, larix-qr (QR chứa khóa, không chụp màn hình).
 - obs.js: obs-form, obs-server, obs-port, obs-key, obs-pass, obs-connect, obs-start, obs-stop.
 - camera.js: cam-form, `input[name="source"]`, preview, preview-empty, preview-text, go, stop, on-air, cam-msg,
-  s-bytes, s-chunks, s-net, s-time.
+  s-bytes, s-chunks, s-net, s-time, cam-toggle, screen-toggle (chỉ hiện với nguồn Screen + camera).
 - Ghi hình: rec-auto, rec-start, rec-stop, rec-state, rec-badge.
 - Video: upload-form, upload-file, upload-send, upload-bar, video-list. Địa chỉ có `#videos` thì mở sẵn tab này.
 - Restream: dest-list (mỗi dòng có `data-dest`).

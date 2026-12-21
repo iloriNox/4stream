@@ -154,12 +154,15 @@
                   <label><input type="radio" name="source" value="user" checked>Front camera</label>
                   <label><input type="radio" name="source" value="environment">Back camera</label>
                   <label><input type="radio" name="source" value="screen">Screen</label>
+                  <label><input type="radio" name="source" value="mix">Screen + camera</label>
                 </div>
               </fieldset>
               <div class="actions">
                 <button class="btn btn-gold" id="go" type="submit">
                   <svg class="i" aria-hidden="true"><use href="img/icons.svg#video"/></svg>Go live
                 </button>
+                <button class="btn btn-ghost" id="cam-toggle" type="button" hidden>Turn camera off</button>
+                <button class="btn btn-ghost" id="screen-toggle" type="button" hidden>Stop sharing screen</button>
                 <button class="btn btn-ghost btn-danger" id="stop" type="button" hidden>
                   <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>Stop
                 </button>
@@ -296,7 +299,7 @@
       <section class="tab-panel" id="videos" role="tabpanel" aria-labelledby="tab-videos" hidden>
         <form class="panel form" id="upload-form">
           <h2>Upload a video</h2>
-          <p class="muted">MP4, MOV, MKV or WebM up to 2 GB. One file at a time. It plays in all qualities after
+          <p class="muted">MP4, MOV, MKV or WebM up to 4 GB. One file at a time. It plays in all qualities after
             processing.</p>
           <div class="copy-row">
             <input id="upload-file" type="file" accept="video/*" aria-label="Video file" required>

@@ -343,7 +343,7 @@ Việc tiếp: cập nhật PDF hướng dẫn và Tong-ket-G0-G10.pdf sang tên
 - Live HLS đoạn 1 giây (TARGETDURATION:1 ở các mức mã hoá). Player tính độ trễ theo đoạn dài nhất trong thang: delay = max(5, 2 × target lớn nhất + 2), tức 6 giây khi có mức copy 2 giây, 5 giây khi mọi mức 1 giây; điểm bắt đầu chọn theo thời gian (đoạn cuối cùng có start ≤ cạnh live − delay).
 - ABR live: ngưỡng hoảng 0,5 giây đệm (VOD vẫn 2 giây), chỉ lên mức khi đệm ≥ max(2 × ngưỡng, delay − 2) và đã qua 10 giây từ lần xuống gần nhất.
 - Kiểm tra mạng trên trang xem: Thật, Yếu 0,5 Mbps, Vừa 3 Mbps, Mạnh 25 Mbps (netsim phía server, có chú thích khi rê chuột).
-- Studio (web/studio.html, web/js/studio.js, server/studio.js): người phát mở bằng khóa kênh (header X-Stream-Key, không cookie). Có: hướng dẫn nhanh và nút Go live; cách nối OBS (RTMP, RTMPS, SRT) với nút chép, khóa và passphrase SRT ẩn cho tới khi bấm Hiện; phát bằng camera ngay trên trình duyệt; bật/tắt ghi hình tự động và ghi ngay; tải video lên (tối đa 2 GB, thanh tiến độ, trạng thái chuyển mã); đổi tên, xoá video của chính kênh; restream lên YouTube, Facebook, Twitch hoặc RTMP tuỳ chọn, mỗi kênh một bộ khóa riêng; chat của chủ kênh (tên màu vàng có dấu ✓, chú thích Channel owner), xoá tin, cấm chat 10 phút.
+- Studio (web/studio.html, web/js/studio.js, server/studio.js): người phát mở bằng khóa kênh (header X-Stream-Key, không cookie). Có: hướng dẫn nhanh và nút Go live; cách nối OBS (RTMP, RTMPS, SRT) với nút chép, khóa và passphrase SRT ẩn cho tới khi bấm Hiện; phát bằng camera ngay trên trình duyệt; bật/tắt ghi hình tự động và ghi ngay; tải video lên (tối đa 4 GB, thanh tiến độ, trạng thái chuyển mã); đổi tên, xoá video của chính kênh; restream lên YouTube, Facebook, Twitch hoặc RTMP tuỳ chọn, mỗi kênh một bộ khóa riêng; chat của chủ kênh (tên màu vàng có dấu ✓, chú thích Channel owner), xoá tin, cấm chat 10 phút.
 - SRT riêng từng kênh (mỗi kênh một cổng UDP từ 9000 và passphrase riêng, sinh bằng crypto.randomBytes, nằm trong /etc/4stream/config.json).
 - Restream riêng từng kênh (server/restream.js đọc cấu hình của kênh, log che khóa).
 - Trang xem: huy hiệu REC khi kênh đang ghi, chú thích (title) cho các nút, chat báo lý do khi bị cấm.
@@ -1250,3 +1250,26 @@ Nhóm cần thử video 1440p khoảng 800 MB. Tải lên kiểu khách (không 
 Thang chuyển mã có sẵn mức 1440p nên video 1440p ra đủ các mức 1440p đến 144p. check.sh g10 kiểm tra file quá 4 GB
 bị trả 413.
 - Sửa lỗi 408 khi tải file lớn: Node 24 mặc định ngắt mọi yêu cầu quá 5 phút (requestTimeout 300 giây); server/main.js đặt server.requestTimeout = 0. Nginx vẫn ngắt kết nối ngừng gửi quá 60 giây. Thử trên dev VM: tải lên chậm 350 giây thành công.
+
+## Thanh tua, nhãn chất lượng, Screen + camera, xem qua SRT · iloriNox · 2026-12-21
+
+- Thanh tua VOD có dải xám nhạt cho phần đã tải trước (biến `--played`, `--loaded` trên `#seek`, cập nhật theo
+  sự kiện progress của video).
+- Menu chất lượng: chip Auto chỉ ghi mức đang chạy trong ngoặc khi đang ở Auto, ví dụ "Auto (720p)"; chọn một mức
+  cố định thì chip chỉ còn chữ "Auto".
+- Studio → This browser có nguồn **Screen + camera**: web/js/mix.js vẽ màn hình lên canvas 1280x720, camera ở góc
+  dưới bên phải (336x189, viền vàng), trộn tiếng mic và tiếng màn hình bằng Web Audio, MediaRecorder ghi luồng của
+  canvas. Nhịp vẽ 30 lần mỗi giây lấy từ một worker (web/js/beat.js) nên chuyển sang tab khác vẫn không đứng hình.
+  Khi đang live có hai nút Turn camera off/on và Stop sharing screen/Share screen; tắt cả hai thì khung "Be right
+  back". Bấm Stop sharing trên thanh của trình duyệt chỉ tắt nguồn màn hình. Đổi nguồn không ngắt luồng gửi lên.
+- Xem qua SRT: server/srt.js mở thêm một FFmpeg cho mỗi kênh đang live, đọc rtmp://127.0.0.1/live/<kênh>, chép
+  nguyên luồng (-c copy) ra MPEG-TS trên cổng nghe UDP bằng cổng phát + 100 (ví dụ kênh phát ở 9002 thì xem ở 9102, tùy
+  cấu hình), không passphrase vì luồng xem vốn công khai như HLS. Người xem ngắt thì 1 giây sau cổng mở lại; kênh
+  dừng thì relay tắt. /api/stats có trường srtPort của từng luồng. Trang xem kênh có nút SRT mở hộp thoại link và
+  hướng dẫn VLC, ffplay.
+- Giới hạn: FFmpeg chỉ nhận một người xem SRT mỗi kênh mỗi lúc. Relay nối RTMP ngay khi kênh lên sóng nên giây đầu
+  người xem có thể thấy bên nhận bỏ vài gói đến muộn (RCV-DROPPED) rồi chạy theo thời gian thực.
+- Azure phải mở thêm 9100–9102/UDP trong NSG thì người xem ngoài mạng mới nối được.
+- Tải lên bằng khóa kênh trong Studio nâng từ 2 GB lên 4 GB (server/studio.js và trang), bằng tải lên kiểu khách.
+- check.sh g8 thêm "SRT watch relay": khi kênh test đang phát thử, ffprobe đọc được luồng video qua cổng xem SRT.
+  g10 trên dev VM: 87/87.

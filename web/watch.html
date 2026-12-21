@@ -209,6 +209,25 @@
     </details>
   </dialog>
 
+  <dialog class="dialog" id="srt-dialog" aria-labelledby="srt-title">
+    <form method="dialog" class="dialog-close">
+      <button class="icon-btn" aria-label="Close">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>
+      </button>
+    </form>
+    <h2 id="srt-title">Watch over SRT</h2>
+    <p class="muted" id="srt-note">Browsers cannot play SRT. Open this link in VLC or ffplay.</p>
+    <label for="srt-url">SRT link</label>
+    <div class="copy-row">
+      <input id="srt-url" readonly>
+      <button class="btn btn-gold" id="copy-srt" type="button">
+        <svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg>Copy
+      </button>
+    </div>
+    <p class="muted">In VLC: Media, Open Network Stream, paste the link. With ffplay: ffplay followed by the link.
+      About 1 second behind live. One SRT viewer at a time per channel.</p>
+  </dialog>
+
   <dialog class="dialog" id="resume" aria-labelledby="resume-title">
     <h2 id="resume-title">Resume?</h2>
     <p class="muted">You stopped here last time on this device.</p>

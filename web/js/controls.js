@@ -65,6 +65,13 @@ export function setupControls(video, live) {
     $('unmute').hidden = !video.muted;
   }
 
+  function fill(at) {
+    if (!video.duration) return;
+    const pct = (v) => `${Math.min(100, (v / video.duration) * 100).toFixed(2)}%`;
+    $('seek').style.setProperty('--played', pct(at ?? video.currentTime));
+    $('seek').style.setProperty('--loaded', pct(Math.max(end(), at ?? video.currentTime)));
+  }
+
   function tick() {
     if (live) {
       $('edge').classList.toggle('at-edge', end() - video.currentTime < 10);
@@ -73,6 +80,7 @@ export function setupControls(video, live) {
     $('time-now').textContent = clock(video.currentTime);
     $('time-dur').textContent = ` / ${clock(video.duration)}`;
     if (!dragging && video.duration) $('seek').value = Math.round((video.currentTime / video.duration) * 1000);
+    if (!dragging) fill();
   }
 
   $('play').addEventListener('click', toggle);
@@ -99,7 +107,9 @@ export function setupControls(video, live) {
   $('seek').addEventListener('input', () => {
     dragging = true;
     $('time-now').textContent = clock((($('seek').value) / 1000) * video.duration);
+    fill(($('seek').value / 1000) * video.duration);
   });
+  video.addEventListener('progress', () => !live && !dragging && fill());
   $('seek').addEventListener('change', () => {
     dragging = false;
     video.currentTime = ($('seek').value / 1000) * video.duration;

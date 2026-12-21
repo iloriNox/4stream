@@ -1,12 +1,16 @@
 import { ORIGIN } from '../config.js';
 import { $, clock } from './ui.js';
+import { createMix } from './mix.js';
 
 const types = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
 const NEED_HTTPS = 'Camera and screen need the secure site. Open the https:// address of 4Stream.';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const CAM = { width: 1280, height: 720, frameRate: 30, facingMode: 'user' };
+const shareScreen = () => navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
 
 export function setupCamera(getKey) {
   let stream = null;
+  let mix = null;
   let rec = null;
   let queue = [];
   let seq = 0;
@@ -37,11 +41,52 @@ export function setupCamera(getKey) {
   }
 
   function capture(kind) {
-    if (kind === 'screen') return navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-    return navigator.mediaDevices.getUserMedia({
-      video: { width: 1280, height: 720, frameRate: 30, facingMode: kind },
-      audio: true,
+    if (kind === 'screen') return shareScreen();
+    if (kind === 'mix') return startMix();
+    return navigator.mediaDevices.getUserMedia({ video: { ...CAM, facingMode: kind }, audio: true });
+  }
+
+  function toggles() {
+    $('cam-toggle').hidden = !mix;
+    $('screen-toggle').hidden = !mix;
+    if (!mix) return;
+    $('cam-toggle').textContent = mix.get('camera') ? 'Turn camera off' : 'Turn camera on';
+    $('screen-toggle').textContent = mix.get('screen') ? 'Stop sharing screen' : 'Share screen';
+  }
+
+  function watchScreen(screen) {
+    screen.getVideoTracks()[0].addEventListener('ended', () => {
+      if (mix?.get('screen') !== screen) return;
+      mix.set('screen', null);
+      toggles();
     });
+  }
+
+  async function startMix() {
+    const screen = await shareScreen();
+    const media = await navigator.mediaDevices.getUserMedia({ video: CAM, audio: true }).catch(() => null);
+    mix = createMix(media && new MediaStream(media.getAudioTracks()));
+    mix.set('screen', screen);
+    if (media) mix.set('camera', new MediaStream(media.getVideoTracks()));
+    watchScreen(screen);
+    return mix.stream;
+  }
+
+  async function flip(name) {
+    if (!mix) return;
+    if (mix.get(name)) {
+      mix.set(name, null);
+      return toggles();
+    }
+    try {
+      const got = name === 'screen' ? await shareScreen() : await navigator.mediaDevices.getUserMedia({ video: CAM });
+      if (!mix) return got.getTracks().forEach((t) => t.stop());
+      mix.set(name, got);
+      if (name === 'screen') watchScreen(got);
+    } catch {
+      say(`Could not open the ${name}. You are still live.`, 'error');
+    }
+    toggles();
   }
 
   function halt(text) {
@@ -84,7 +129,7 @@ export function setupCamera(getKey) {
     try {
       stream = await capture(source());
     } catch (err) {
-      const what = source() === 'screen' ? 'screen' : 'camera';
+      const what = ['user', 'environment'].includes(source()) ? 'camera' : 'screen';
       const fix = err.name === 'NotAllowedError' ? `Press Allow when the browser asks for the ${what}.`
         : `Close other apps that use the ${what}, then try again.`;
       return say(`Could not open the ${what}. ${fix}`, 'error');
@@ -109,6 +154,7 @@ export function setupCamera(getKey) {
     stream.getVideoTracks()[0].addEventListener('ended', stop);
     timer = setInterval(tick, 1000);
     onAir(true);
+    toggles();
     say('Connecting...');
   }
 
@@ -116,6 +162,9 @@ export function setupCamera(getKey) {
     if (!rec) return;
     if (rec.state !== 'inactive') rec.stop();
     for (const t of stream.getTracks()) t.stop();
+    mix?.stop();
+    mix = null;
+    toggles();
     rec = null;
     clearInterval(timer);
     onAir(false);
@@ -126,6 +175,8 @@ export function setupCamera(getKey) {
 
   $('cam-form').addEventListener('submit', goLive);
   $('stop').addEventListener('click', stop);
+  $('cam-toggle').addEventListener('click', () => flip('camera'));
+  $('screen-toggle').addEventListener('click', () => flip('screen'));
   if (!window.isSecureContext) $('preview-text').textContent = NEED_HTTPS;
   return { stop };
 }

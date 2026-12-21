@@ -18,7 +18,7 @@ export function larixLink(host, key, srtPass, srtPort = 9000) {
   return `${link}&enc[vid][res]=1280x720&enc[vid][fps]=30&enc[vid][keyframe]=2`;
 }
 
-async function copy(text, what) {
+export async function copy(text, what) {
   try {
     await navigator.clipboard.writeText(text);
     toast(`${what} copied`);

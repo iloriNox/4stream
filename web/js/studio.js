@@ -257,7 +257,7 @@ function drawVideos() {
 
 function upload(event) {
   event.preventDefault();
-  sendFile(`${ORIGIN}/api/studio/upload`, { 'X-Stream-Key': key }, 2e9, refresh);
+  sendFile(`${ORIGIN}/api/studio/upload`, { 'X-Stream-Key': key }, 4e9, refresh);
 }
 
 function chatRow(m) {

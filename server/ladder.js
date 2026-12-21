@@ -104,4 +104,10 @@ function srtArgs(srt, key) {
     '-c', 'copy', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
 }
 
-module.exports = { ladderArgs, dashArgs, thumbArgs, srtArgs, levels, rungs, DEFAULT, CODECS, PRESETS };
+function srtWatchArgs(channel, port, latencyMs) {
+  const url = `srt://0.0.0.0:${port}?mode=listener&latency=${latencyMs * 1000}&pkt_size=1316`;
+  return ['-hide_banner', '-nostats', '-loglevel', 'info', '-i', `rtmp://127.0.0.1/live/${channel}`,
+    '-c', 'copy', '-f', 'mpegts', url];
+}
+
+module.exports = { ladderArgs, dashArgs, thumbArgs, srtArgs, srtWatchArgs, levels, rungs, DEFAULT, CODECS, PRESETS };

@@ -72,11 +72,15 @@ srt_bad()  { n=$(grep -c BADSECRET $SRT_LOG); srt_send wrongpass123; sleep 1
              test "$(grep -c BADSECRET $SRT_LOG)" -gt "$n"; }
 srt_send() { timeout 20 ffmpeg -nostdin -v error -re -f lavfi -i testsrc=s=640x360:r=30 -t 3 -c:v libx264 -f mpegts \
              "srt://127.0.0.1:9000?mode=caller&passphrase=$1&pbkeylen=16"; }
+srt_port()  { curl -s localhost/api/stats | grep -o '"name":"test"[^}]*' | grep -o '"srtPort":[0-9]*' | cut -d: -f2; }
+srt_watch() { timeout 15 ffprobe -v error -show_entries stream=codec_type -of csv=p=0 \
+              "srt://127.0.0.1:$(srt_port)?mode=caller" | grep -q video; }
 g8() { test_on
        ok "DASH player file 200"     "curl -sfI localhost/js/dash.js"
        live_ok "DASH manifest MIME"  "mpd I | grep -qi application/dash+xml"
        live_ok "DASH video and audio" "test \$(mpd | grep -c '<AdaptationSet') -eq 2"
        live_ok "DASH segment MIME"   "curl -sI localhost/dash/test/\$(dash_seg) | grep -qi video/iso.segment"
+       live_ok "SRT watch relay"     "srt_watch"
        wait
        ok "SRT on UDP 9000"          "ss -lun | grep -q ':9000 '"
        ok "SRT port per channel"     "test \$(ss -lun | grep -cE ':90[0-9][0-9] ') -ge 3"
