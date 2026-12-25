@@ -95,7 +95,7 @@ dạng băm scrypt. Sai 5 lần thì khóa 5 phút. Mỗi lần đăng nhập d�
 
 Sai khóa thì bị từ chối. Mỗi kênh chỉ nhận một nguồn phát cùng lúc.
 
-Xem qua SRT: trên trang xem một kênh đang live, bấm **SRT**, video phát ngay trong trang (trễ khoảng 1,5 giây). Trình duyệt không mở được kết nối SRT nên máy chủ nhận SRT rồi chuyển sang trang qua WebSocket `/api/srt`. Muốn xem SRT trực tiếp bằng VLC hoặc `ffplay` thì lấy link ở **Share → Watch in VLC over SRT** (`srt://<IP>:<cổng phát + 100>`, mỗi kênh một người xem VLC cùng lúc).
+Xem qua SRT: trên trang xem một kênh đang live, bấm **SRT**, video phát ngay trong trang (trễ khoảng 2 giây). Trình duyệt không mở được kết nối SRT nên máy chủ nhận SRT rồi chuyển sang trang qua WebSocket `/api/srt`. Muốn xem SRT trực tiếp bằng VLC hoặc `ffplay` thì lấy link ở **Share → Watch in VLC over SRT** (`srt://<IP>:<cổng phát + 100>`, mỗi kênh một người xem VLC cùng lúc).
 
 ## Video VOD
 

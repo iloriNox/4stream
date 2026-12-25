@@ -44,7 +44,7 @@ const protocols = [
   ['HLS', '', 'HLS: works on every phone and browser. Picks the best quality for your connection.'],
   ...(channel ? [['DASH', 'dash', 'DASH: the open standard version of HLS. Same video, different player.']] : []),
   ['RTMP', 'rtmp', 'RTMP: the lowest delay, about 1 second. One quality, no automatic switching.'],
-  ...(channel ? [['SRT', 'srt', 'SRT: about 1.5 seconds behind. The server receives SRT and passes it to this page. One quality.']] : []),
+  ...(channel ? [['SRT', 'srt', 'SRT: about 2 seconds behind. The server receives SRT and passes it to this page. One quality.']] : []),
 ];
 $('mode').replaceChildren(...protocols.map(([text, value, hint]) => {
   const link = document.createElement('a');
