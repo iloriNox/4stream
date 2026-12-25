@@ -8,6 +8,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const CAM = { width: 1280, height: 720, frameRate: 30, facingMode: 'user' };
 const shareScreen = () => navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
 
+export const onPhone = matchMedia('(pointer: coarse)').matches && !navigator.mediaDevices?.getDisplayMedia;
+
 export function setupCamera(getKey) {
   let stream = null;
   let mix = null;
@@ -19,6 +21,7 @@ export function setupCamera(getKey) {
   let timer = 0;
   let sending = false;
   let ending = false;
+  let awake = null;
 
   const source = () => document.querySelector('input[name="source"]:checked').value;
   const send = (url, body) => fetch(url, { method: 'POST', body, headers: { 'X-Stream-Key': getKey() } });
@@ -32,6 +35,10 @@ export function setupCamera(getKey) {
     $('stop').hidden = !on;
     $('on-air').hidden = !on;
     for (const input of document.querySelectorAll('input[name="source"]')) input.disabled = on;
+  }
+
+  async function stayAwake() {
+    if (rec && !document.hidden) awake = await navigator.wakeLock?.request('screen').catch(() => null);
   }
 
   function tick() {
@@ -104,7 +111,9 @@ export function setupCamera(getKey) {
     }
     sending = true;
     try {
-      const response = await send(`${ORIGIN}/api/ingest?seq=${seq}`, queue[0]);
+      const { videoWidth, videoHeight } = $('preview');
+      const size = seq ? '' : `&size=${videoWidth}x${videoHeight}`;
+      const response = await send(`${ORIGIN}/api/ingest?seq=${seq}${size}`, queue[0]);
       if (response.status === 403) halt('The channel key was not accepted. Close Studio and open it again.');
       else if (response.status === 409) halt('This channel is already live from OBS or a phone. Stop that first.');
       else if (!response.ok) throw new Error(`server answered ${response.status}`);
@@ -154,6 +163,7 @@ export function setupCamera(getKey) {
     stream.getVideoTracks()[0].addEventListener('ended', stop);
     timer = setInterval(tick, 1000);
     onAir(true);
+    stayAwake();
     toggles();
     say('Connecting...');
   }
@@ -166,6 +176,8 @@ export function setupCamera(getKey) {
     mix = null;
     toggles();
     rec = null;
+    awake?.release();
+    awake = null;
     clearInterval(timer);
     onAir(false);
     $('preview').srcObject = null;
@@ -173,6 +185,12 @@ export function setupCamera(getKey) {
     say('Stopped. If recording was on, the video shows up in Videos about a minute later.', 'ok');
   }
 
+  if (onPhone) {
+    for (const value of ['screen', 'mix']) $('cam-form').querySelector(`[value="${value}"]`).parentElement.hidden = true;
+    $('cam-form').querySelector('[value="environment"]').checked = true;
+    $('preview-text').textContent = 'Your camera shows here when you go live.';
+  }
+  document.addEventListener('visibilitychange', stayAwake);
   $('cam-form').addEventListener('submit', goLive);
   $('stop').addEventListener('click', stop);
   $('cam-toggle').addEventListener('click', () => flip('camera'));

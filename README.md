@@ -87,14 +87,15 @@ dạng băm scrypt. Sai 5 lần thì khóa 5 phút. Mỗi lần đăng nhập d�
 | Nguồn | Cách làm |
 |---|---|
 | OBS | Settings → Stream: Server `rtmp://<IP>/live`, Stream Key lấy ở tab Channels (hoặc `bash scripts/key.sh main`) |
-| Larix trên điện thoại | Tab Channels → **Larix QR**, quét bằng camera điện thoại |
+| Camera điện thoại, trình duyệt | Studio trên máy tính → Go live → **Phone camera**, quét mã **Use the phone browser**, chọn Back camera hoặc Front camera, bấm Go live (cần link HTTPS) |
+| Camera điện thoại, app Larix | Studio → **Phone camera** → mã **Use the Larix app**, hoặc tab Channels → **Larix QR** |
 | SRT (OBS, Larix) | `srt://<IP>:9000?mode=caller&passphrase=<passphrase>&pbkeylen=16`, passphrase ở tab SRT |
 | Trình duyệt | Mở `/studio.html` trên link HTTPS, dán khóa kênh `phone`, Go live → This browser, chọn camera, màn hình hoặc Screen + camera (camera nằm góc dưới bên phải, bật tắt từng nguồn khi đang live) |
-
-Xem qua SRT: trên trang xem một kênh đang live, bấm **SRT** để lấy link `srt://<IP>:<cổng SRT của kênh + 100>`, mở bằng VLC (Media → Open Network Stream) hoặc `ffplay`. Mỗi kênh một người xem SRT cùng lúc.
 | Không có camera | `bash scripts/fake-live.sh "$(bash scripts/key.sh test)" 60` phát hình thử 60 giây vào kênh `test` |
 
 Sai khóa thì bị từ chối. Mỗi kênh chỉ nhận một nguồn phát cùng lúc.
+
+Xem qua SRT: trên trang xem một kênh đang live, bấm **SRT**, video phát ngay trong trang (trễ khoảng 1,5 giây). Trình duyệt không mở được kết nối SRT nên máy chủ nhận SRT rồi chuyển sang trang qua WebSocket `/api/srt`. Muốn xem SRT trực tiếp bằng VLC hoặc `ffplay` thì lấy link ở **Share → Watch in VLC over SRT** (`srt://<IP>:<cổng phát + 100>`, mỗi kênh một người xem VLC cùng lúc).
 
 ## Video VOD
 
@@ -168,7 +169,7 @@ Khóa và passphrase được thay bằng `***` trước khi ghi log. Log xoay v
 admin/      trang quản trị (HTML, CSS, JS)
 conf/       nginx.conf, locations.conf, https.template, 4stream.service, logrotate, config.example.json
 scripts/    install.sh, check.sh, key.sh, fake-live.sh, fake-sinks.sh, vod-sample.sh, https.sh, set-domain.sh
-server/     máy chủ Node: main.js, live.js, ladder.js, vod.js, restream.js, srt.js, admin.js, auth.js, ...
+server/     máy chủ Node: main.js, live.js, ladder.js, vod.js, restream.js, srt.js, srtws.js, rtmpws.js, admin.js, auth.js, ...
 web/        trang web và player: watch, library, history, broadcast, dashboard; js/player.js, hls.js, dash.js, abr.js
 evidence/   minh chứng theo từng phần
 ```

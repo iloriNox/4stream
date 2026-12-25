@@ -104,10 +104,16 @@ function srtArgs(srt, key) {
     '-c', 'copy', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
 }
 
-function srtWatchArgs(channel, port, latencyMs) {
-  const url = `srt://0.0.0.0:${port}?mode=listener&latency=${latencyMs * 1000}&pkt_size=1316`;
+function srtWatchArgs(channel, port, latencyMs, host = '0.0.0.0') {
+  const url = `srt://${host}:${port}?mode=listener&latency=${latencyMs * 1000}&pkt_size=1316`;
   return ['-hide_banner', '-nostats', '-loglevel', 'info', '-i', `rtmp://127.0.0.1/live/${channel}`,
     '-c', 'copy', '-f', 'mpegts', url];
 }
 
-module.exports = { ladderArgs, dashArgs, thumbArgs, srtArgs, srtWatchArgs, levels, rungs, DEFAULT, CODECS, PRESETS };
+function srtPullArgs(port, latencyMs) {
+  const url = `srt://127.0.0.1:${port}?mode=caller&latency=${latencyMs * 1000}&connect_timeout=20000`;
+  return ['-hide_banner', '-nostats', '-loglevel', 'info', '-fflags', 'nobuffer', '-analyzeduration', '5000000',
+    '-i', url, '-c', 'copy', '-f', 'flv', '-flvflags', 'no_duration_filesize', '-flush_packets', '1', 'pipe:1'];
+}
+
+module.exports = { ladderArgs, dashArgs, thumbArgs, srtArgs, srtWatchArgs, srtPullArgs, levels, rungs, DEFAULT, CODECS, PRESETS };

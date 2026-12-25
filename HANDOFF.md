@@ -1273,3 +1273,18 @@ bị trả 413.
 - Tải lên bằng khóa kênh trong Studio nâng từ 2 GB lên 4 GB (server/studio.js và trang), bằng tải lên kiểu khách.
 - check.sh g8 thêm "SRT watch relay": khi kênh test đang phát thử, ffprobe đọc được luồng video qua cổng xem SRT.
   g10 trên dev VM: 87/87.
+
+## Xem SRT ngay trên web, camera điện thoại · iloriNox · 2026-12-25
+
+- Nút SRT trên trang xem giờ phát ngay trong trang. server/srtws.js giữ cho mỗi kênh đang live hai FFmpeg: một bên
+  phát SRT ở 127.0.0.1 (cổng phát + 200), một bên nhận SRT đó và xuất FLV; Node tách từng gói FLV, giữ sẵn nhóm hình
+  mới nhất rồi gửi cho mọi người xem qua WebSocket /api/srt?c=<kênh>. web/js/srt.js nhận gói, rtmp-player.js phát
+  bằng MSE. Trình duyệt không nói được SRT nên chặng cuối là WebSocket. Trễ đo trên dev VM khoảng 1,4 giây.
+- Link SRT cho VLC chuyển vào Share → Watch in VLC over SRT, vẫn mỗi kênh một người xem VLC. Không cần mở thêm cổng.
+- Phần dùng chung của WebSocket nằm ở server/ws.js (rtmpws.js và srtws.js cùng dùng).
+- Studio → Phone camera có thêm mã QR mở Studio trên điện thoại với khóa nằm sau dấu # (không gửi lên máy chủ web,
+  trang xóa khỏi thanh địa chỉ ngay khi đọc). Trên điện thoại chỉ còn Front camera và Back camera, mặc định camera sau,
+  màn hình không tự tắt khi đang live (Wake Lock).
+- Xoay điện thoại khi đang live không làm méo hình: gói đầu gửi kèm size, server/ingest.js giữ khung đó và thêm viền đen.
+- check.sh g8 thêm hai kiểm tra SRT trên web. Đường camera điện thoại đã thử bằng trang giả lập điện thoại, chưa thử
+  trên máy thật.

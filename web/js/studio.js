@@ -105,6 +105,9 @@ function setupChannel() {
   $('watch-link').href = watch;
   $('watch-url').value = watch;
   drawQR($('watch-qr'), watch);
+  const open = new URL('studio.html', location.href);
+  open.hash = `key=${key}`;
+  drawQR($('phone-qr'), open.href);
   drawQR($('larix-qr'), larixLink(HOST, key, me.srt.passphrase, me.srt.port));
   $('rec-auto').checked = me.record;
   shownVideos = '';
@@ -401,4 +404,8 @@ $('rec-stop').addEventListener('click', () => setRecording(false));
 $('upload-form').addEventListener('submit', upload);
 $('owner-chat').addEventListener('submit', ownerChat);
 document.addEventListener('visibilitychange', refresh);
+if (location.hash.startsWith('#key=')) {
+  store('4s-key', decodeURIComponent(location.hash.slice(5)));
+  history.replaceState(null, '', location.pathname);
+}
 if (store('4s-key')) addEventListener('load', () => unlock());

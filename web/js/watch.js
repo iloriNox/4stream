@@ -1,5 +1,7 @@
 import { Player } from './player.js';
 import { RtmpPlayer } from './rtmp-player.js';
+import { Rtmp } from './rtmp.js';
+import { SrtLink } from './srt.js';
 import { MSE } from './mse.js';
 import { Abr } from './abr.js';
 import { drawChart, chartIndex } from './chart.js';
@@ -18,27 +20,31 @@ const startAt = Number(params.get('t') || 0);
 const video = $('video');
 const status = $('status');
 const proto = params.get('p');
-const rtmp = proto === 'rtmp';
+const srt = Boolean(channel) && proto === 'srt';
+const direct = srt || proto === 'rtmp';
+const sockets = `${ORIGIN.replace(/^http/, 'ws')}/api`;
 const host = new URL(ORIGIN).hostname;
 const rtmpUrl = channel ? `rtmp://${host}/live/${channel}` : `rtmp://${host}/vod/${vod.replace(/^vod-/, '')}.mp4`;
-const player = rtmp ? new RtmpPlayer(video, `${ORIGIN.replace(/^http/, 'ws')}/api/rtmp`) : new Player(video);
+const connect = () => (srt ? new SrtLink(`${sockets}/srt?c=${channel}`) : new Rtmp(`${sockets}/rtmp`));
+const player = direct ? new RtmpPlayer(video, connect) : new Player(video);
 const abr = new Abr();
 const controls = setupControls(video, Boolean(channel));
 let title = channel ? `Channel ${channel}` : vod.replace(/^vod-/, '');
 
 const dash = Boolean(channel) && proto === 'dash';
-const format = rtmp ? 'RTMP' : dash ? 'DASH' : 'HLS';
+const format = srt ? 'SRT' : direct ? 'RTMP' : dash ? 'DASH' : 'HLS';
 const path = dash ? `/dash/${channel}/manifest.mpd` : `/hls/${channel || vod}/master.m3u8`;
 const mediaBase = channel ? ORIGIN : VOD_MEDIA;
 $('title').textContent = title;
 document.title = `4Stream · ${title}`;
 setupShare(rtmpUrl);
-$('netsim').parentElement.hidden = rtmp;
+$('netsim').parentElement.hidden = direct;
 
 const protocols = [
   ['HLS', '', 'HLS: works on every phone and browser. Picks the best quality for your connection.'],
   ...(channel ? [['DASH', 'dash', 'DASH: the open standard version of HLS. Same video, different player.']] : []),
   ['RTMP', 'rtmp', 'RTMP: the lowest delay, about 1 second. One quality, no automatic switching.'],
+  ...(channel ? [['SRT', 'srt', 'SRT: about 1.5 seconds behind. The server receives SRT and passes it to this page. One quality.']] : []),
 ];
 $('mode').replaceChildren(...protocols.map(([text, value, hint]) => {
   const link = document.createElement('a');
@@ -54,25 +60,16 @@ $('mode').replaceChildren(...protocols.map(([text, value, hint]) => {
 }));
 $('mode-hint').textContent = protocols.find(([text]) => text === format)[2];
 
-async function openSrt() {
+async function fillSrt() {
   const stats = await getJson('/api/stats').catch(() => null);
   const port = stats?.streams.find((x) => x.name === channel)?.srtPort;
   $('srt-url').value = port ? `srt://${host}:${port}` : '';
-  $('srt-note').textContent = port ? 'Browsers cannot play SRT. Open this link in VLC or ffplay.'
-    : `SRT opens when channel ${channel} is live. Try again once the stream starts.`;
   $('copy-srt').disabled = !port;
-  $('srt-dialog').showModal();
 }
 
 if (channel) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'chip';
-  button.textContent = 'SRT';
-  button.title = 'SRT: about 1 second behind. Plays in VLC or ffplay, not in the browser.';
-  button.setAttribute('aria-haspopup', 'dialog');
-  button.addEventListener('click', openSrt);
-  $('mode').append(button);
+  $('srt-box').hidden = false;
+  $('srt-box').addEventListener('toggle', fillSrt);
   $('copy-srt').addEventListener('click', () => copy($('srt-url').value, 'SRT link'));
 }
 
@@ -99,7 +96,7 @@ addEventListener('online', () => {
 
 async function tryLoad(base) {
   try {
-    await player.load(rtmp ? rtmpUrl : base + path, { live: Boolean(channel) });
+    await player.load(direct ? rtmpUrl : base + path, { live: Boolean(channel) });
     return true;
   } catch (err) {
     return err.message === 'codec' ? 'codec' : false;
@@ -137,7 +134,7 @@ async function askResume() {
 let first = true;
 async function start() {
   clearTimeout(retry);
-  if ((dash || rtmp) && !MSE) {
+  if ((dash || direct) && !MSE) {
     controls.notice('This browser has no Media Source Extensions, so it can only play HLS.');
     return;
   }
@@ -145,7 +142,7 @@ async function start() {
   setStatus('load', 'Loading');
   controls.notice(null);
   controls.loading(true);
-  const bases = rtmp || player.query || mediaBase === ORIGIN ? [ORIGIN] : [mediaBase, ORIGIN];
+  const bases = direct || player.query || mediaBase === ORIGIN ? [ORIGIN] : [mediaBase, ORIGIN];
   for (const base of bases) {
     const result = await tryLoad(base);
     if (result === 'codec') return cannotPlay();

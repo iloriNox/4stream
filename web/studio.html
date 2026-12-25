@@ -105,7 +105,7 @@
           <button class="btn btn-ghost" type="button" id="tour-done">Got it</button>
         </div>
         <ol class="steps">
-          <li><strong>Pick a way to go live.</strong> This browser, OBS on your computer, or a phone app.</li>
+          <li><strong>Pick a way to go live.</strong> This browser, OBS on your computer, or your phone camera.</li>
           <li><strong>Press Go live.</strong> Viewers see you 5 to 10 seconds later.</li>
           <li><strong>Share the watch page.</strong> Recording and restream run by themselves.</li>
         </ol>
@@ -126,7 +126,7 @@
           <label><input type="radio" name="way" value="obs">
             <svg class="i" aria-hidden="true"><use href="img/icons.svg#monitor"/></svg>OBS</label>
           <label><input type="radio" name="way" value="phone">
-            <svg class="i" aria-hidden="true"><use href="img/icons.svg#smartphone"/></svg>Phone app</label>
+            <svg class="i" aria-hidden="true"><use href="img/icons.svg#smartphone"/></svg>Phone camera</label>
         </div>
 
         <div class="way" id="way-camera">
@@ -242,18 +242,31 @@
         </div>
 
         <div class="way" id="way-phone" hidden>
+          <section class="panel larix" aria-labelledby="phone-title">
+            <div class="qr" id="phone-qr" role="img" aria-label="QR code that opens Studio on your phone"></div>
+            <div>
+              <h2 id="phone-title">Use the phone browser</h2>
+              <ol class="steps">
+                <li>Scan this code with the phone camera. Studio opens on the phone with your channel ready.</li>
+                <li>Choose <b>Back camera</b> or <b>Front camera</b>.</li>
+                <li>Press <b>Go live</b>, then <b>Allow</b>. Keep the page open while you are live.</li>
+              </ol>
+              <p class="muted">Nothing to install. The phone sends its camera over HTTPS.</p>
+            </div>
+          </section>
           <section class="panel larix" aria-labelledby="larix-title">
             <div class="qr" id="larix-qr" role="img" aria-label="QR code that sets up Larix Broadcaster"></div>
             <div>
-              <h2 id="larix-title">Go live from your phone</h2>
+              <h2 id="larix-title">Use the Larix app</h2>
               <ol class="steps">
                 <li>Install <b>Larix Broadcaster</b> (free on Android and iPhone).</li>
                 <li>Scan this code with the phone camera. Larix opens with your channel ready.</li>
                 <li>Press the red button in Larix. You are live.</li>
               </ol>
-              <p class="muted">The code holds your channel key. Do not share a photo of it.</p>
+              <p class="muted">Larix sends its camera over RTMP or SRT, and SRT copes better with weak mobile data.</p>
             </div>
           </section>
+          <p class="muted">Both codes hold your channel key. Do not share a photo of them.</p>
         </div>
       </section>
 

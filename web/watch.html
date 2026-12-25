@@ -207,25 +207,14 @@
       </div>
       <p class="muted">In VLC: Media, Open Network Stream, paste the link.</p>
     </details>
-  </dialog>
-
-  <dialog class="dialog" id="srt-dialog" aria-labelledby="srt-title">
-    <form method="dialog" class="dialog-close">
-      <button class="icon-btn" aria-label="Close">
-        <svg class="i" aria-hidden="true"><use href="img/icons.svg#x"/></svg>
-      </button>
-    </form>
-    <h2 id="srt-title">Watch over SRT</h2>
-    <p class="muted" id="srt-note">Browsers cannot play SRT. Open this link in VLC or ffplay.</p>
-    <label for="srt-url">SRT link</label>
-    <div class="copy-row">
-      <input id="srt-url" readonly>
-      <button class="btn btn-gold" id="copy-srt" type="button">
-        <svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg>Copy
-      </button>
-    </div>
-    <p class="muted">In VLC: Media, Open Network Stream, paste the link. With ffplay: ffplay followed by the link.
-      About 1 second behind live. One SRT viewer at a time per channel.</p>
+    <details id="srt-box" hidden>
+      <summary>Watch in VLC over SRT</summary>
+      <div class="copy-row">
+        <input id="srt-url" readonly placeholder="Opens when the channel is live" aria-label="SRT link for VLC">
+        <button class="btn btn-ghost" id="copy-srt" type="button">Copy</button>
+      </div>
+      <p class="muted">One VLC viewer at a time per channel.</p>
+    </details>
   </dialog>
 
   <dialog class="dialog" id="resume" aria-labelledby="resume-title">

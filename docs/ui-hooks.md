@@ -92,7 +92,8 @@ id, chỉ dùng class và thuộc tính `data-`:
 - chat.js: chat, chat-form, chat-name, chat-text, chat-state, messages; mỗi tin là `li[data-id]`, tên chủ kênh
   là `strong.owner`.
 - share.js: share, share-dialog, share-url, copy-url, native-share, qr, qr-btn, rtmp-url, copy-rtmp.
-- Xem qua SRT (watch.js, chỉ trang kênh): nút `#mode button.chip` chữ SRT, srt-dialog, srt-note, srt-url, copy-srt.
+- Xem qua SRT (watch.js, chỉ trang kênh): link SRT trong `#mode` (`?p=srt`) phát ngay trong trang; link cho VLC nằm
+  trong share-dialog: srt-box, srt-url, copy-srt.
 
 Lưu ý khi làm lại: `#chat-state` đang nằm cùng hàng với tiêu đề `#chat-title` ("Live chat"); thông báo dài
 (ví dụ lý do bị cấm chat) ép tiêu đề xuống dòng. Nên tách `#chat-state` ra một dòng riêng dưới ô nhập.
@@ -102,8 +103,9 @@ Lưu ý khi làm lại: `#chat-state` đang nằm cùng hàng với tiêu đề 
 - Mở khóa và chung: studio, lock, unlock, unlock-form, key, show-key, copy-key, channel-name, live-state,
   watch-link, watch-url, watch-qr, copy-watch, viewer-line, tour, tour-done; tab là `[role="tab"]`.
 - Thông số live: t-state, t-time, t-viewers, t-bitrate, t-picture.
-- Cách phát: `input[name="way"]` (OBS / camera), `input[name="proto"]` (rtmp, rtmps, srt), proto-hint,
-  copy-server, larix-qr (QR chứa khóa, không chụp màn hình).
+- Cách phát: `input[name="way"]` (camera / obs / phone), `input[name="proto"]` (rtmp, rtmps, srt), proto-hint,
+  copy-server, phone-qr và larix-qr (QR chứa khóa, không chụp màn hình). phone-qr mở `studio.html#key=<khóa>`; trang
+  đọc khóa rồi xóa khỏi thanh địa chỉ.
 - obs.js: obs-form, obs-server, obs-port, obs-key, obs-pass, obs-connect, obs-start, obs-stop.
 - camera.js: cam-form, `input[name="source"]`, preview, preview-empty, preview-text, go, stop, on-air, cam-msg,
   s-bytes, s-chunks, s-net, s-time, cam-toggle, screen-toggle (chỉ hiện với nguồn Screen + camera).

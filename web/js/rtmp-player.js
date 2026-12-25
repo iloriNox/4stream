@@ -1,4 +1,3 @@
-import { Rtmp } from './rtmp.js';
 import { initSegment, mediaSegment } from './fmp4.js';
 import { MSE, attach } from './mse.js';
 import { tierOf } from './hls.js';
@@ -8,10 +7,10 @@ const hex = (n) => n.toString(16).padStart(2, '0');
 const lastEnd = (ranges) => (ranges.length ? ranges.end(ranges.length - 1) : 0);
 
 export class RtmpPlayer extends EventTarget {
-  constructor(video, bridge) {
+  constructor(video, connect) {
     super();
     this.video = video;
-    this.bridge = bridge;
+    this.connect = connect;
     this.levels = [];
     this.level = 0;
     this.want = 0;
@@ -49,7 +48,7 @@ export class RtmpPlayer extends EventTarget {
     Object.assign(this, { live, meta: {}, seq: 1, source: null, buffer: null, active: null, avcc: null,
       asc: null, started: false, ended: false, paused: false, gone: false });
     this.tracks = [{ id: 1, kind: 'video', samples: [] }, { id: 2, kind: 'audio', samples: [] }];
-    const rtmp = (this.rtmp = new Rtmp(this.bridge));
+    const rtmp = (this.rtmp = this.connect());
     rtmp.onmedia = (type, ts, data) => this.onMedia(type, ts, data);
     rtmp.ondata = ([kind, info]) => kind === 'onMetaData' && this.onMeta(info);
     rtmp.onstatus = (code) => this.onStatus(code);

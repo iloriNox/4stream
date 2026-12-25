@@ -8,6 +8,7 @@ const { setState, setRec } = require('./events.js');
 const { fail } = require('./http.js');
 const log = require('./logger.js');
 const { watchSrt, unwatchSrt } = require('./srt.js');
+const { openRelay, closeRelay } = require('./srtws.js');
 
 const dirs = (channel) => [`/srv/4stream/hls/${channel}`, `/srv/4stream/dash/${channel}`];
 const live = new Set();
@@ -43,6 +44,7 @@ function startLadder(channel, source) {
   });
   jobs.set(channel, job);
   watchSrt(channel);
+  openRelay(channel);
   sessions.set(channel, session);
   log.info('ladder.start', { channel, session, source, levels: list.map((l) => l.name + (l.copy ? ' copy' : '')) });
   announce(channel, session);
@@ -68,6 +70,7 @@ async function announce(channel, session) {
 function stopLadder(channel) {
   live.delete(channel);
   unwatchSrt(channel);
+  closeRelay(channel);
   recording.delete(channel);
   setState(channel, false);
   setRec(channel, false);

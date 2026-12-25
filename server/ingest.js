@@ -5,8 +5,15 @@ const { fail } = require('./http.js');
 
 const sessions = new Map();
 
-function start(key) {
-  const args = ['-hide_banner', '-loglevel', 'warning', '-i', 'pipe:0',
+function keepShape(size) {
+  const [, w, h] = /^(\d{2,4})x(\d{2,4})$/.exec(size || '') || [];
+  if (!w) return [];
+  const box = [w, h].map((n) => n - (n % 2)).join(':');
+  return ['-vf', `scale=${box}:force_original_aspect_ratio=decrease,pad=${box}:-1:-1,setsar=1`];
+}
+
+function start(key, size) {
+  const args = ['-hide_banner', '-loglevel', 'warning', '-i', 'pipe:0', ...keepShape(size),
     '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency',
     '-force_key_frames', 'expr:gte(t,n_forced*1)', '-r', '30',
     '-c:a', 'aac', '-ar', '44100', '-b:a', '128k', '-f', 'flv', `rtmp://127.0.0.1/live/${key}`];
@@ -32,11 +39,11 @@ function stop(key) {
   sessions.delete(key);
 }
 
-function push(key, seq, data) {
+function push(key, seq, data, size) {
   const channel = readConfig().channels.find((c) => c.key && c.key === key);
   if (!channel) throw fail(403, 'Wrong stream key');
   if (seq === 0) stop(key);
-  const session = seq === 0 ? start(key) : sessions.get(key);
+  const session = seq === 0 ? start(key, size) : sessions.get(key);
   if (!session || session.ended) throw fail(409, 'Stream stopped, start again');
   session.held.set(seq, data);
   while (session.held.has(session.next)) {

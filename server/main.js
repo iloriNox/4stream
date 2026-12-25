@@ -13,6 +13,7 @@ const studio = require('./studio.js');
 const guest = require('./guest.js');
 const auth = require('./auth.js');
 const rtmpws = require('./rtmpws.js');
+const srtws = require('./srtws.js');
 const log = require('./logger.js');
 
 const routes = {
@@ -33,7 +34,8 @@ async function handleIngest(req, path, url) {
   if (req.method !== 'POST') throw fail(404, 'Not found');
   const key = String(req.headers['x-stream-key'] || '');
   if (path.endsWith('/stop')) return ingest.stop(key);
-  return ingest.push(key, Number(url.searchParams.get('seq')), await readBytes(req, 8e6));
+  const { searchParams } = url;
+  return ingest.push(key, Number(searchParams.get('seq')), await readBytes(req, 8e6), searchParams.get('size'));
 }
 
 function reply(res, status, data) {
@@ -75,7 +77,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.on('upgrade', rtmpws.bridge);
+server.on('upgrade', (req, socket) => {
+  const url = new URL(req.url, 'http://localhost');
+  socket.on('error', () => {});
+  if (url.pathname === '/api/rtmp') rtmpws.bridge(req, socket);
+  else if (url.pathname === '/api/srt') srtws.watch(req, socket, url.searchParams.get('c'));
+  else socket.end('HTTP/1.1 404 Not Found\r\n\r\n');
+});
 server.requestTimeout = 0;
 server.listen(8090, '127.0.0.1', () => log.info('server.start', { port: 8090 }));
 

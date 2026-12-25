@@ -75,12 +75,16 @@ srt_send() { timeout 20 ffmpeg -nostdin -v error -re -f lavfi -i testsrc=s=640x3
 srt_port()  { curl -s localhost/api/stats | grep -o '"name":"test"[^}]*' | grep -o '"srtPort":[0-9]*' | cut -d: -f2; }
 srt_watch() { timeout 15 ffprobe -v error -show_entries stream=codec_type -of csv=p=0 \
               "srt://127.0.0.1:$(srt_port)?mode=caller" | grep -q video; }
+ws_code()   { curl -s -o /dev/null -w '%{http_code}' -m 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+              -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==' "localhost$1"; }
 g8() { test_on
        ok "DASH player file 200"     "curl -sfI localhost/js/dash.js"
        live_ok "DASH manifest MIME"  "mpd I | grep -qi application/dash+xml"
        live_ok "DASH video and audio" "test \$(mpd | grep -c '<AdaptationSet') -eq 2"
        live_ok "DASH segment MIME"   "curl -sI localhost/dash/test/\$(dash_seg) | grep -qi video/iso.segment"
        live_ok "SRT watch relay"     "srt_watch"
+       live_ok "SRT on the web page"  "node scripts/srt-check.mjs ws://localhost/api/srt?c=test"
+       ok "SRT web needs a live (404)" "ws_code /api/srt?c=nope | grep -qx 404"
        wait
        ok "SRT on UDP 9000"          "ss -lun | grep -q ':9000 '"
        ok "SRT port per channel"     "test \$(ss -lun | grep -cE ':90[0-9][0-9] ') -ge 3"
